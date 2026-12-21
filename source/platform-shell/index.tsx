@@ -1,0 +1,158 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { glideTo } from "@sharadox/scroll-web-library/glide";
+import { platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import styles from "./index.module.scss";
+import type { PlatformShellProperties } from "@sharadox/platform-web-library/platform-shell/type";
+
+/** How long a jump holds its section in place while the page above it is still filling in. */
+const HOLD_MILLISECONDS = 2_500;
+/** The section being read is the last one whose top has passed this share of the screen's height. */
+const READING_LINE = 0.3;
+
+/** A click the browser should handle itself (a new tab or window). */
+const ownClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+/** Where the page must be for a section to sit at the top, under the site's bar (its scroll margin). */
+const topOf = (element: HTMLElement) =>
+  element.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(element).scrollMarginTop) || 0);
+
+/**
+ * The platform as an application: what every page keeps on top (the running timer), the areas the account may read
+ * across the top (Feed, Jobs, Clients…, then a client's Your Work), and the open area as one page, its heading and
+ * its sections, with a side menu (sticky beside them; across, on phones) that glides to each, even in the middle of
+ * another glide, and marks the one being read as the page scrolls. Put it in a layout: it stays while only the
+ * area's page changes, so whatever is open around it stays open. A page inside an area (`/job/12`) is in its area.
+ *
+ * @example
+ * <PlatformShell locale="en" areas={platformAreas({ locale, allowed })} top={<TimerBar … />}>{children}</PlatformShell>
+ */
+export function PlatformShell({ locale, areas, top, children }: PlatformShellProperties) {
+  const key = platformAreaOfPath(usePathname());
+  const open = areas.find((area) => area.key === key);
+  const sections = open && open.sections.length > 1 ? open.sections : [];
+  const [current, setCurrent] = useState<string | undefined>(sections[0]?.key);
+  const keys = sections.map((section) => section.key).join(" ");
+  // Another area's sections: the mark starts again on its first.
+  const [markedKeys, setMarkedKeys] = useState(keys);
+  if (markedKeys !== keys) {
+    setMarkedKeys(keys);
+    setCurrent(sections[0]?.key);
+  }
+  const content = useRef<HTMLDivElement>(null);
+  const release = useRef<() => void>(() => {});
+  // While a jump holds its section, the mark stays on it.
+  const holding = useRef(false);
+  useEffect(() => () => release.current(), []);
+
+  // The section being read: the last whose top has passed the reading line (the last one at the bottom of the page).
+  useEffect(() => {
+    const list = keys ? keys.split(" ") : [];
+    if (list.length === 0) return;
+    const hash = window.location.hash.slice(1);
+    let frame = 0;
+    // An address with a section opens there, marked (on the next frame, once the page is drawn).
+    if (list.includes(hash)) {
+      document.getElementById(hash)?.scrollIntoView({ block: "start" });
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setCurrent(hash);
+      });
+    }
+    const read = () => {
+      frame = 0;
+      if (holding.current) return;
+      const elements = list.map((id) => document.getElementById(id)).filter((element) => element !== null);
+      const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const passed = elements.filter(
+        (element) => element.getBoundingClientRect().top <= window.innerHeight * READING_LINE,
+      );
+      const reading = bottom && window.scrollY > 0 ? elements.at(-1) : (passed.at(-1) ?? elements[0]);
+      if (reading) setCurrent(reading.id);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [keys]);
+
+  const jump = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (ownClick(event)) return;
+    event.preventDefault();
+    // Through the page's smooth scrolling: a glide under way is taken over, never fought. A section not there yet (the
+    // area's page still on its way) is glided to once it shows.
+    const element = document.getElementById(id);
+    if (element) glideTo(topOf(element));
+    window.history.replaceState(null, "", `#${id}`);
+    setCurrent(id);
+    hold(id);
+  };
+
+  // Sections above may still be loading: as they fill in, the glide is aimed again at the jumped-to section, until
+  // the reader scrolls or a moment passes.
+  const hold = (id: string) => {
+    release.current();
+    holding.current = true;
+    const observer = new ResizeObserver(() => {
+      const element = document.getElementById(id);
+      if (element) glideTo(topOf(element));
+    });
+    observer.observe(content.current!);
+    const stop = () => {
+      holding.current = false;
+      observer.disconnect();
+      clearTimeout(timer);
+      for (const event of ["wheel", "touchstart", "keydown"]) window.removeEventListener(event, stop);
+    };
+    const timer = setTimeout(stop, HOLD_MILLISECONDS);
+    for (const event of ["wheel", "touchstart", "keydown"]) window.addEventListener(event, stop, { passive: true });
+    release.current = stop;
+  };
+
+  return (
+    <div className={styles.shell}>
+      {top}
+      <nav className={styles.areas} aria-label={say(PLATFORM_WORDS.area.main, locale)}>
+        <ul>
+          {areas.map((area) => (
+            <li key={area.key}>
+              <Link href={area.href} aria-current={area.key === key ? "page" : undefined}>
+                {area.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className={styles.body} data-sections={sections.length > 0 || undefined}>
+        {sections.length > 0 && (
+          <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>
+            <ul>
+              {sections.map((section) => (
+                <li key={section.key}>
+                  <a
+                    href={section.href}
+                    aria-current={section.key === current ? "true" : undefined}
+                    onClick={(event) => jump(event, section.key)}
+                  >
+                    {section.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <div key={key} ref={content} className={styles.content}>
+          {open && <h1 className={styles.title}>{open.label}</h1>}
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}

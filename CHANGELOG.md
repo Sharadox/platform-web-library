@@ -4,6 +4,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.1.0
 
+- The screens' frame: the platform's words in English and Portuguese, its areas shown by what the Access may read,
+  `PlatformShell` (areas across the top, a side menu gliding to each section) and `PlatformSection` (a `Suspense` and
+  a boundary each), and `PlatformScreen`, reads and changes through the registry with the session's Access; a visual
+  harness with Playwright screenshots at desktop, phone and 320 px.
 - `PlatformConfiguration`, what a company declares, with `checkPlatformConfiguration` and
   `EXAMPLE_PLATFORM_CONFIGURATION`; the platform's Actions (`PLATFORM_ACTIONS`) and its Index Role.
 - One schema for every domain library: `migratePlatform` applies party, file, work, stock, payment, invoice, referral,
