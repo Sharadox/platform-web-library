@@ -350,6 +350,53 @@ await inTransaction(server.database, async (transaction) => {
 const options = createPlatformOptions(server, { hooks: createPlatformHooks(server, { send }), roleIds });
 ```
 
+### Screens
+
+The page bodies the site's thin routes call, in English and Portuguese, built from interface-web-library's pieces
+and the domain libraries' screens, following the Applications rules (areas across the top, one page per area with a
+sticky side menu, a `Suspense` per section with its real card as fallback, changes shown at once with a loader and a
+notification). Every read and every change goes through the registry with the session's Access, exactly as the API
+does, so the screens follow whatever the configuration's Roles allow.
+
+- **`platform-words`** `PLATFORM_WORDS` (areas, sections, the platform's refusals), `say(text, locale)`,
+  `explainPlatformRefusal(refusal, locale)` (the platform's reasons, then every domain library's), `isPlatformLocale`;
+  type `PlatformLocale` (`en`, `pt`).
+- **`platform-area`** `PLATFORM_AREAS` (each area's segment and the ways that let an account read it, any one
+  enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
+sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
+  `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
+- **`platform-area-read`** `readPlatformAreaKeys(server, access)` → the areas the Access may read (the account
+  system's `may`); **`platform-way-read`** `readPlatformWays(server, access, ways)` → `{ "job:create": true, … }`.
+- **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform })` → `PlatformScreen`
+  (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
+  site's server action; the configuration's `words` in the locale; `may(action, way)`), and
+  `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
+- **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
+  take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
+- **`platform-shell`** `PlatformShell({ locale, areas, top?, children })`: in the site's layout, the areas across the
+  top and the open area's page with its side menu gliding to the sections and marking the one read (`top` holds the
+  timer bar). **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
+  of a page, its own `Suspense` and a boundary saying when its data couldn't be read.
+
+```ts
+// src/app/action/platform.ts
+"use server";
+export async function perform(name: string, input?: unknown) {
+  return performPlatformOperation({ server, registry, access: await readSessionAccess(), name, input });
+}
+// src/app/[locale]/(platform)/layout.tsx
+const allowed = await readPlatformAreaKeys(server, access);
+<PlatformShell locale={locale} areas={platformAreas({ locale, allowed })}>{children}</PlatformShell>;
+```
+
+**Visual tests.** Every screen has a fixture (`source/<screen>/test-fixture/index.tsx`, its data from
+`createFixtureScreen` in `source/test-fixture/screen-fixture`) and an `end-to-end-test.ts` calling
+`checkScreenLook(screen, { path })`: both looks (plain and a dark, gold one), on a desktop, a phone and at 320 px,
+failing when anything reaches past the screen sideways, compared with the kept screenshots in `snapshot/`.
+`pnpm visual:start` serves the fixtures (`/?screen=<folder>&theme=plain|decorated&path=/en/feed`) with Vite;
+`pnpm test:end-to-end` runs Playwright against them, one worker unless `PLAYWRIGHT_WORKERS` says more
+(`--update-snapshots` keeps new screenshots).
+
 ## License
 
 Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the

@@ -1,0 +1,35 @@
+import type { Access } from "@sharadox/account-web-library/access-read/type";
+import type { Way } from "@sharadox/account-web-library/way/type";
+import type { IdentifierWords } from "@sharadox/interface-web-library/identifier-words/type";
+import type { PlatformRegistry } from "@sharadox/platform-web-library/platform-operation/type";
+import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
+import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+
+/** Reads through an operation of the registry: its result, or a rejection (`PlatformScreenRefusal`) when refused. */
+export type PlatformRead = <Result = unknown>(name: string, input?: unknown) => Promise<Result>;
+
+/**
+ * Everything a page body needs, on the server: the reader's language, reads through the registry with the session's
+ * Access (each a Promise the page hands its sections, read inside their own `Suspense`), the site's one server
+ * action for changes, the configuration's words in the locale, and whether the account may do a way (to show what
+ * it can't do as disabled; the server still refuses).
+ */
+export interface PlatformScreen {
+  locale: PlatformLocale;
+  read: PlatformRead;
+  perform: PlatformPerform;
+  /** The configuration's identifier words in the locale (`platform.task_type.upholstery` → "Upholstery"). */
+  words: IdentifierWords;
+  may: (action: string, way: Way) => Promise<boolean>;
+}
+
+/** What a screen is made from: the server, the registry, the session's Access and the site's server action. */
+export interface PlatformScreenInput {
+  server: PlatformServer;
+  registry: PlatformRegistry;
+  access: Access | null;
+  locale: PlatformLocale;
+  /** The site's `"use server"` action calling `performPlatformOperation` with the session's Access. */
+  perform: PlatformPerform;
+}
