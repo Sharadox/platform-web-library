@@ -398,6 +398,50 @@ failing when anything reaches past the screen sideways, compared with the kept s
 `pnpm test:end-to-end` runs Playwright against them, one worker unless `PLAYWRIGHT_WORKERS` says more
 (`--update-snapshots` keeps new screenshots).
 
+#### Feed and Scan
+
+The person's home feed and the phone scanner, made for the phone first, and the task pieces other areas share.
+Everything is Action-driven: what shows follows `screen.may`, and the server refuses the rest.
+
+- **`feed-page`** `FeedPage({ screen, filter, staffMemberId? })`, `/<locale>/feed`, and `FEED_SECTIONS` (Now, Next,
+  On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
+  Reads `feed-read` (narrowed by work type), `party-read` (`readFeedClientNames`, the clients' chips),
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
+  `time-entry-start` (only with `staffMemberId`: no operation answers the caller's own staff member yet).
+  **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser half.
+- **Filters**, kept in the address: **`feed-filter-read`** `readFeedFilter(searchParams)` and `EMPTY_FEED_FILTER`,
+  **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type`, `job`, `client`, `deadline-start`, `deadline-end`,
+  `priority=urgent,higher,lower`, `person=mine|others`), **`feed-filter-apply`** `applyFeedFilter(feed, filter)` and
+  `operationFeedFilter(filter)` (the work types go to `feed-read`; job, client, deadline, priority and person are
+  narrowed in the page; never Roles); type `FeedFilterValue` in `feed-filter/type`.
+- **`timer-bar`** `TimerBar({ locale, timer, perform, jobHref?, now? })`, for `PlatformShell`'s `top`: the running
+  timer's task, item and job, ticking, Stop Timer (`time-entry-stop`); nothing when none runs.
+  **`running-timer-read`** `readRunningTimer(screen)` gives its `timer`; **`timer-announce`** `announceTimer(timer)`
+  shows a timer started or stopped elsewhere on the page at once.
+- **Shared pieces** (no state, safe on the server): **`task-card`** `TaskCard({ locale, id, name, state, job?,
+client?, item?, photo?, deadline?, urgent?, priority?, audience?, blockers?, materials?, actions? })`;
+  **`task-strip`** `TaskStrip({ locale, tasks, currentId?, label? })` and `arrangeTaskStrip(tasks)` (columns by
+  dependency, left to right); **`blocker-list`** `BlockerList({ locale, audience, blockers })` and
+  `describeBlocker(blocker, audience, locale)` ("Waiting for Linen From the Supplier", "Waiting for Your Approval");
+  **`material-location`** `MaterialLocation({ locale, name, state, quantity?, expectedOn?, warehouse?, code?, href? })`
+  with **`storage-location-path`** `storageLocationPath(locale, labelCode)` (`/<locale>/stock/location/<label code>`,
+  the "Show on Map of Shelves" link).
+- **`scan-page`** `ScanPage({ screen })`, `/<locale>/scan`, and `SCAN_SECTIONS`: qr-code-web-library's scanner and its
+  typed code (**`scan-camera`** `ScanCamera`), opening **`scan-result-path`** `scanResultPath(locale, code)`;
+  **`scan-code-read`** `readScanCode(text)` (a label's address or a typed code).
+- **`scan-result-page`** `ScanResultPage({ screen, code })`, `/<locale>/s/<code>`: **`scan-target-read`**
+  `readScanTarget(screen, code)` (`item-label-read`, else `storage-location-read` by label code); a scanned item shows
+  the person's open tasks of it with Start and Finish and its `TaskStrip` (`feed-read`, `task-list`); a scanned
+  location opens its page (**`scan-result`** `ScanResult`, its browser half). Words: **`feed-words`** `FEED_WORDS`,
+  `fillText`.
+
+```tsx
+// src/app/[locale]/(platform)/feed/page.tsx
+<FeedPage screen={screen} filter={readFeedFilter(await searchParams)} />;
+// src/app/[locale]/(platform)/layout.tsx
+<PlatformShell top={<TimerBar locale={locale} timer={readRunningTimer(screen)} perform={perform} jobHref={`/${locale}/job/`} />} …>
+```
+
 ### Documents
 
 The PDFs a company sends and prints, from pdf-web-library, in its look: `documents.branding` in the configuration
@@ -456,3 +500,7 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the
 [Portuguese text](source/license/portuguese.md) is the binding one, the [English translation](source/license/english.md)
 is for convenience.
+
+```
+
+```

@@ -1,0 +1,40 @@
+@use "style/platform" as *;
+
+:where(.material) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: $small-radius;
+  background: $raised;
+  color: $text;
+  text-align: start;
+}
+:where(.what),
+:where(.where) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 10px;
+  min-width: 0;
+}
+:where(.where) {
+  justify-content: space-between;
+}
+:where(.name) {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+:where(.soft),
+:where(.place) {
+  min-width: 0;
+  color: $soft;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

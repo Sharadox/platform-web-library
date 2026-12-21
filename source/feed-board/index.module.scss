@@ -1,0 +1,47 @@
+@use "style/platform" as *;
+
+.board {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  /* The feed's sections are the side menu's: each stops below the site's bar when jumped to. */
+  section {
+    scroll-margin-top: calc(#{$bar} + 24px);
+  }
+}
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/*
+ * Until interface-web-library's Card wraps its action on a narrow card: the work library's task cards put their
+ * buttons under the text on a phone, instead of squeezing the text into a column a word wide.
+ */
+.board article > div:has(> div + div) {
+  flex-wrap: wrap;
+  > div:first-child {
+    flex: 1 1 240px;
+  }
+  > div:last-child {
+    margin-inline-start: auto;
+  }
+}
+/* On a wide screen every chip shows, on as many lines as it takes; on a phone they scroll sideways. */
+@media (min-width: 720px) {
+  .filters [role="group"] {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+.range {
+  max-width: 420px;
+}
