@@ -1,0 +1,116 @@
+@use "style/platform" as *;
+
+.part {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-family: $display;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: start;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+/* Its words, then its button: beside them, centered on the card's height, or under them on a narrow card. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-width: 0;
+}
+.content {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  text-align: start;
+}
+.end {
+  margin-inline-start: auto;
+}
+.heading {
+  margin: 0;
+  font-family: $display;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px 24px;
+  min-width: 0;
+  margin: 0;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: start;
+  dt {
+    color: $soft;
+    font-size: $label-size;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+.link {
+  color: $text;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  @include focus;
+}
+.stock {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px 12px;
+    min-width: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid $line;
+    text-align: start;
+  }
+  li:last-child {
+    border-bottom: 0;
+  }
+}
+.name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.soft {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  text-align: start;
+}

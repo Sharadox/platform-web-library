@@ -12,6 +12,9 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   the quotation (with its terms, version and SHA-256 on page 2 and the QR code to accept online), the payment
   request (IBAN, amounts, QR code to pay), label sheets (A4 sheets of 24 or 62 × 29 mm labels) and the workshop
   sheet, in English and Portuguese; the terms' versions recorded with their PDFs by `preparePlatform`.
+- Feed and Scan: `FeedPage` (Now, Next, On Hold, Assigned to Others, filtered by work type, job, client, deadline,
+  priority and person, kept in the address), `TimerBar`, `ScanPage` and `ScanResultPage`, and the shared
+  `TaskCard`, `TaskStrip`, `BlockerList` and `MaterialLocation`.
 - `PlatformConfiguration`, what a company declares, with `checkPlatformConfiguration` and
   `EXAMPLE_PLATFORM_CONFIGURATION`; the platform's Actions (`PLATFORM_ACTIONS`) and its Index Role.
 - One schema for every domain library: `migratePlatform` applies party, file, work, stock, payment, invoice, referral,
