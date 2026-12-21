@@ -13,4 +13,6 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   `checkPlatformMigrations` reads what is pending without migrating.
 - `PlatformServer` and `createPlatformOptions`: every library's options from one server and its configuration,
   with hooks for the flow; parties as payment payers and invoice customers, and referral codes' use count.
+- Every domain library on its build with one copy of interface (0.5.0-development.43), money (0.1.1), time, file
+  and database (0.8.0) across them.
 - `onAccountPath`: account-web-library's functions on the platform's connection; `createTestPlatform` for tests.
