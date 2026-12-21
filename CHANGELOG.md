@@ -11,4 +11,6 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   configuration tables (Role links, the payment schedule, retired and edited rows, document links, party choices),
   the link tables, the foreign keys the domain libraries leave out (`PLATFORM_OUTSIDE_KEYS`) and the backups' grant.
   `checkPlatformMigrations` reads what is pending without migrating.
+- `PlatformServer` and `createPlatformOptions`: every library's options from one server and its configuration,
+  with hooks for the flow; parties as payment payers and invoice customers, and referral codes' use count.
 - `onAccountPath`: account-web-library's functions on the platform's connection; `createTestPlatform` for tests.

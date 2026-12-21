@@ -100,6 +100,19 @@ Each export has its own entry point (`@sharadox/platform-web-library/<name>`), i
   for feature previews, which refuse to start while anything is pending.
 - **`platform-database`** (types) `PlatformDatabase` (every library's tables and the platform's own),
   `PlatformOwnDatabase` and each table's row type.
+- **`platform-server`** (type) `PlatformServer`: `database` (the platform's search path), `account` (the account
+  system's server on the same database, used through `onAccountPath`), `configuration`, `files` (`fileStorage`,
+  `branch`), `paymentProvider?`, `invoicingProvider`, `deliverInvoice?`, `siteAddress` (the platform's address on the
+  branch), `now?`.
+- **`platform-options`** `createPlatformOptions(server, { hooks?, roleIds? })` → `PlatformOptions`: every library's
+  options from the server (`work`, `workOperations`, `stock`, `payment`, `invoice`, `referral`, `schedule`,
+  `quietTime`, `file`), with the flow's `PlatformHooks` (`onAccepted`, `onApplied`, `readOutsideBlockers`,
+  `readOutsideDates`, `readWorkers`, `onStockEvent`, `onPaymentEvent`, `onInvoiceEvent`, `onReferralEvent`,
+  `onScheduleEvent`) plugged into their events; `PLATFORM_FILE_AREA` (`platform`).
+- **`payer-read`** `readPayer(transaction, partyId)` (payment-web-library's `readPayer`: a party with a tax number pays
+  as a business), **`customer-read`** `readCustomer(database, partyId)` (invoice-web-library's customer: name, tax
+  number, main email, billing address), **`referral-use-count`** `countReferralUses(transaction, referralCodeId)`
+  (the jobs a code referred, for its use limit).
 - **`account-path`** `onAccountPath(database, work)`, `PLATFORM_SEARCH_PATH`, `ACCOUNT_SEARCH_PATH`.
 - **`test-platform`** `createTestPlatform()` → account-web-library's test server (`server`, `codes`,
   `communications`, `close`) with the platform migrated beside it and `database` on the platform's search path.
