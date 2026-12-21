@@ -185,13 +185,71 @@ applicationId, roleIds, createCaller(identifier, { roles?, type?, authorizations
   the account Application and the platform's sub-Application set up with its Actions and Roles, memory providers,
   and callers signed in (a person on the parent, or an agent's Access of the platform).
 
-```ts
+````ts
 import { createPlatformApiRoute } from "@sharadox/platform-web-library/platform-api-route";
 import { createPlatformOpenApi } from "@sharadox/platform-web-library/platform-open-api";
 
 export const { GET, POST } = createPlatformApiRoute(server, { cookieNames: accessCookieNames(), limit });
 const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Platform", version: "0.1.0" });
-```
+### Preparing, resetting and the scheduled runs
+
+- **`platform-prepare`** `preparePlatform(server)` → `PlatformPrepared` (`applicationId`, `ownerAccountId`, `roleIds`
+  by identifier with `index`, `seeded`): the deploy step after the migrations, all or nothing, idempotent. It checks
+  the configuration, sets the platform up in the account system (`setUpSubApplication` through `onAccountPath`:
+  its Application under its parent, `PLATFORM_ACTIONS`, the Roles and `PLATFORM_INDEX_ROLE`, the languages and, off
+  `index`, the `previewAccounts`), gives the owner the `ownerRoles`, then writes the Role links, the work's
+  configuration, the warehouses and the payment schedule, and off `index` seeds once.
+- **`role-link-write`** `writeRoleLinks(database, roleIds)`; **`platform-work-configuration-write`**
+  `writePlatformWorkConfiguration(database, configuration, roleIds)` (work-web-library's `writeWorkConfiguration`
+  with staff's edits kept); **`warehouse-configuration-write`** `writeWarehouses(database, warehouses)`;
+  **`payment-schedule-write`** `writePaymentSchedule(database, steps)`, `PAYMENT_SCHEDULE_MOMENT_TABLES`,
+  `PAYMENT_SCHEDULE_GATE_TABLES`. Each: a row staff edited (`configuration_edited`) is never overwritten or deleted;
+  a row left out is deleted unless something uses it, then kept and retired (`configuration_retired`) until declared
+  again.
+- **`configuration-edited-read`** `readEditedRows(database, tableName)` → `Set` of ids;
+  **`configuration-retired-write`** `writeRetiredRows(database, tableName, rowIds)`; **`unused-row-delete`**
+  `deleteUnusedRows(database, table, { id? })` → whether the row (or every row) went, in a savepoint, false when a
+  key keeps one.
+- **`platform-seed`** `seedPlatform(server)` → whether it seeded: two clients (Ana Silva at
+  `PLATFORM_SEED_CLIENT_EMAIL`, `administration+client@sharadox.com`, and a company), a referrer at
+  `PLATFORM_SEED_REFERRER_EMAIL` with the code `RUICOSTA`, a draft job; once.
+- **`platform-reset`** `resetPlatform(server)` → `{ reset: true, files }` or `{ reset: false, reason:
+"branch-protected" | "file-storage" | "file-kept" }`: for testers on development, after `resetAccountSystem`. It
+  refuses on `index`; deletes every row but `PLATFORM_CONFIGURATION_TABLES` and the migration records (the tables'
+  own triggers off meanwhile), then every file the configuration doesn't keep (`removeFiles`: objects confirmed gone
+  before their rows) and unfinished upload (object first), then unused addresses, then seeds again.
+- **`platform-maintenance`** `runPlatformMaintenance(server)` → `{ addresses, providerEvents, uploads, orphanFiles,
+documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
+  `sweepOrphanFiles`, expired `document_link` rows).
+- **`platform-hourly`** `runPlatformHourly(server, { send })` → `{ expiredQuotations, invoices: { issued, failed },
+reminders }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with the platform's rules
+  and the configuration's quiet time).
+- **`platform-reminder-rule`** `createPlatformReminderRules(server, send)` → the `ReminderRule`s by identifier
+  (`PLATFORM_REMINDER_IDENTIFIERS`: `quotation-follow-up`, `quotation-expiring`, `approval-reminder`,
+  `appointment-reminder`, `review-request`, `payment-reminder`), each checking its subject still needs it before
+  `send` (type `PlatformReminderSend`, the platform's emails).
+
+### Accounts
+
+- **`account-party-link`** `linkAccountParty(server, accountId)` → party-web-library's `PartySignInLink`: on a
+  signed-in account's requests until it has its client; linked, the Communication
+  `YOUR_WORK_IS_HERE_COMMUNICATION` (`your-work-is-here`); several matches, a `party_choice` for staff (once while
+  open).
+- **`platform-export-contribution`** `platformExportContribution(server)` → an `AccountExportContribution` for
+  `exportAccount`: `PlatformExport` (the account's party, jobs, quotations, payment requests, payments, invoices,
+  referral codes and the files it may read, without storage keys).
+- **`platform-actor`** `asPlatformActor(database, { accountId, applicationId }, work)`: `work` in a transaction acting
+  as the account's Application Account (account-web-library's `asActor` sets `account.actor` and `platform.actor`
+  together), on the platform's path.
+- **`platform-application-read`** `readPlatformApplicationId(server)`.
+
+```ts
+import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare";
+import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
+
+await preparePlatform(server); // after migratePlatform, on every deploy
+await runPlatformHourly(server, { send: sendReminderEmail }); // GET /api/reminder/send
+````
 
 ## License
 
