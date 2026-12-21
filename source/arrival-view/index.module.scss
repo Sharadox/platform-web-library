@@ -1,0 +1,8 @@
+@use "style/platform" as *;
+
+.arrival {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  text-align: start;
+}
