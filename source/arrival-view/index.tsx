@@ -1,0 +1,130 @@
+"use client";
+import { Suspense, use, useMemo, useState } from "react";
+import { Card } from "@sharadox/interface-web-library/card";
+import { EmptyState } from "@sharadox/interface-web-library/empty-state";
+import { Select } from "@sharadox/interface-web-library/select";
+import { useScreenAction } from "@sharadox/interface-web-library/screen-action";
+import { ArrivalForm } from "@sharadox/stock-web-library/arrival-form";
+import type { ArrivalValues } from "@sharadox/stock-web-library/arrival-form/type";
+import { STOCK_WORDS } from "@sharadox/stock-web-library/stock-words";
+import type { SupplierOrder } from "@sharadox/stock-web-library/stock/type";
+import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
+import { platformActionWords } from "@sharadox/platform-web-library/platform-action-words";
+import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
+import { say } from "@sharadox/platform-web-library/platform-words";
+import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
+import type { ArrivalViewProperties } from "@sharadox/platform-web-library/arrival-view/type";
+import styles from "./index.module.scss";
+
+const WORDS = STOCK_AREA_WORDS.arrival;
+
+/** An order with an arrival counted on one of its lines. */
+const withArrival = (order: SupplierOrder, { supplierOrderLineId, quantity }: ArrivalValues): SupplierOrder => ({
+  ...order,
+  lines: order.lines.map((line) =>
+    line.id === supplierOrderLineId ? { ...line, arrivedQuantity: line.arrivedQuantity + quantity } : line,
+  ),
+});
+
+/** Whether an order still waits for something. */
+const waits = (order: SupplierOrder) => order.lines.some((line) => line.arrivedQuantity < line.quantity);
+
+/** The card: the order chosen, then its arrival form. */
+function View({
+  locale,
+  words,
+  orders: given,
+  suppliers,
+  stockItems,
+  locations,
+  perform,
+}: Omit<ArrivalViewProperties, "orders" | "suppliers" | "stockItems" | "locations"> & {
+  orders?: readonly SupplierOrder[];
+  suppliers: readonly { id: string; name: string }[];
+  stockItems: Parameters<typeof ArrivalForm>[0]["stockItems"];
+  locations: Parameters<typeof ArrivalForm>[0]["locations"];
+}) {
+  const run = useScreenAction(useMemo(() => platformActionWords(locale), [locale]));
+  const handlers = useMemo(() => stockHandlers(perform), [perform]);
+  // Arrivals recorded here, counted at once and taken back if refused.
+  const [recorded, setRecorded] = useState<readonly ArrivalValues[]>([]);
+  const [chosen, setChosen] = useState("");
+  const orders = (given ?? [])
+    .map((order) => recorded.reduce(withArrival, order))
+    .filter(waits);
+  const order = orders.find(({ id }) => id === chosen);
+  const names = new Map(suppliers.map(({ id, name }) => [id, name]));
+  if (given && orders.length === 0)
+    return (
+      <Card>
+        <EmptyState icon="truck" title={say(WORDS.nothing, locale)} description={say(WORDS.nothingText, locale)} compact />
+      </Card>
+    );
+  const record = async (arrival: ArrivalValues) => {
+    setRecorded((before) => [...before, arrival]);
+    setChosen("");
+    if (!(await run(() => handlers.recordArrival(arrival), say(STOCK_WORDS.order.arrivalRecorded, locale))))
+      setRecorded((before) => before.filter((value) => value !== arrival));
+  };
+  return (
+    <Card title={say(STOCK_WORDS.arrival.title, locale)}>
+      <div className={styles.arrival}>
+        <Select
+          label={say(WORDS.order, locale)}
+          placeholder={say(WORDS.choose, locale)}
+          value={chosen}
+          onChange={setChosen}
+          disabled={!given}
+          options={orders.map(({ id, number, supplierPartyId }) => ({
+            value: id,
+            label: names.has(supplierPartyId) ? `${number} · ${names.get(supplierPartyId)}` : number,
+          }))}
+        />
+        {order && (
+          <ArrivalForm
+            key={order.id}
+            locale={locale}
+            lines={order.lines}
+            stockItems={stockItems}
+            locations={locations}
+            warehouseName={configurationWord(words, "warehouse")}
+            onSubmit={record}
+            onCancel={() => setChosen("")}
+          />
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** The card once the orders and the names are in. */
+function LoadedView({ orders, suppliers, stockItems, locations, ...properties }: ArrivalViewProperties) {
+  return (
+    <View
+      {...properties}
+      orders={use(orders)}
+      suppliers={use(suppliers)}
+      stockItems={use(stockItems)}
+      locations={use(locations)}
+    />
+  );
+}
+
+/**
+ * The Stock page's Arrivals, made for the phone first and for anyone who receives goods (the manufacturer too, with no
+ * other stock rights): the order that arrived, chosen from those on their way (by number and supplier), then
+ * stock-web-library's `ArrivalForm` (which line, how much, and the shelf, chosen or scanned from its QR label), recorded
+ * through `supplier-order-arrival-record`. The arrival counts at once (a fully arrived order leaves the list) and
+ * comes back if refused, with a notification either way. While the orders are on their way, the card shows with its
+ * select disabled.
+ *
+ * @example
+ * <ArrivalView locale="en" words={screen.words} orders={arriving} suppliers={suppliers} stockItems={names} locations={locations} perform={screen.perform} />
+ */
+export function ArrivalView(properties: ArrivalViewProperties) {
+  return (
+    <Suspense fallback={<View {...properties} orders={undefined} suppliers={[]} stockItems={[]} locations={[]} />}>
+      <LoadedView {...properties} />
+    </Suspense>
+  );
+}

@@ -1,0 +1,55 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
+import { StockPage } from "@sharadox/platform-web-library/stock-page";
+import { createFixtureScreen, type FixtureResults } from "../test-fixture/screen-fixture";
+import { STOCK_RESULTS } from "./test-fixture/results";
+import { WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+
+afterEach(cleanup);
+
+const draw = async (denied: readonly string[] = [], results: FixtureResults = STOCK_RESULTS) => {
+  const reads: string[] = [];
+  const fixture = createFixtureScreen({ results, words: WAREHOUSE_WORDS, denied });
+  const page = {
+    ...fixture,
+    read: <Result,>(name: string, input?: unknown) => {
+      reads.push(`${name} ${JSON.stringify(input ?? {})}`);
+      return fixture.read<Result>(name, input);
+    },
+  };
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <StockPage screen={page} />
+      </ToastProvider>,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+  return reads;
+};
+
+const sections = () => screen.getAllByRole("region").map((region) => region.id).filter(Boolean);
+
+test("a manager sees Items, Supplier Orders, Arrivals, and Warehouses and Locations", async () => {
+  const reads = await draw();
+  expect(sections()).toEqual(["item", "supplier-order", "arrival", "warehouse"]);
+  expect(screen.getByRole("heading", { name: "To Order" })).toBeTruthy();
+  expect(reads).toContain('stock-item-list {"belowMinimum":true,"limit":100}');
+  expect(reads).toContain('supplier-order-list {"states":["placed","partly-arrived"],"limit":100}');
+  expect(reads).toContain('party-list {"role":"supplier","limit":100}');
+});
+
+test("an account that only receives goods sees only Arrivals, and reads nothing it may not", async () => {
+  const reads = await draw(["stock:read", "stock:write", "stock:delete", "supplier-order:create"], {
+    ...STOCK_RESULTS,
+    "stock-item-list": () => Promise.reject(new Error("refused")),
+    "party-list": () => Promise.reject(new Error("refused")),
+    "storage-location-list": () => Promise.reject(new Error("refused")),
+  });
+  expect(sections()).toEqual(["arrival"]);
+  expect(reads.some((read) => read.startsWith("warehouse-list"))).toBe(false);
+  expect(reads.some((read) => read.startsWith("supplier-order-list {}"))).toBe(false);
+  expect(screen.getByRole("combobox", { name: "Order" })).toBeTruthy();
+});
