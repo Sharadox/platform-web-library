@@ -103,3 +103,20 @@ test("optional lists may be left out", () => {
     }),
   ).toEqual([]);
 });
+
+test("names terms and documents that can't be printed", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      documents: {
+        ...configuration.documents,
+        terms: { version: "Version 1", placeholder: true, texts: { pt: ["Válido por 30 dias."], en: [] } },
+        branding: { fontFamily: "Geist", fonts: [{ family: "Inter", faces: [{ source: "inter.ttf" }] }] },
+      },
+    })),
+  ).toEqual([
+    'documents.terms.version "Version 1" is not kebab-case',
+    'documents.terms.texts has no terms in "en"',
+    'documents.branding.fontFamily "Geist" is not one of documents.branding.fonts',
+  ]);
+});

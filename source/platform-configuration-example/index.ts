@@ -122,6 +122,40 @@ export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
       roles: ["workshop"],
     },
   ],
+  documents: {
+    legalName: "Example Workshop, Lda.",
+    registry: "Conservatória do Registo Comercial de Loulé",
+    shareCapital: "5 000,00 €",
+    website: "example.com",
+    email: "contact@example.com",
+    telephone: "+351 289 000 000",
+    iban: "PT50 0002 0123 1234 5678 9015 4",
+    bank: "Example Bank",
+    branding: {},
+    terms: {
+      version: "2026-12-placeholder",
+      // Stand-in terms (a workshop's terms of 2026, word for word, and their translation) until a lawyer writes them.
+      placeholder: true,
+      texts: {
+        en: [
+          "The quotation is considered accepted from the day a payment of 50% of the quoted amount is made.",
+          "The work can only be collected, or delivered, once the quoted amount has been fully paid.",
+          "The quotation is valid for a period of 30 days after its issue date.",
+          "The quotation becomes invalid if any detail about the work changes.",
+          "We do not accept returns, as all items are unique and custom-made according to the customer's order.",
+          "By accepting the quote, you agree to the terms and conditions.",
+        ],
+        pt: [
+          "O orçamento considera-se aceite a partir do dia em que for feito um pagamento de 50% do valor orçamentado.",
+          "O trabalho só pode ser levantado, ou entregue, depois de o valor orçamentado estar pago na totalidade.",
+          "O orçamento é válido por um período de 30 dias a contar da data de emissão.",
+          "O orçamento deixa de ser válido se algum pormenor do trabalho mudar.",
+          "Não aceitamos devoluções, pois todas as peças são únicas e feitas por medida, segundo a encomenda do cliente.",
+          "Ao aceitar o orçamento, concorda com os termos e condições.",
+        ],
+      },
+    },
+  },
   words: {
     en: { "platform.task_type.cutting": "Cutting", "platform.task_type.sewing": "Sewing" },
     pt: { "platform.task_type.cutting": "Corte", "platform.task_type.sewing": "Costura" },

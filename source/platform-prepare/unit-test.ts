@@ -69,7 +69,7 @@ test("sets the platform up in the account system: its Application, Actions, Role
   expect(Object.fromEntries(links.map((link) => [link.identifier, link.role_id]))).toEqual(prepared.roleIds);
 });
 
-test("writes the company's configuration: work, warehouses and the payment schedule", async () => {
+test("writes the company's configuration: work, warehouses, the payment schedule and the terms", async () => {
   const { database } = subject.platform;
   expect(await database.selectFrom("task_type").select("identifier").orderBy("identifier").execute()).toEqual([
     { identifier: "cutting" },
@@ -84,6 +84,16 @@ test("writes the company's configuration: work, warehouses and the payment sched
   expect(await database.selectFrom("payment_schedule_step").select("key").orderBy("position").execute()).toEqual([
     { key: "deposit" },
     { key: "remaining" },
+  ]);
+  expect(
+    await database
+      .selectFrom("terms_version")
+      .select(["identifier", "locale_identifier"])
+      .orderBy("locale_identifier")
+      .execute(),
+  ).toEqual([
+    { identifier: "2026-12-placeholder", locale_identifier: "en" },
+    { identifier: "2026-12-placeholder", locale_identifier: "pt" },
   ]);
 });
 

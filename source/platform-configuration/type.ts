@@ -13,6 +13,7 @@ import type {
 import type { PaymentScheduleStep } from "@sharadox/payment-web-library/payment-schedule-plan/type";
 import type { OnlinePaymentMethod, PayerKind } from "@sharadox/payment-web-library/payment/type";
 import type { ReferralValue, ReferralWay } from "@sharadox/referral-web-library/referral/type";
+import type { PdfFontFamily } from "@sharadox/pdf-web-library/pdf-font-register/type";
 
 /** A postal address, as party-web-library keeps it. */
 export interface PlatformAddress {
@@ -40,6 +41,73 @@ export interface PlatformWarehouse {
   identifier: string;
   address?: PlatformAddress;
   locations: string[];
+}
+
+/**
+ * A company's look on its documents and emails: its logo, its fonts and the colors of the documents' bars and stripes.
+ * Nothing in the platform names a company: a client library brings its own (Luis Pires Decor's black bars on light
+ * gray stripes, set in Geist).
+ */
+export interface PlatformBranding {
+  /**
+   * The logo as PNG files: `light` the real logo in black (with a thin white outline for mail apps that darken
+   * emails), `dark` the same in white for dark themes; `width` and `height` the size it is shown at, in points on
+   * documents and pixels in emails.
+   */
+  logo?: { light: Uint8Array; dark?: Uint8Array; width: number; height: number };
+  /** The documents' fonts (TTF or WOFF files on the server), registered once; Helvetica without them. */
+  fonts?: readonly PdfFontFamily[];
+  /** The family the documents are set in (one of `fonts`). */
+  fontFamily?: string;
+  /** The title bars' and table headers' color (`#000000` unless told). */
+  barColor?: string;
+  /** The alternate rows' color (`#F2F2F2` unless told). */
+  stripeColor?: string;
+  /** Whether emails write the company's name beside the logo. */
+  wordmark?: boolean;
+}
+
+/**
+ * The terms every quotation carries, in each of the company's languages: a sentence per term. A version never
+ * changes: a new text is a new `version` (kebab-case, `2027-01`), recorded per language with its PDF's SHA-256
+ * (work-web-library's `terms_version`), which each acceptance proves.
+ */
+export interface PlatformTerms {
+  version: string;
+  /**
+   * Whether these are stand-in terms, not yet the lawyer's: written into the configuration so nobody takes them for
+   * the reviewed text (the documents still show them as they are).
+   */
+  placeholder: boolean;
+  /** Each locale's terms, one sentence each (`{ en: ["The quotation is valid…"], pt: […] }`). */
+  texts: Readonly<Record<string, readonly string[]>>;
+}
+
+/**
+ * What the company's documents and emails say of it beyond `company`: the legal name and the registry details a
+ * company's documents must carry (Código das Sociedades Comerciais, art. 171), how to reach it, where transfers go,
+ * its look and its terms.
+ */
+export interface PlatformDocuments {
+  /** The registered name (`Example Workshop, Lda.`): on every document, beside the trade name. */
+  legalName: string;
+  /** The registered office, when it isn't `company.address`. */
+  registeredOffice?: PlatformAddress;
+  /** The commercial registry and the share capital, as the documents write them. */
+  registry?: string;
+  shareCapital?: string;
+  website: string;
+  /** Where replies to the emails go, and the documents' contact (`contact@example.com`). */
+  email: string;
+  telephone?: string;
+  /** The account transfers go to (on payment requests and quotations), and its bank's name. */
+  iban?: string;
+  bank?: string;
+  branding: PlatformBranding;
+  /** The terms new quotations carry. */
+  terms: PlatformTerms;
+  /** Earlier versions still carried by quotations sent before (their PDFs are rendered once, but a draft may wait). */
+  previousTerms?: readonly PlatformTerms[];
 }
 
 /** What a company declares to run the platform; `preparePlatform` keeps the database in step with it. */
@@ -120,6 +188,8 @@ export interface PlatformConfiguration {
   supplierOrderNumberPrefix?: string;
   /** Test accounts for previews, with their platform Roles (made only off production). */
   previewAccounts?: SubApplicationPreviewAccount[];
+  /** The company's details, look and terms on its documents and emails. */
+  documents: PlatformDocuments;
   /** Every identifier above in each locale (`{ pt: { "platform.task_type.upholstery": "Estofo" } }`). */
   words: Readonly<Record<string, IdentifierWords>>;
 }

@@ -8,6 +8,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   `PlatformShell` (areas across the top, a side menu gliding to each section) and `PlatformSection` (a `Suspense` and
   a boundary each), and `PlatformScreen`, reads and changes through the registry with the session's Access; a visual
   harness with Playwright screenshots at desktop, phone and 320 px.
+- Documents (pdf-web-library) in the company's look, configured by `documents` (legal details, branding, terms):
+  the quotation (with its terms, version and SHA-256 on page 2 and the QR code to accept online), the payment
+  request (IBAN, amounts, QR code to pay), label sheets (A4 sheets of 24 or 62 × 29 mm labels) and the workshop
+  sheet, in English and Portuguese; the terms' versions recorded with their PDFs by `preparePlatform`.
 - `PlatformConfiguration`, what a company declares, with `checkPlatformConfiguration` and
   `EXAMPLE_PLATFORM_CONFIGURATION`; the platform's Actions (`PLATFORM_ACTIONS`) and its Index Role.
 - One schema for every domain library: `migratePlatform` applies party, file, work, stock, payment, invoice, referral,
