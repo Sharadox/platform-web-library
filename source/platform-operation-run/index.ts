@@ -1,0 +1,126 @@
+import { sql } from "kysely";
+import { readAccount } from "@sharadox/account-web-library/account-read";
+import { accountRoles } from "@sharadox/account-web-library/account-role";
+import { may } from "@sharadox/account-web-library/authorization-check";
+import { readVerifiedEmails } from "@sharadox/account-web-library/verified-email-read";
+import type { Access } from "@sharadox/account-web-library/access-read/type";
+import { createOperationContext } from "@sharadox/work-web-library/operation-context";
+import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
+import { onAccountPath } from "@sharadox/platform-web-library/account-path";
+import { redactPrices } from "@sharadox/platform-web-library/price-redact";
+import type { PlatformAccess, PlatformCaller } from "@sharadox/platform-web-library/platform-operation/type";
+import type { PlatformAnswer, PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
+import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+
+/** The Actions of a caller's own things: their output keeps its prices, which are the caller's own. */
+const OWN_ACTIONS = new Set(["own-work", "own-referral"]);
+
+/** Who calls, from the account system: their Roles in the platform, and the person a proof copies. */
+async function readCaller(server: PlatformServer, access: Access) {
+  return onAccountPath(server.database, async (database) => {
+    const application = await database
+      .selectFrom("application")
+      .select("id")
+      .where(sql<boolean>`lower(identifier) = lower(${server.configuration.application.identifier})`)
+      .executeTakeFirstOrThrow();
+    const [roles, account, emails] = await Promise.all([
+      accountRoles(database, { accountId: access.accountId, applicationId: application.id }),
+      readAccount(database, { accountId: access.accountId }),
+      readVerifiedEmails(database, access.accountId),
+    ]);
+    const caller: PlatformCaller = { accountId: access.accountId, roleIds: roles.map((role) => role.id) };
+    const email = emails[0];
+    // An Access is always an account's; a person without an Email can't give a proof (`caller-missing`).
+    const person = email ? { name: account!.name, identifier: account!.identifier, email } : null;
+    return { caller, person };
+  });
+}
+
+/** Whether the Access may do a way of a platform Action (the account system's answer). */
+const ask = (server: PlatformServer, access: Access, action: string, way: PlatformAccess["way"]) =>
+  onAccountPath(server.database, (database) =>
+    may(database, {
+      access,
+      applicationIdentifier: server.configuration.application.identifier,
+      actionIdentifier: action,
+      way,
+    }),
+  );
+
+/** A refusal the domain libraries throw (`WorkRefusal`, `StockRefusal`…, and a wrong page's `PageInputError`). */
+function refusalOf(error: unknown): PlatformAnswer | undefined {
+  if (!(error instanceof Error) || typeof (error as { reason?: unknown }).reason !== "string") return undefined;
+  const { reason, detail, conflicts } = error as Error & { reason: string; detail?: unknown; conflicts?: unknown };
+  if (error.name === "PageInputError") return { status: 400, refused: reason };
+  if (!error.name.endsWith("Refusal")) return undefined;
+  const extra = detail ?? conflicts;
+  const empty = extra === undefined || (typeof extra === "object" && Object.keys(extra as object).length === 0);
+  return empty ? { status: 409, refused: reason } : { status: 409, refused: reason, detail: extra };
+}
+
+/**
+ * Runs one operation of the registry for a caller, as the API route and server actions do: finds it, parses the
+ * input, tries each access alternative in order (`may` for the platform Action, then its scope, which may narrow the
+ * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
+ * person, the address and browser; never from the input), runs it, and hides prices from a caller without
+ * `price:read` (unless the work is the caller's own). A refusal answers its reason and status (`PlatformAnswer`):
+ * the first alternative's, `authentication` when a fresh Authentication would do, or `scope` when the Action is
+ * allowed but the thing isn't the caller's.
+ *
+ * @example
+ * const answer = await runPlatformOperation({ server, registry, access, name: "job-read", input: { jobId } });
+ * if (answer.status === 200) show(answer.result);
+ */
+export async function runPlatformOperation(call: PlatformCall): Promise<PlatformAnswer> {
+  const { server, registry, access } = call;
+  const operation = registry.byName.get(call.name);
+  if (!operation) return { status: 404, refused: "operation" };
+  if (!access) return { status: 401, refused: "access" };
+  const parsed = operation.input.safeParse(call.input);
+  if (!parsed.success)
+    return {
+      status: 400,
+      refused: "input",
+      detail: parsed.error.issues.map(({ path, message }) => ({ path: path.map(String), message })),
+    };
+  const { caller, person } = await readCaller(server, access);
+  const reasons: string[] = [];
+  let granted: { alternative: PlatformAccess; input: unknown } | undefined;
+  for (const alternative of operation.access) {
+    const answer = await ask(server, access, alternative.action, alternative.way);
+    if (!answer.allowed) {
+      reasons.push(answer.reason);
+      continue;
+    }
+    const input = alternative.scope ? await alternative.scope.apply(server.database, parsed.data, caller) : parsed.data;
+    if (input !== null) {
+      granted = { alternative, input };
+      break;
+    }
+    reasons.push("scope");
+  }
+  if (!granted) {
+    const reason = ["authentication", "scope"].find((known) => reasons.includes(known)) ?? reasons[0]!;
+    return { status: 403, refused: reason };
+  }
+  const context: OperationContext = createOperationContext({
+    accountId: caller.accountId,
+    roleIds: caller.roleIds,
+    person,
+    ipAddress: call.ipAddress ?? null,
+    userAgent: call.userAgent ?? null,
+  });
+  let result: unknown;
+  try {
+    result = await operation.run({ database: server.database, input: granted.input, context });
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal) return refusal;
+    throw error;
+  }
+  if (operation.prices && !OWN_ACTIONS.has(granted.alternative.action)) {
+    const prices = await ask(server, access, "price", "read");
+    if (!prices.allowed) result = redactPrices(result);
+  }
+  return { status: 200, result };
+}

@@ -16,3 +16,9 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 - Every domain library on its build with one copy of interface (0.5.0-development.43), money (0.1.1), time, file
   and database (0.8.0) across them.
 - `onAccountPath`: account-web-library's functions on the platform's connection; `createTestPlatform` for tests.
+- The one operation registry (`createPlatformRegistry`): every domain library's operations mapped to the platform's
+  Actions, with scoped alternatives for a client's own work, a referrer's own referrals, the tasks a person works on
+  and their own time, and parties by their roles; prices hidden without `price:read`; every list paged.
+- The API: `runPlatformOperation` (for server actions), `answerPlatformApi` and `createPlatformApiRoute` (Bearer
+  Access or the session cookie, origin check, rate-limit seam), and the OpenAPI 3.1 document and `llms.txt` generated
+  from the registry; `createTestPlatformServer` for tests with real accounts and Roles.

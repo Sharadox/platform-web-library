@@ -1,0 +1,106 @@
+import { expect, test } from "vitest";
+import { createWorkOperations } from "@sharadox/work-web-library/work-operation-create";
+import { createStockOperations } from "@sharadox/stock-web-library/stock-operation";
+import { createPaymentOperations } from "@sharadox/payment-web-library/payment-operation";
+import { createInvoiceOperations } from "@sharadox/invoice-web-library/invoice-operation";
+import { createReferralOperations } from "@sharadox/referral-web-library/referral-operation";
+import { createScheduleOperations } from "@sharadox/schedule-web-library/schedule-operation";
+import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation";
+import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
+import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
+import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
+import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
+import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
+import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
+import { createPlatformOptions } from "@sharadox/platform-web-library/platform-options";
+import { createPlatformRegistry } from "@sharadox/platform-web-library/platform-registry";
+import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+
+/** A server for building the registry: nothing here reaches the database. */
+const server = {
+  database: {},
+  account: {},
+  configuration: EXAMPLE_PLATFORM_CONFIGURATION,
+  files: { fileStorage: createMemoryFileStorage(), branch: "development" },
+  invoicingProvider: createMemoryInvoicingProvider(),
+  siteAddress: "https://platform.example.com",
+} as unknown as PlatformServer;
+
+const registry = createPlatformRegistry(server);
+const access = (name: string) =>
+  registry.byName.get(name)!.access.map(({ action, way, scope }) => [action, way, scope?.name]);
+
+test("holds every operation of every domain library, once each", () => {
+  const options = createPlatformOptions(server);
+  const libraries = [
+    createWorkOperations(options.workOperations),
+    createStockOperations(options.stock),
+    createPaymentOperations(options.payment),
+    createInvoiceOperations(options.invoice),
+    createReferralOperations(options.referral),
+    createScheduleOperations(options.schedule),
+    createLeadOperations(),
+    createReminderOperations(),
+    createPartyOperations(),
+  ];
+  const names = libraries.flatMap((operations) => Object.keys(operations));
+  expect(registry.operations.map(({ name }) => name)).toEqual(names);
+  expect(new Set(names).size).toBe(names.length);
+  expect(registry.byPath.get("/api/payment-request/checkout-create")?.name).toBe("payment-request-checkout-create");
+});
+
+test("names only the platform's Actions, each in a way it has", () => {
+  const ways = new Map(PLATFORM_ACTIONS.map((action) => [action.identifier, Object.keys(action.ways)]));
+  for (const operation of registry.operations) {
+    expect(operation.access.length, operation.name).toBeGreaterThan(0);
+    for (const { action, way } of operation.access) expect(ways.get(action), operation.name).toContain(way);
+  }
+});
+
+test("maps each object to its Action, and the plan's exceptions", () => {
+  expect(access("job-create")).toEqual([["job", "create", undefined]]);
+  expect(access("job-read")).toEqual([
+    ["job", "read", undefined],
+    ["own-work", "read", "own"],
+  ]);
+  expect(access("task-start")).toEqual([
+    ["task", "write", undefined],
+    ["assigned-task", "write", "assigned"],
+  ]);
+  expect(access("quotation-accept")).toEqual([
+    ["quotation", "write", undefined],
+    ["own-work", "write", "own"],
+  ]);
+  expect(access("referral-code-create")).toEqual([
+    ["referral", "create", undefined],
+    ["own-referral", "create", "own"],
+  ]);
+  expect(access("party-update")).toEqual([
+    ["client", "write", "party-role"],
+    ["supplier", "write", "party-role"],
+    ["referral", "write", "party-role"],
+  ]);
+  expect(access("team-create")).toEqual([["staff", "write", undefined]]);
+  expect(access("absence-list")).toEqual([["staff", "read", undefined]]);
+  expect(access("vehicle-create")).toEqual([["appointment", "create", undefined]]);
+  expect(access("reminder-cancel")).toEqual([["job", "write", undefined]]);
+  expect(access("configuration-update")).toEqual([["configuration", "write", undefined]]);
+  expect(access("discount-create")).toEqual([["price", "write", undefined]]);
+  expect(access("invoice-credit")).toEqual([["invoice", "delete", undefined]]);
+  expect(access("stock-movement-create")).toEqual([["stock", "write", undefined]]);
+  expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
+  expect(registry.byName.get("item-read")?.prices).toBe(true);
+  expect(registry.byName.get("task-read")?.prices).toBe(false);
+});
+
+test("pages every list: { items, nextCursor }", () => {
+  const lists = registry.operations.filter(
+    ({ name }) => name.endsWith("-list") && name !== "appointment-conflict-list",
+  );
+  for (const operation of lists) {
+    const shape = (operation.output.def as { shape?: Record<string, unknown> }).shape;
+    expect(Object.keys(shape ?? {}), operation.name).toEqual(expect.arrayContaining(["items", "nextCursor"]));
+  }
+  expect(registry.byName.get("job-read")?.methods).toEqual(["GET", "POST"]);
+  expect(registry.byName.get("job-create")?.methods).toEqual(["POST"]);
+});
