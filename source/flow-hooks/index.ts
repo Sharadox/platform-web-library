@@ -1,0 +1,221 @@
+import type { Kysely } from "kysely";
+import { addDays } from "@sharadox/time-web-library/day-add";
+import { zonedTime } from "@sharadox/time-web-library/zoned-time";
+import { createJobTasks } from "@sharadox/work-web-library/job-task-create";
+import { readChangeOrder } from "@sharadox/work-web-library/change-order-read";
+import { cancelReminders } from "@sharadox/reminder-web-library/reminder-cancel";
+import { planReminder } from "@sharadox/reminder-web-library/reminder-plan";
+import { appointmentReminderTime } from "@sharadox/schedule-web-library/appointment-reminder-time";
+import type { ReminderDatabase } from "@sharadox/reminder-web-library/reminder-database/type";
+import { advanceJob } from "@sharadox/platform-web-library/job-advance";
+import { createJobCommission } from "@sharadox/platform-web-library/job-commission-create";
+import { updateJobCommission } from "@sharadox/platform-web-library/job-commission-update";
+import { cancelJobFlow } from "@sharadox/platform-web-library/job-flow-cancel";
+import { adjustJobPayments } from "@sharadox/platform-web-library/job-payment-adjust";
+import { createJobPaymentSchedule } from "@sharadox/platform-web-library/job-payment-schedule-create";
+import { readOutsideBlockers } from "@sharadox/platform-web-library/outside-blocker-read";
+import { readOutsideDates } from "@sharadox/platform-web-library/outside-date-read";
+import { planPaymentInvoices } from "@sharadox/platform-web-library/payment-invoice-plan";
+import { readPaymentRequestJob } from "@sharadox/platform-web-library/payment-request-job-read";
+import { planRequestInvoice } from "@sharadox/platform-web-library/request-invoice-plan";
+import { readTaskPlaces } from "@sharadox/platform-web-library/task-job-read";
+import { readPlatformWorkers } from "@sharadox/platform-web-library/worker-read";
+import type { PlatformFlow } from "@sharadox/platform-web-library/platform-flow/type";
+import type { PlatformHooks } from "@sharadox/platform-web-library/platform-options/type";
+import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
+
+/** The reminder rules the flow plans (reminder-web-library's identifiers; the application's rules send them). */
+export const PLATFORM_REMINDERS = {
+  payment: "payment-reminder",
+  appointment: "appointment-reminder",
+  quotation: ["quotation-follow-up", "quotation-expiring"],
+} as const;
+
+const platform = <Schema>(transaction: Kysely<Schema>) => transaction as unknown as Kysely<PlatformDatabase>;
+const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unknown as Kysely<ReminderDatabase>;
+
+/**
+ * The flow's hooks over one flow (its server, options and messages): `createPlatformFlow` plugs them into the
+ * libraries' options, `createPlatformHooks` gives them alone.
+ *
+ * - `onAccepted`: the chosen optional job tasks, the quotation's follow-up and expiry reminders canceled, the payment
+ *   schedule (the deposit sent), the referral's commission, `quotation-accepted` to the client and `job-accepted` to
+ *   staff.
+ * - `onApplied`: the payment requests follow the change order's difference, the commission is recomputed, and a job
+ *   the change left complete goes on (`advanceJob`).
+ * - payments: a request sent says `payment-requested`, plans its reminders (`reminders.paymentDays` after its due
+ *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
+ *   cancels its reminders, plans its invoice-receipts (`issueOn` `payment`) and advances the job; a request canceled
+ *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded `refund-sent`.
+ * - the schedule: slots offered say `appointment-offered`, a slot chosen `slot-chosen` to staff, a confirmation
+ *   `appointment-confirmed` and plans the reminder `reminders.appointmentHoursBefore` before; a change, a cancel or
+ *   the visit done cancels the planned reminder (planned again while still confirmed).
+ * - referrals: a commission earned says `commission-earned` to the referrer; invoices: a failure `invoice-failed` to
+ *   staff; the stock: an arrival `material-arrived` to staff.
+ * - the work's reads: `readOutsideBlockers`, `readOutsideDates`, `readWorkers`.
+ * - the platform's own: `onWorkChanged` advances the job, `onJobCanceled` undoes what it had open.
+ *
+ * @example
+ * const hooks = createFlowHooks(flow);
+ */
+export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
+  const { server, send } = flow;
+  const { configuration } = server;
+  const now = () => server.now?.() ?? new Date();
+  const appointmentJob = async (transaction: Kysely<PlatformDatabase>, appointmentId: string) => {
+    const links = await transaction
+      .selectFrom("task_appointment")
+      .select("task_id")
+      .where("appointment_id", "=", appointmentId)
+      .execute();
+    const places = await readTaskPlaces(
+      transaction,
+      links.map((link) => link.task_id),
+    );
+    return [...places.values()][0]?.jobId ?? null;
+  };
+  return {
+    onAccepted: async (transaction, { quotationId, jobId }) => {
+      const database = platform(transaction);
+      const optionalKeys = await flow.readOptionalTaskKeys(database, jobId);
+      if (optionalKeys.length > 0) await createJobTasks(transaction, jobId, { optionalKeys });
+      await cancelReminders(reminders(database), { subjectId: quotationId, identifiers: PLATFORM_REMINDERS.quotation });
+      await createJobPaymentSchedule(database, jobId, flow);
+      await createJobCommission(database, jobId, flow);
+      await send({ identifier: "quotation-accepted", audience: "client", subjectId: quotationId, jobId }, database);
+      await send({ identifier: "job-accepted", audience: "staff", subjectId: jobId, jobId }, database);
+    },
+    onApplied: async (transaction, { changeOrderId, jobId }) => {
+      const database = platform(transaction);
+      const changeOrder = (await readChangeOrder(transaction, changeOrderId, flow.options.work))!;
+      if (changeOrder.difference)
+        await adjustJobPayments(database, { jobId, difference: changeOrder.difference }, flow);
+      await updateJobCommission(database, jobId, flow);
+      await advanceJob(database, { jobId }, flow);
+    },
+    readOutsideBlockers: (database, taskIds) => readOutsideBlockers(platform(database), taskIds, flow),
+    readOutsideDates: (database, taskIds) => readOutsideDates(platform(database), taskIds, server),
+    readWorkers: (database) => readPlatformWorkers(platform(database)),
+    onPaymentEvent: async (event, transaction) => {
+      const database = platform(transaction);
+      const { paymentRequestId } = event;
+      if (event.name === "payment-recorded" || event.name === "refund-succeeded") {
+        const subjectId = (event.name === "payment-recorded" ? event.paymentId : event.refundId)!;
+        const identifier = event.name === "payment-recorded" ? "payment-received" : "refund-sent";
+        await send({ identifier, audience: "client", subjectId, jobId: null }, database);
+        return;
+      }
+      if (!paymentRequestId) return;
+      if (event.name === "payment-request-sent") {
+        const jobId = await readPaymentRequestJob(database, paymentRequestId);
+        await send(
+          { identifier: "payment-requested", audience: "client", subjectId: paymentRequestId, jobId },
+          database,
+        );
+        const { due_date } = await database
+          .selectFrom("payment_request")
+          .select((expression) =>
+            expression.fn<string>("to_char", [expression.ref("due_date"), expression.val("YYYY-MM-DD")]).as("due_date"),
+          )
+          .where("id", "=", paymentRequestId)
+          .executeTakeFirstOrThrow();
+        for (const days of configuration.reminders.paymentDays)
+          await planReminder(
+            reminders(database),
+            {
+              identifier: PLATFORM_REMINDERS.payment,
+              subjectId: paymentRequestId,
+              dueAt: zonedTime(
+                addDays(due_date, days),
+                configuration.scheduling.hours[0],
+                configuration.company.timeZone,
+              ),
+            },
+            { quietTime: flow.options.quietTime },
+          );
+        if (configuration.invoicing.issueOn === "request")
+          await planRequestInvoice(database, { paymentRequestId }, flow);
+      } else if (event.name === "payment-request-paid") {
+        await cancelReminders(reminders(database), {
+          subjectId: paymentRequestId,
+          identifiers: [PLATFORM_REMINDERS.payment],
+        });
+        if (configuration.invoicing.issueOn === "payment")
+          await planPaymentInvoices(database, { paymentRequestId }, flow);
+        const jobId = await readPaymentRequestJob(database, paymentRequestId);
+        if (jobId) await advanceJob(database, { jobId }, flow);
+      } else if (event.name === "payment-request-canceled") {
+        await cancelReminders(reminders(database), {
+          subjectId: paymentRequestId,
+          identifiers: [PLATFORM_REMINDERS.payment],
+        });
+      }
+    },
+    onScheduleEvent: async ({ name, appointment }, transaction) => {
+      const database = platform(transaction);
+      const jobId = await appointmentJob(database, appointment.id);
+      const subjectId = appointment.id;
+      if (name === "appointment-slots-offered")
+        await send({ identifier: "appointment-offered", audience: "client", subjectId, jobId }, database);
+      else if (name === "appointment-slot-chosen")
+        await send({ identifier: "slot-chosen", audience: "staff", subjectId, jobId }, database);
+      else if (name === "appointment-created") return;
+      if (name === "appointment-confirmed")
+        await send({ identifier: "appointment-confirmed", audience: "client", subjectId, jobId }, database);
+      if (name === "appointment-updated" || name === "appointment-canceled" || name === "appointment-finished")
+        await cancelReminders(reminders(database), { subjectId, identifiers: [PLATFORM_REMINDERS.appointment] });
+      if (appointment.state === "confirmed" && (name === "appointment-confirmed" || name === "appointment-updated")) {
+        const dueAt = appointmentReminderTime(appointment, configuration.reminders.appointmentHoursBefore, now());
+        if (dueAt)
+          await planReminder(
+            reminders(database),
+            { identifier: PLATFORM_REMINDERS.appointment, subjectId, dueAt },
+            { quietTime: flow.options.quietTime },
+          );
+      }
+    },
+    onReferralEvent: async (event, transaction) => {
+      if (event.name !== "commission-earned") return;
+      const database = platform(transaction);
+      const link = await database
+        .selectFrom("job_commission")
+        .select("job_id")
+        .where("commission_id", "=", event.commissionId)
+        .executeTakeFirst();
+      await send(
+        {
+          identifier: "commission-earned",
+          audience: "referrer",
+          subjectId: event.commissionId,
+          jobId: link?.job_id ?? null,
+        },
+        database,
+      );
+    },
+    onInvoiceEvent: async (event) => {
+      if (event.type !== "invoice-failed") return;
+      const link = await server.database
+        .selectFrom("job_invoice")
+        .select("job_id")
+        .where("invoice_id", "=", event.invoice.id)
+        .executeTakeFirst();
+      await send(
+        { identifier: "invoice-failed", audience: "staff", subjectId: event.invoice.id, jobId: link?.job_id ?? null },
+        server.database,
+      );
+    },
+    onStockEvent: async (event, transaction) => {
+      if (event.name !== "arrival-recorded") return;
+      await send(
+        { identifier: "material-arrived", audience: "staff", subjectId: event.supplierOrder.id, jobId: null },
+        platform(transaction),
+      );
+    },
+    onWorkChanged: async (transaction, { jobId, before }) => {
+      await advanceJob(transaction, { jobId, ...(before ? { before } : {}) }, flow);
+    },
+    onJobCanceled: async (transaction, canceled) => {
+      await cancelJobFlow(transaction, canceled, flow);
+    },
+  };
+}

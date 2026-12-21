@@ -30,3 +30,11 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   `platformExportContribution` (the platform's part of an account's download), `asPlatformActor` (writes recording
   the acting Application Account in both schemas).
 - `runPlatformMaintenance` (daily) and `runPlatformHourly` (hourly, with `createPlatformReminderRules`).
+- The flow across the libraries (`createPlatformHooks`, `createPlatformFlow`): acceptance makes the payment schedule's
+  requests (the deposit sent), the referral's commission and the chosen optional tasks; change orders adjust the last
+  request still owing and recompute the commission; paid requests plan their invoice-receipts, earn the commission
+  and close jobs delivered and paid; work changes (`onWorkChanged`) send the requests due before and on delivery;
+  canceled jobs (`onJobCanceled`) cancel their requests, commission, reservations and reminders; payment and
+  appointment reminders are planned and canceled; every message goes through one `send(message)` seam.
+- The feed's outside reads: materials, payment gates and appointments as blockers, appointment days, the workers with
+  their platform Roles and absences, and `readPlatformFeed` with the names `FeedView` shows.
