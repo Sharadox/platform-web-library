@@ -36,6 +36,7 @@ A company's whole setup is one `PlatformConfiguration` (`platform-configuration/
 | `warehouses`                                                            | Each warehouse's identifier, address and storage location codes                                                                                      |
 | `paymentSchedule`, `paymentMethods`                                     | The shares asked and when (adding up to 10,000 basis points), and the online methods offered                                                         |
 | `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots |
+| `documents`                                                             | The legal details, look (logo, fonts, colors) and terms on its documents and emails (see Documents)                                                  |
 | `previewAccounts`                                                       | Test accounts and their Roles, made off production only                                                                                              |
 | `words`                                                                 | Every identifier's words in each locale                                                                                                              |
 
@@ -396,6 +397,59 @@ failing when anything reaches past the screen sideways, compared with the kept s
 `pnpm visual:start` serves the fixtures (`/?screen=<folder>&theme=plain|decorated&path=/en/feed`) with Vite;
 `pnpm test:end-to-end` runs Playwright against them, one worker unless `PLAYWRIGHT_WORKERS` says more
 (`--update-snapshots` keeps new screenshots).
+
+### Documents
+
+The PDFs a company sends and prints, from pdf-web-library, in its look: `documents.branding` in the configuration
+brings the logo, the fonts and the bars' and stripes' colors (black bars on light gray stripes unless told), so a
+client library styles them without code here. Every text comes from `PLATFORM_DOCUMENT_WORDS` (English and
+Portuguese) and the configuration's words; the company block and the legal footer from `documents` (legal name,
+registered office, registry, share capital, website, email, phone, IBAN). Documents with legal value are rendered once,
+at their event, and kept (`storeDocumentFile`), so the client's copy and the proof match.
+
+- **Configuration:** `documents` (`PlatformDocuments`): `legalName`, `registeredOffice?`, `registry?`,
+  `shareCapital?`, `website`, `email`, `telephone?`, `iban?`, `bank?`, `branding` (`PlatformBranding`: `logo?` as
+  black and white PNGs with their shown size, `fonts?`, `fontFamily?`, `barColor?`, `stripeColor?`, `wordmark?`) and
+  `terms` (`PlatformTerms`: `version`, `placeholder`, a sentence list per locale), with `previousTerms?` for drafts
+  still carrying an earlier version. `checkPlatformConfiguration` refuses terms missing in a language, a version that
+  isn't kebab-case and a font family never given. `placeholder: true` marks stand-in terms (the example's are a
+  workshop's six terms of 2026 until a lawyer writes them).
+- **`quotation-pdf-render`** `renderQuotationPdf(server, quotationId, database?)` → `RenderedDocument`
+  (`{ bytes, locale, name }`) or null: the quotation as frozen, in its terms' language (else its client's), as LPD's
+  documents look: the header (logo, company block), the title bar ("Quotation · <number>"), the client block on
+  stripes, one row per line (quantity with its unit, unit price, amount) with notes for its item type's words
+  (`platform.item_type.<identifier>`), its tasks' materials and its own discounts, the quotation's discounts, the net
+  total, tax per rate and the total, the payment schedule's shares with their amounts, the IBAN, and the address to
+  accept it online with its QR code; then, on page 2, the terms in full with their version and SHA-256.
+- **`payment-request-pdf-render`** `renderPaymentRequestPdf(server, paymentRequestId, database?)`: what it is for
+  (the job, its share, its schedule step's moment), its date and due date, the amount, what is paid and owed, the
+  IBAN, bank and reference, and the address to pay online with its QR code.
+- **`label-pdf-render`** `renderLabelPdf(server, { itemIds?, storageLocationIds? }, { format, locale? })`: QR labels
+  opening `<siteAddress>/s/<code>` (`readLabels` in **`label-list-read`**: an item's job number, client's surname and
+  description; a location's code and warehouse), `format` `printer` (62 × 29 mm, one a page) or `sheet` (A4, 24 of
+  70 × 37 mm).
+- **`workshop-sheet-pdf-render`** `renderWorkshopSheetPdf(server, jobId, { locale?, database? })`: a job's items with
+  their storage locations, then their tasks in order with materials and quantities and "Done" once finished; never
+  prices.
+- **`terms-version-prepare`** `prepareTermsVersions(server)` → each locale's `terms_version` id: the current terms'
+  PDF (`TermsDocument`) rendered, kept (the file thing `terms`) and recorded with its SHA-256 once per version and
+  language; `preparePlatform` runs it on every deploy. **`terms-sentences-read`** `readTermsSentences(documents,
+version, locale)`.
+- **`party-language-read`** `readPartyLanguage(server, partyId, database?)`: the language to write to a Party in (its
+  account's, else `party_language`, else the company's first; always one of `company.locales`).
+- **`document-file-store`** `storeDocumentFile(server, database, { thing, bytes, name })` → `{ fileId, sha256 }` (row
+  first, then object, under `<branch>/platform/<thing>/`); **`document-file-read`** `readDocumentFile(server, fileId)`.
+- The pieces, for other documents: `QuotationDocument`, `PaymentRequestDocument`, `TermsDocument`,
+  `LabelSheetDocument`, `WorkshopSheetDocument` (each taking its texts already written: `writeQuotationDocument`,
+  `writePaymentRequestDocument`); `DocumentHeader`, `DocumentBar`, `DocumentFieldGrid`, `DocumentTable`,
+  `DocumentPayment`; `readDocumentLook(branding)`, `writeDocumentCompany`, `writeDocumentClient`,
+  `writeDocumentAddress`, `writeDocumentDate`, `writeDocumentPercent`, `readDocumentWords(locale)`. For tests:
+  `TEST_DOCUMENT_LOGO`, `TEST_QUOTATION`, `TEST_PAYMENT_REQUEST`, `TEST_CLIENT`.
+
+```tsx
+const rendered = await renderQuotationPdf(server, quotationId, transaction); // { bytes, locale: "pt", name: "Orçamento Q-2027-0001.pdf" }
+const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing: "quotation", ...rendered! });
+```
 
 ## License
 

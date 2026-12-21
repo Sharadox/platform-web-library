@@ -90,8 +90,15 @@ test("deletes every file but the configuration's, objects first, then every row 
   ];
 
   expect(await resetPlatform(platformServer)).toEqual({ reset: true, files: 2 });
-  expect([...(platformServer.files.fileStorage as MemoryFileStorage).objects.keys()]).toEqual([terms.key]);
-  expect(await database.selectFrom("file").select("id").execute()).toEqual([{ id: terms.fileId }]);
+  // The terms' files stay: the configuration's (preparePlatform's, one per language) and the one recorded here.
+  const kept = await database.selectFrom("terms_version").select("file_id").execute();
+  expect(kept).toHaveLength(3);
+  const keys = [...(platformServer.files.fileStorage as MemoryFileStorage).objects.keys()];
+  expect(keys).toHaveLength(3);
+  expect(keys).toContain(terms.key);
+  expect((await database.selectFrom("file").select("id").orderBy("id").execute()).map((file) => file.id)).toEqual(
+    kept.map((row) => row.file_id).sort(),
+  );
   expect(await database.selectFrom("payment_request").select("id").execute()).toEqual([]);
   expect([await count("task_type"), await count("storage_location"), await count("payment_schedule_step")]).toEqual(
     configuration,

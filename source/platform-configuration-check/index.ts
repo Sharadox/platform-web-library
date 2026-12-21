@@ -30,7 +30,7 @@ const repeated = (identifiers: readonly string[]) => [
 /**
  * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
  * kebab-case or are declared twice, Roles, tax rates and Actions used but never declared, a payment schedule that
- * doesn't add up to 100%, unreadable clocks and empty lists. `[]` when it is sound.
+ * doesn't add up to 100%, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
  *
  * @example
  * readPlatformConfigurationProblems(configuration); // ['taskTypes."sewing" names "seamstres", which is not a declared Role']
@@ -79,6 +79,12 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
   if (configuration.scheduling.workdays.length === 0) problems.push("scheduling.workdays is empty");
   clock("scheduling.hours", configuration.scheduling.hours);
   if (configuration.referral.defaultWays.length === 0) problems.push("referral.defaultWays is empty");
+  const { terms, branding } = configuration.documents;
+  if (!KEBAB.test(terms.version)) problems.push(`documents.terms.version "${terms.version}" is not kebab-case`);
+  for (const locale of company.locales)
+    if (!terms.texts[locale]?.length) problems.push(`documents.terms.texts has no terms in "${locale}"`);
+  if (branding.fontFamily && !branding.fonts?.some((font) => font.family === branding.fontFamily))
+    problems.push(`documents.branding.fontFamily "${branding.fontFamily}" is not one of documents.branding.fonts`);
   return problems;
 }
 
