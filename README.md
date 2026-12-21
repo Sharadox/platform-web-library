@@ -1,5 +1,132 @@
 # @sharadox/platform-web-library
 
-A generic work-management platform for web applications: quotations, jobs, tasks, stock, payments, invoices and teams composed from the domain libraries, with its screens, API and migrations, configured per company.
+A generic work-management platform for web applications: quotations, jobs, tasks, stock, payments, invoices and
+teams, composed from the Sharadox domain libraries and configured per company.
 
-Built from `template-web-library`: TypeScript in `source/`, one thing per folder, imports by package name, versions from 0.1.0, released by tagging `v<version>` on `index`.
+- **Composed, never copied:** the parties, work, stock, payments, invoices, referrals, scheduling, leads, reminders and
+  files are their own libraries (`@sharadox/<domain>-web-library`), each usable alone and depending on no other domain
+  library. This library puts them in one schema, adds the foreign keys and the tables joining their things, and wires
+  their events into one flow.
+- **Configured per company:** a company declares a `PlatformConfiguration` (its Roles, task types, item types and
+  their task templates, warehouses, payment schedule, reminders, referral terms, words…) in its own client library;
+  nothing here names a company.
+- **On the account system:** the platform is a sub-Application of the company's account site's Application, so one
+  sign-in works on both; its Actions and Roles are the account system's (`PLATFORM_ACTIONS`).
+- **The Database rules:** every table in the schema `platform`, with UUIDv7 ids, the audit columns, one table per type
+  and presence tables, as each library keeps them; the platform's own tables follow the same rules.
+
+## Install
+
+```sh
+pnpm add @sharadox/platform-web-library
+pnpm add -D @electric-sql/pglite # for createTestPlatform in tests
+```
+
+## Configuration
+
+A company's whole setup is one `PlatformConfiguration` (`platform-configuration/type`), checked by
+`checkPlatformConfiguration`. `EXAMPLE_PLATFORM_CONFIGURATION` is a small one for tests.
+
+| Field                                                                   | What it declares                                                                                                                                     |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `application`                                                           | The platform's Application identifier and its parent's (the account site's)                                                                          |
+| `company`                                                               | Name, tax number, address, time zone, currency, locales, whether prices include tax, the default tax rate                                            |
+| `taxRates`, `taskTypes`, `itemTypes`, `jobTasks`                        | What the work keeps (work-web-library's `WorkConfiguration`); item types may list usual `materials`                                                  |
+| `roles`, `ownerRoles`                                                   | The platform's Roles and the ways of `PLATFORM_ACTIONS` each permits; the Roles the owner gets                                                       |
+| `warehouses`                                                            | Each warehouse's identifier, address and storage location codes                                                                                      |
+| `paymentSchedule`, `paymentMethods`                                     | The shares asked and when (adding up to 10,000 basis points), and the online methods offered                                                         |
+| `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots |
+| `previewAccounts`                                                       | Test accounts and their Roles, made off production only                                                                                              |
+| `words`                                                                 | Every identifier's words in each locale                                                                                                              |
+
+## Database
+
+Every library's tables go in one schema (`platform`), in the domain's one database, next to the account system's
+`account`. `migratePlatform` applies, in this order, each library's migrations, each recorded in its own table
+(`<library>_migration`): party (its migration makes the schema's audit and type-count functions), file, work, stock,
+payment, invoice, referral, schedule, lead, reminder, then the platform's own (`platform_migration`):
+
+1. `0001-configuration`: `role_link` (the configuration's Roles to `account.role`), `payment_schedule_step` (a moment
+   each: `_at_acceptance`, `_before_delivery`, `_on_delivery`; a gate at most: `_gate_start`, `_gate_delivery`),
+   `configuration_retired` and `configuration_edited`, `document_link` (a token's SHA-256 and its expiry, opening one
+   quotation, payment request, approval or appointment), and `party_choice` with `party_choice_party` (an account whose
+   verified emails match several clients, until staff choose).
+2. `0002-link`: `job_payment_request`, `job_invoice` (a job with either can't be deleted), `payment_invoice`,
+   `job_referral` (arrived by one of `_link`, `_coupon`, `_manual`), `job_commission`, `discount_referral`,
+   `item_supplier_order_line`, `item_stock_reservation`, `task_material` (a stock item, **RESTRICT**, and a quantity)
+   with `task_material_line` (bought for it), `task_stock_movement`, `item_location`, `task_appointment`, and what a
+   file belongs to (at most one of `file_job`, `file_item`, `file_task`, `file_approval`, `file_supplier_order`,
+   `file_party`) with `file_staff_only`.
+3. `0003-outside-key`: the foreign keys of every column the domain libraries name by id only (their
+   `*_OUTSIDE_REFERENCES`), listed in `PLATFORM_OUTSIDE_KEYS` with their delete rule: a job's client, payers,
+   suppliers, referrers, documents' files, addresses and the job a lead became are **RESTRICT**.
+4. `0004-backup-grant`: the backups' Role (`backup_reader`, when the database has it) reads every table of the
+   schema, now and later.
+
+A lead's `lead_quoted.job_id` is the job–lead link (there is no `job_lead`).
+
+**Search paths.** The platform's connections look in `platform, account, public` (`PLATFORM_SEARCH_PATH`). The
+account system's functions name their tables without a schema, and both schemas have tables of the same names
+(file-web-library's `file`, `file_png`…; account-web-library's own `file` tables), so account functions run through
+`onAccountPath(database, work)`, which puts `account, public` first for the work, in the platform's transaction when
+there is one, and back afterwards.
+
+## API
+
+Each export has its own entry point (`@sharadox/platform-web-library/<name>`), its types at `<name>/type`.
+
+### Configuration
+
+- **`platform-configuration`** (types) `PlatformConfiguration`, `PlatformRole`, `PlatformItemType`,
+  `PlatformWarehouse`, `PlatformAddress`.
+- **`platform-configuration-check`** `readPlatformConfigurationProblems(configuration)` → every problem in a
+  sentence (`[]` when sound); `checkPlatformConfiguration(configuration)` throws them all at once.
+- **`platform-configuration-example`** `EXAMPLE_PLATFORM_CONFIGURATION`.
+- **`platform-action`** `PLATFORM_ACTIONS` (the 24 Actions and their ways, `AccountAction[]`; a fresh Authentication
+  for `payment:delete`, `invoice:delete`, `referral:write`, `staff:write`, `configuration:write`) and
+  `PLATFORM_INDEX_ROLE` (`own-work` read and write, `own-referral` create and read).
+
+### Database
+
+- **`platform-migration`** `createPlatformMigrations(options?)` → the platform's own `Migration[]`;
+  `PLATFORM_MIGRATION_TABLE` (`platform_migration`), `PLATFORM_TABLES`, `PLATFORM_OUTSIDE_KEYS`. Types
+  `PlatformMigrationOptions` (`schema`, `accountTable`, `roleTable`, `actorTable`; the account system's by default),
+  `PlatformOutsideKey`.
+- **`platform-library`** `PLATFORM_LIBRARIES` (each `{ name, table, migrations(options) }`, in order),
+  `libraryMigrationName(library, name)`.
+- **`platform-migrate`** `migratePlatform(database, options?)` → the names applied (`<library>/<name>`): a deploy step,
+  after `migrateAccountSystem`, with the unpooled address; it puts the connection's search path back.
+- **`platform-migration-check`** `checkPlatformMigrations(database, options?)` → `{ pending, unknown }`, reading only:
+  for feature previews, which refuse to start while anything is pending.
+- **`platform-database`** (types) `PlatformDatabase` (every library's tables and the platform's own),
+  `PlatformOwnDatabase` and each table's row type.
+- **`platform-server`** (type) `PlatformServer`: `database` (the platform's search path), `account` (the account
+  system's server on the same database, used through `onAccountPath`), `configuration`, `files` (`fileStorage`,
+  `branch`), `paymentProvider?`, `invoicingProvider`, `deliverInvoice?`, `siteAddress` (the platform's address on the
+  branch), `now?`.
+- **`platform-options`** `createPlatformOptions(server, { hooks?, roleIds? })` → `PlatformOptions`: every library's
+  options from the server (`work`, `workOperations`, `stock`, `payment`, `invoice`, `referral`, `schedule`,
+  `quietTime`, `file`), with the flow's `PlatformHooks` (`onAccepted`, `onApplied`, `readOutsideBlockers`,
+  `readOutsideDates`, `readWorkers`, `onStockEvent`, `onPaymentEvent`, `onInvoiceEvent`, `onReferralEvent`,
+  `onScheduleEvent`) plugged into their events; `PLATFORM_FILE_AREA` (`platform`).
+- **`payer-read`** `readPayer(transaction, partyId)` (payment-web-library's `readPayer`: a party with a tax number pays
+  as a business), **`customer-read`** `readCustomer(database, partyId)` (invoice-web-library's customer: name, tax
+  number, main email, billing address), **`referral-use-count`** `countReferralUses(transaction, referralCodeId)`
+  (the jobs a code referred, for its use limit).
+- **`account-path`** `onAccountPath(database, work)`, `PLATFORM_SEARCH_PATH`, `ACCOUNT_SEARCH_PATH`.
+- **`test-platform`** `createTestPlatform()` → account-web-library's test server (`server`, `codes`,
+  `communications`, `close`) with the platform migrated beside it and `database` on the platform's search path.
+
+```ts
+import { migrateAccountSystem } from "@sharadox/account-web-library/account-system-migrate";
+import { migratePlatform } from "@sharadox/platform-web-library/platform-migrate";
+
+await migrateAccountSystem(database); // the account site's deploy does this first
+await migratePlatform(database); // ["party/0001-party", …, "platform/0004-backup-grant"], or [] when up to date
+```
+
+## License
+
+Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the
+[Portuguese text](source/license/portuguese.md) is the binding one, the [English translation](source/license/english.md)
+is for convenience.

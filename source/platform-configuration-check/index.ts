@@ -1,0 +1,98 @@
+import { WAYS } from "@sharadox/account-web-library/way";
+import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
+import type { PlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration/type";
+
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const TIME_OF_DAY = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+/** Every declared way of the platform's Actions, as `action:way`. */
+const DECLARED_WAYS = new Set(
+  PLATFORM_ACTIONS.flatMap((action) =>
+    WAYS.filter((way) => action.ways[way]).map((way) => `${action.identifier}:${way}`),
+  ),
+);
+
+/** Whether the runtime knows a time zone. */
+const isTimeZone = (timeZone: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The identifiers listed more than once. */
+const repeated = (identifiers: readonly string[]) => [
+  ...new Set(identifiers.filter((identifier, index) => identifiers.indexOf(identifier) !== index)),
+];
+
+/**
+ * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
+ * kebab-case or are declared twice, Roles, tax rates and Actions used but never declared, a payment schedule that
+ * doesn't add up to 100%, unreadable clocks and empty lists. `[]` when it is sound.
+ *
+ * @example
+ * readPlatformConfigurationProblems(configuration); // ['taskTypes."sewing" names "seamstres", which is not a declared Role']
+ */
+export function readPlatformConfigurationProblems(configuration: PlatformConfiguration): string[] {
+  const problems: string[] = [];
+  const { application, company } = configuration;
+  for (const [name, value] of Object.entries(application))
+    if (!KEBAB.test(value)) problems.push(`application.${name} "${value}" is not kebab-case`);
+  if (!isTimeZone(company.timeZone)) problems.push(`company.timeZone "${company.timeZone}" is not a time zone`);
+  if (!/^[A-Z]{3}$/.test(company.currency))
+    problems.push(`company.currency "${company.currency}" is not an ISO 4217 code`);
+  if (company.locales.length === 0) problems.push("company.locales is empty");
+  const taxRates = configuration.taxRates.map((rate) => rate.identifier);
+  for (const identifier of repeated(taxRates)) problems.push(`taxRates declares "${identifier}" twice`);
+  if (!taxRates.includes(company.defaultTaxRate))
+    problems.push(`company.defaultTaxRate "${company.defaultTaxRate}" is not a declared tax rate`);
+  const roles = new Set(configuration.roles.map((role) => role.identifier));
+  for (const role of configuration.roles) {
+    if (role.identifier === "ban") problems.push('roles declares "ban", which the account system sets up itself');
+    for (const [action, ways] of Object.entries(role.actions))
+      for (const way of ways ?? [])
+        if (!DECLARED_WAYS.has(`${action}:${way}`))
+          problems.push(`roles."${role.identifier}" permits "${action}:${way}", which is not a platform Action's way`);
+  }
+  const named = (where: string, list: readonly string[]) => {
+    for (const role of list)
+      if (!roles.has(role) && role !== "index") problems.push(`${where} names "${role}", which is not a declared Role`);
+  };
+  named("ownerRoles", configuration.ownerRoles);
+  for (const taskType of configuration.taskTypes) named(`taskTypes."${taskType.identifier}"`, taskType.roles);
+  for (const account of configuration.previewAccounts ?? [])
+    named(`previewAccounts."${account.identifier}"`, account.roles);
+  for (const identifier of repeated(configuration.warehouses.map((warehouse) => warehouse.identifier)))
+    problems.push(`warehouses declares "${identifier}" twice`);
+  for (const warehouse of configuration.warehouses)
+    for (const code of repeated(warehouse.locations))
+      problems.push(`warehouses."${warehouse.identifier}" declares the location "${code}" twice`);
+  const share = configuration.paymentSchedule.reduce((total, step) => total + step.basisPoints, 0);
+  if (share !== 10_000) problems.push(`paymentSchedule adds up to ${share} basis points, not 10000`);
+  const clock = (where: string, times: readonly string[]) => {
+    for (const time of times)
+      if (!TIME_OF_DAY.test(time)) problems.push(`${where} "${time}" is not a time of day (hh:mm)`);
+  };
+  clock("reminders.quietHours", configuration.reminders.quietHours);
+  if (configuration.scheduling.workdays.length === 0) problems.push("scheduling.workdays is empty");
+  clock("scheduling.hours", configuration.scheduling.hours);
+  if (configuration.referral.defaultWays.length === 0) problems.push("referral.defaultWays is empty");
+  return problems;
+}
+
+/**
+ * Throws, listing every problem at once, when a company's configuration can't work (`readPlatformConfigurationProblems`):
+ * `preparePlatform` calls it before it writes anything.
+ *
+ * @example
+ * checkPlatformConfiguration(LUIS_PIRES_DECOR_PLATFORM);
+ */
+export function checkPlatformConfiguration(configuration: PlatformConfiguration): void {
+  const problems = readPlatformConfigurationProblems(configuration);
+  if (problems.length > 0)
+    throw new Error(
+      `The platform's configuration can't be used:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
+    );
+}

@@ -1,0 +1,105 @@
+import { expect, test } from "vitest";
+import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
+import {
+  checkPlatformConfiguration,
+  readPlatformConfigurationProblems,
+} from "@sharadox/platform-web-library/platform-configuration-check";
+import type { PlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration/type";
+
+const example = EXAMPLE_PLATFORM_CONFIGURATION;
+const problems = (change: (configuration: PlatformConfiguration) => PlatformConfiguration) =>
+  readPlatformConfigurationProblems(change(structuredClone({ ...example, paymentMethods: undefined }) as never));
+
+test("the example is a sound configuration", () => {
+  expect(readPlatformConfigurationProblems(example)).toEqual([]);
+  expect(() => checkPlatformConfiguration(example)).not.toThrow();
+});
+
+test("names the application, the company's clock, money and languages that can't be", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      application: { identifier: "Example Platform", parentIdentifier: "" },
+      company: { ...configuration.company, timeZone: "Mars/Olympus", currency: "euro", locales: [] },
+    })),
+  ).toEqual([
+    'application.identifier "Example Platform" is not kebab-case',
+    'application.parentIdentifier "" is not kebab-case',
+    'company.timeZone "Mars/Olympus" is not a time zone',
+    'company.currency "euro" is not an ISO 4217 code',
+    "company.locales is empty",
+  ]);
+});
+
+test("names identifiers used but never declared, and those declared twice", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      company: { ...configuration.company, defaultTaxRate: "zero" },
+      taxRates: [...configuration.taxRates, { identifier: "reduced-6", basisPoints: 600 }],
+      roles: [
+        ...configuration.roles,
+        { identifier: "ban", actions: {} },
+        { identifier: "helper", actions: { spaceship: ["read"], job: ["approve" as never], priority: ["read"] } },
+      ],
+      ownerRoles: ["boss"],
+      taskTypes: [...configuration.taskTypes, { identifier: "ironing", roles: ["ironer"] }],
+      previewAccounts: [{ name: "Ironer", identifier: "ironer", email: "ironer@example.com", roles: ["ironer"] }],
+    })),
+  ).toEqual([
+    'taxRates declares "reduced-6" twice',
+    'company.defaultTaxRate "zero" is not a declared tax rate',
+    'roles declares "ban", which the account system sets up itself',
+    'roles."helper" permits "spaceship:read", which is not a platform Action\'s way',
+    'roles."helper" permits "job:approve", which is not a platform Action\'s way',
+    'roles."helper" permits "priority:read", which is not a platform Action\'s way',
+    'ownerRoles names "boss", which is not a declared Role',
+    'taskTypes."ironing" names "ironer", which is not a declared Role',
+    'previewAccounts."ironer" names "ironer", which is not a declared Role',
+  ]);
+});
+
+test("names schedules that don't add up, clocks that can't be read and empty lists", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      warehouses: [
+        { identifier: "workshop", locations: ["A-01", "A-01"] },
+        { identifier: "workshop", locations: [] },
+      ],
+      paymentSchedule: [{ key: "deposit", basisPoints: 3000, when: "acceptance" }],
+      reminders: { ...configuration.reminders, quietHours: ["9pm", "09:00"] },
+      scheduling: { ...configuration.scheduling, workdays: [], hours: ["09:00", "25:00"] },
+      referral: { ...configuration.referral, defaultWays: [] },
+    })),
+  ).toEqual([
+    'warehouses declares "workshop" twice',
+    'warehouses."workshop" declares the location "A-01" twice',
+    "paymentSchedule adds up to 3000 basis points, not 10000",
+    'reminders.quietHours "9pm" is not a time of day (hh:mm)',
+    "scheduling.workdays is empty",
+    'scheduling.hours "25:00" is not a time of day (hh:mm)',
+    "referral.defaultWays is empty",
+  ]);
+});
+
+test("throws every problem at once", () => {
+  expect(() =>
+    checkPlatformConfiguration({ ...example, company: { ...example.company, locales: [], currency: "x" } }),
+  ).toThrow(
+    "The platform's configuration can't be used:\n- company.currency \"x\" is not an ISO 4217 code\n- company.locales is empty",
+  );
+});
+
+test("optional lists may be left out", () => {
+  const withoutPreview: PlatformConfiguration = { ...example };
+  delete withoutPreview.previewAccounts;
+  expect(
+    readPlatformConfigurationProblems({
+      ...withoutPreview,
+      roles: [{ identifier: "helper", actions: { job: undefined } }],
+      ownerRoles: ["helper"],
+      taskTypes: [],
+    }),
+  ).toEqual([]);
+});
