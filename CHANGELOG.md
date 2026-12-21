@@ -16,3 +16,11 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 - Every domain library on its build with one copy of interface (0.5.0-development.43), money (0.1.1), time, file
   and database (0.8.0) across them.
 - `onAccountPath`: account-web-library's functions on the platform's connection; `createTestPlatform` for tests.
+- The flow across the libraries (`createPlatformHooks`, `createPlatformFlow`): acceptance makes the payment schedule's
+  requests (the deposit sent), the referral's commission and the chosen optional tasks; change orders adjust the last
+  request still owing and recompute the commission; paid requests plan their invoice-receipts, earn the commission
+  and close jobs delivered and paid; work changes (`onWorkChanged`) send the requests due before and on delivery;
+  canceled jobs (`onJobCanceled`) cancel their requests, commission, reservations and reminders; payment and
+  appointment reminders are planned and canceled; every message goes through one `send(message)` seam.
+- The feed's outside reads: materials, payment gates and appointments as blockers, appointment days, the workers with
+  their platform Roles and absences, and `readPlatformFeed` with the names `FeedView` shows.

@@ -108,7 +108,8 @@ Each export has its own entry point (`@sharadox/platform-web-library/<name>`), i
   options from the server (`work`, `workOperations`, `stock`, `payment`, `invoice`, `referral`, `schedule`,
   `quietTime`, `file`), with the flow's `PlatformHooks` (`onAccepted`, `onApplied`, `readOutsideBlockers`,
   `readOutsideDates`, `readWorkers`, `onStockEvent`, `onPaymentEvent`, `onInvoiceEvent`, `onReferralEvent`,
-  `onScheduleEvent`) plugged into their events; `PLATFORM_FILE_AREA` (`platform`).
+  `onScheduleEvent`, and the platform's own `onWorkChanged` and `onJobCanceled`) plugged into their events;
+  `PLATFORM_FILE_AREA` (`platform`).
 - **`payer-read`** `readPayer(transaction, partyId)` (payment-web-library's `readPayer`: a party with a tax number pays
   as a business), **`customer-read`** `readCustomer(database, partyId)` (invoice-web-library's customer: name, tax
   number, main email, billing address), **`referral-use-count`** `countReferralUses(transaction, referralCodeId)`
@@ -123,6 +124,94 @@ import { migratePlatform } from "@sharadox/platform-web-library/platform-migrate
 
 await migrateAccountSystem(database); // the account site's deploy does this first
 await migratePlatform(database); // ["party/0001-party", …, "platform/0004-backup-grant"], or [] when up to date
+```
+
+### Flow
+
+The platform's state machine across the libraries (the plan's States, Feed and Money). Every hook runs in the
+change's own transaction (the libraries pass it), so a throw undoes the change.
+
+- **`platform-hooks`** `createPlatformHooks(server, { send?, readOptionalTaskKeys?, roleIds? })` → `PlatformHooks`, for
+  `createPlatformOptions(server, { hooks })`.
+- **`platform-flow`** `createPlatformFlow(server, input?)` → `PlatformFlow` (`server`, `options` with the hooks plugged
+  in, `hooks`, `send`, `readOptionalTaskKeys`); type `PlatformFlowInput`. **`flow-hooks`** `createFlowHooks(flow)` and
+  `PLATFORM_REMINDERS` (`payment-reminder`, `appointment-reminder`, the quotation's `quotation-follow-up` and
+  `quotation-expiring`). What each hook does:
+  - `onAccepted`: the optional job tasks `readOptionalTaskKeys` chooses, the quotation's reminders canceled, the
+    payment schedule (`createJobPaymentSchedule`: the deposit sent), the commission (`createJobCommission`),
+    `quotation-accepted` to the client and `job-accepted` to staff;
+  - `onApplied` (a change order): `adjustJobPayments` with the change order's difference, `updateJobCommission`,
+    `advanceJob`;
+  - `onPaymentEvent`: `payment-request-sent` says `payment-requested`, plans the reminders (`reminders.paymentDays`
+    after the due day, at the working day's start, moved out of the quiet time) and, with `invoicing.issueOn`
+    `request`, plans the invoice (`planRequestInvoice`); `payment-request-paid` cancels the reminders, plans the
+    invoice-receipts with `issueOn` `payment` (`planPaymentInvoices`) and advances the job (gates open by themselves:
+    `readOutsideBlockers` reads the requests); `payment-request-canceled` cancels the reminders;
+    `payment-recorded` says `payment-received`, `refund-succeeded` `refund-sent`;
+  - `onScheduleEvent`: `appointment-offered` (slots offered), `slot-chosen` to staff, `appointment-confirmed` with the
+    reminder `reminders.appointmentHoursBefore` before (planned again when a confirmed visit changes; canceled when it
+    moves, is canceled or done);
+  - `onReferralEvent`: `commission-earned` to the referrer; `onInvoiceEvent`: `invoice-failed` to staff;
+    `onStockEvent`: `material-arrived` to staff on an arrival;
+  - `readOutsideBlockers`, `readOutsideDates`, `readWorkers` (below);
+  - `onWorkChanged(transaction, { jobId, before? })`: the platform's operations call it after a task or job change
+    (the work library has no events of its own), with `readJobProgress` read before: `advanceJob`;
+  - `onJobCanceled(transaction, { jobId, reason })`: after work's `cancelJob`, `cancelJobFlow`.
+- **`platform-message`** (types) `PlatformMessage` (`identifier`, `audience` `client` | `referrer` | `staff`,
+  `subjectId`, `jobId`), `PlatformMessageIdentifier`, `PlatformMessageSend`: the seam the emails and Communications
+  plug into; the flow only names what happened.
+- **`job-payment-schedule-create`** `createJobPaymentSchedule(transaction, jobId, flow)` → request ids: each step's
+  share of the job's total (`calculateJobTotals`), due today, linked by `job_payment_request`, those at acceptance
+  sent; nothing for a job with requests, a zero total or no schedule.
+- **`payment-schedule-step-read`** `readPaymentScheduleSteps(transaction, configuration)`: the `payment_schedule_step`
+  rows (moment, gate, retired left out), written from `paymentSchedule` first when there are none.
+- **`job-payment-request-list`** `listJobPaymentRequests(transaction, jobId, paymentOptions)` → `JobPaymentRequest[]`
+  (`request`, `moment`); **`job-payment-request-send`** `sendJobPaymentRequests(transaction, { jobId, moment }, flow)`:
+  a moment's drafts sent, due today at the earliest; **`payment-request-job-read`** `readPaymentRequestJob`.
+- **`job-payment-adjust`** `adjustJobPayments(transaction, { jobId, difference }, flow)` → `JobPaymentAdjustment`
+  (`none`, `updated`, `canceled`, `created`): the last request still owing takes the difference (never below what it
+  holds; canceled when left with nothing), else a rise becomes a new request sent at once and a fall is Finance's.
+- **`job-commission-create`** `createJobCommission`, **`job-commission-update`** `updateJobCommission` (a pending one
+  on the new total; waits while an item has no price), **`job-commission-earn`** `earnJobCommission`: the referral's
+  commission on the job's total after discounts, without tax, linked by `job_commission`.
+- **`job-progress-read`** `readJobProgress(transaction, jobId, flow)` → `JobProgress` (`accepted`, `canceled`, `ready`
+  (every active item done), `delivered`, `closed`, `paid`).
+- **`job-advance`** `advanceJob(transaction, { jobId, before? }, flow)`: delivers a complete job, sends the requests
+  due before delivery (every item done) and on delivery, says `job-ready` and `job-delivered` when `before` shows the
+  change, earns the commission at `referral.earnedWhen` and closes a job delivered with nothing owed.
+- **`job-flow-cancel`** `cancelJobFlow(transaction, { jobId, reason }, flow)` → `JobFlowCanceled`: requests holding no
+  money canceled, the commission canceled (unless in a payout or paid), the items' stock reservations released, the
+  job's, quotations', requests' and appointments' reminders canceled.
+- **`payment-invoice-plan`** `planPaymentInvoices(transaction, { paymentRequestId }, flow)` and
+  **`request-invoice-plan`** `planRequestInvoice`: invoice-receipts per payment (or the request's invoice), the job's
+  lines in proportion (**`invoice-line-share`** `shareInvoiceLines(totals, amount)`), linked by `payment_invoice` and
+  `job_invoice`. Planned in the transaction only: providers are never called inside one, so the drafts are issued
+  after the commit by invoice-web-library's `retryDraftInvoices` (the hourly job) or by the application right after.
+- **`outside-blocker-read`** `readOutsideBlockers(database, taskIds, flow)`: materials (a bought line not fully
+  arrived, with its expected day; stock short of the quantity after other items' reservations), payment gates (an
+  unpaid start request blocks every item task; a delivery one the task types with `gate: "delivery"`), visits without
+  a confirmed appointment. **`outside-date-read`** `readOutsideDates(database, taskIds, server)`: each task's
+  appointment day. **`worker-read`** `readPlatformWorkers(database)`: the accounts with platform Roles, those Roles
+  and their absences. **`task-job-read`** `readTaskPlaces(database, taskIds)` (`jobId`, `itemId`, `taskTypeId`).
+- **`platform-feed-read`** `readPlatformFeed(server, context, { filter?, locale? })` → `{ feed, names }`: work's
+  `readFeed` with the platform's blockers and dates, and `FeedView`'s names (task types from `words`
+  (`platform.task_type.<identifier>`), items' descriptions); `caller-missing` without an Account in the context.
+- **`platform-today-read`** `readPlatformToday(server)`: today in the company's time zone.
+- **`test-platform-flow`** `createTestPlatformFlow({ configuration?, now?, flow? })` (the Roles and the work
+  configuration written, memory providers, every message kept in `messages`), `createTestAcceptedJob`,
+  `acceptTestJob` (with `onAccepted`), `createTestReferral`, `createTestAddress`.
+
+```ts
+const flow = createPlatformFlow(server, { send: sendPlatformMessage, readOptionalTaskKeys, roleIds });
+await acceptQuotation(server.database, input, flow.options.workOperations); // requests, commission, messages
+// a task operation of the platform:
+await inTransaction(server.database, async (transaction) => {
+  const before = await readJobProgress(transaction, jobId, flow);
+  await finishTask(transaction, { taskId }, flow.options.workOperations);
+  await flow.hooks.onWorkChanged!(transaction, { jobId, before });
+});
+// or only the hooks, for options made elsewhere:
+const options = createPlatformOptions(server, { hooks: createPlatformHooks(server, { send }), roleIds });
 ```
 
 ## License
