@@ -1,0 +1,84 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { sql } from "kysely";
+import { inTransaction } from "@sharadox/database-web-library/transaction";
+import { createTestPlatform } from "@sharadox/platform-web-library/test-platform";
+import { createPlatformMigrations } from "@sharadox/platform-web-library/platform-migration";
+import type { TestPlatform } from "@sharadox/platform-web-library/test-platform/type";
+
+let platform: TestPlatform;
+let partyId: string;
+
+beforeAll(async () => {
+  platform = await createTestPlatform();
+  partyId = await inTransaction(platform.database, async (transaction) => {
+    const { id } = await transaction
+      .insertInto("party")
+      .values({ name: "Ana" })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await transaction.insertInto("party_person").values({ party_id: id }).execute();
+    return id;
+  });
+});
+afterAll(() => platform.close());
+
+const refusal = (work: () => Promise<unknown>) =>
+  work().then(
+    () => null,
+    (error: { code?: string }) => error.code,
+  );
+
+test("refuses names that aren't plain identifiers", () => {
+  expect(() => createPlatformMigrations({ schema: "Platform" })).toThrow();
+  expect(() => createPlatformMigrations({ actorTable: "account.application account" })).toThrow();
+  expect(createPlatformMigrations().map((migration) => migration.name)).toEqual([
+    "0001-configuration",
+    "0002-link",
+    "0003-outside-key",
+    "0004-backup-grant",
+  ]);
+});
+
+test("a client named by a job can't be deleted (RESTRICT), and a job needs a real client", async () => {
+  const job = await platform.database
+    .insertInto("job")
+    .values({ client_party_id: partyId, number: "EX-1", title: "Sofa" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  expect(await refusal(() => platform.database.deleteFrom("party").where("id", "=", partyId).execute())).toBe("23001");
+  expect(
+    await refusal(() =>
+      platform.database
+        .insertInto("job")
+        .values({ client_party_id: "0190a4c2-7b1e-7000-8000-000000000000", number: "EX-2", title: "Ghost" })
+        .execute(),
+    ),
+  ).toBe("23503");
+  await platform.database.deleteFrom("job").where("id", "=", job.id).execute();
+});
+
+test("a job's referral arrived in exactly one way, and a file is used by one thing at most", async () => {
+  const { rows } = await sql<{ name: string }>`select tgname as name from pg_trigger
+    where tgname in ('job_referral_type', 'file_use_type', 'payment_schedule_step_moment', 'document_link_type')
+    order by tgname`.execute(platform.database);
+  expect(rows.map((row) => row.name)).toEqual([
+    "document_link_type",
+    "job_referral_type",
+    "payment_schedule_step_moment",
+  ]);
+  const step = (moments: string[]) =>
+    inTransaction(platform.database, async (transaction) => {
+      const { id } = await transaction
+        .insertInto("payment_schedule_step")
+        .values({ key: `step-${moments.length}`, basis_points: 5000, position: 0 })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      for (const moment of moments)
+        await sql`insert into ${sql.table(`payment_schedule_step_${moment}`)} (payment_schedule_step_id) values (${id})`.execute(
+          transaction,
+        );
+    });
+  expect(await refusal(() => step([]))).toBe("23514");
+  expect(await refusal(() => step(["at_acceptance", "on_delivery"]))).toBe("23514");
+  expect(await refusal(() => step(["at_acceptance"]))).toBeNull();
+});
