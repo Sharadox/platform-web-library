@@ -16,6 +16,20 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 - Every domain library on its build with one copy of interface (0.5.0-development.43), money (0.1.1), time, file
   and database (0.8.0) across them.
 - `onAccountPath`: account-web-library's functions on the platform's connection; `createTestPlatform` for tests.
+- The one operation registry (`createPlatformRegistry`): every domain library's operations mapped to the platform's
+  Actions, with scoped alternatives for a client's own work, a referrer's own referrals, the tasks a person works on
+  and their own time, and parties by their roles; prices hidden without `price:read`; every list paged.
+- The API: `runPlatformOperation` (for server actions), `answerPlatformApi` and `createPlatformApiRoute` (Bearer
+  Access or the session cookie, origin check, rate-limit seam), and the OpenAPI 3.1 document and `llms.txt` generated
+  from the registry; `createTestPlatformServer` for tests with real accounts and Roles.
+- `preparePlatform`: the platform set up in the account system (its sub-Application, Actions, Roles, preview accounts
+  and the owner's Roles), then the Role links, the work's configuration, warehouses and storage locations and the
+  payment schedule, keeping what staff edited and retiring what is left out but used; a development seed once.
+  `resetPlatform` starts development's data again from the seed, files first.
+- `linkAccountParty` (the client linked on sign-in: "Your Work Is Here", or a choice for staff),
+  `platformExportContribution` (the platform's part of an account's download), `asPlatformActor` (writes recording
+  the acting Application Account in both schemas).
+- `runPlatformMaintenance` (daily) and `runPlatformHourly` (hourly, with `createPlatformReminderRules`).
 - The flow across the libraries (`createPlatformHooks`, `createPlatformFlow`): acceptance makes the payment schedule's
   requests (the deposit sent), the referral's commission and the chosen optional tasks; change orders adjust the last
   request still owing and recompute the commission; paid requests plan their invoice-receipts, earn the commission

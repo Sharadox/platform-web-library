@@ -1,0 +1,147 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { sql, type Kysely } from "kysely";
+import { listAccountRoles, listApplicationRoles } from "@sharadox/account-web-library/role";
+import { onAccountPath } from "@sharadox/platform-web-library/account-path";
+import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
+import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare";
+import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
+import type { TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
+
+let subject: TestPlatformServer;
+
+/** Every table of the platform's and the account system's schemas: its rows, and how many were ever updated. */
+async function snapshot<Schema>(database: Kysely<Schema>): Promise<Record<string, [number, number]>> {
+  const { rows: tables } = await sql<{ name: string; audited: boolean }>`
+    select table_schema || '.' || table_name as name,
+      exists (select 1 from information_schema.columns c where c.table_schema = t.table_schema
+        and c.table_name = t.table_name and c.column_name = 'last_updated_at') as audited
+    from information_schema.tables t
+    where table_schema in ('platform', 'account') and table_type = 'BASE TABLE' order by 1`.execute(database);
+  const counts: Record<string, [number, number]> = {};
+  for (const table of tables) {
+    const updated = table.audited ? sql`count(last_updated_at)` : sql`0`;
+    const { rows } = await sql<{ rows: number; updated: number }>`
+      select count(*)::integer as rows, ${updated}::integer as updated from ${sql.table(table.name)}`.execute(database);
+    counts[table.name] = [rows[0]!.rows, rows[0]!.updated];
+  }
+  return counts;
+}
+
+const accountRoles = (accountId: string) =>
+  onAccountPath(subject.platform.database, (database) => listAccountRoles(database, { accountId }));
+const accountIdOf = (email: string) =>
+  onAccountPath(subject.platform.database, (database) =>
+    database
+      .selectFrom("email")
+      .innerJoin("account_contact", "account_contact.contact_id", "email.contact_id")
+      .select("account_contact.account_id")
+      .where("email.address", "=", email)
+      .executeTakeFirst(),
+  );
+
+beforeAll(async () => {
+  subject = await createTestPlatformServer();
+});
+afterAll(() => subject.close());
+
+test("sets the platform up in the account system: its Application, Actions, Roles and the owner's Roles", async () => {
+  const prepared = await preparePlatform(subject.server);
+  const roles = await onAccountPath(subject.platform.database, (database) =>
+    listApplicationRoles(database, { applicationId: prepared.applicationId }),
+  );
+  expect(roles.items.map((role) => role.identifier).sort()).toEqual([
+    "administration",
+    "ban",
+    "index",
+    "installer",
+    "workshop",
+  ]);
+  expect(roles.items.find((role) => role.identifier === "index")!.actions).toEqual(
+    expect.arrayContaining([{ actionIdentifier: "own-work", way: "read", effect: "permission" }]),
+  );
+  expect(prepared.ownerAccountId).toBe(subject.ownerAccountId);
+  expect((await accountRoles(subject.ownerAccountId)).items).toContainEqual({
+    applicationIdentifier: "example-platform",
+    roleIdentifier: "administration",
+  });
+  expect(Object.keys(prepared.roleIds).sort()).toEqual(["administration", "index", "installer", "workshop"]);
+  const links = await subject.platform.database.selectFrom("role_link").select(["identifier", "role_id"]).execute();
+  expect(Object.fromEntries(links.map((link) => [link.identifier, link.role_id]))).toEqual(prepared.roleIds);
+});
+
+test("writes the company's configuration: work, warehouses and the payment schedule", async () => {
+  const { database } = subject.platform;
+  expect(await database.selectFrom("task_type").select("identifier").orderBy("identifier").execute()).toEqual([
+    { identifier: "cutting" },
+    { identifier: "installation" },
+    { identifier: "sewing" },
+  ]);
+  expect(await database.selectFrom("storage_location").select("code").orderBy("code").execute()).toEqual([
+    { code: "A-01" },
+    { code: "A-02" },
+    { code: "F-01" },
+  ]);
+  expect(await database.selectFrom("payment_schedule_step").select("key").orderBy("position").execute()).toEqual([
+    { key: "deposit" },
+    { key: "remaining" },
+  ]);
+});
+
+test("off production, makes the preview accounts with their Roles and a small seed", async () => {
+  const workshop = await accountIdOf("administration+workshop@sharadox.com");
+  expect((await accountRoles(workshop!.account_id)).items).toContainEqual({
+    applicationIdentifier: "example-platform",
+    roleIdentifier: "workshop",
+  });
+  const parties = await subject.platform.database.selectFrom("party").select("name").orderBy("name").execute();
+  expect(parties.length).toBeGreaterThanOrEqual(3);
+  expect(await subject.platform.database.selectFrom("referral_code").select("code").execute()).toHaveLength(1);
+  expect(await subject.platform.database.selectFrom("job").select("title").execute()).toHaveLength(1);
+});
+
+test("running it again changes nothing", async () => {
+  const before = await snapshot(subject.platform.database);
+  const prepared = await preparePlatform(subject.server);
+  expect(await snapshot(subject.platform.database)).toEqual(before);
+  expect(prepared.seeded).toBe(false);
+});
+
+test("refuses a configuration that can't work, before writing anything", async () => {
+  const before = await snapshot(subject.platform.database);
+  await expect(
+    preparePlatform({
+      ...subject.server,
+      configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, ownerRoles: ["boss"] },
+    }),
+  ).rejects.toThrow('ownerRoles names "boss"');
+  expect(await snapshot(subject.platform.database)).toEqual(before);
+});
+
+test("writes nothing when the account system refuses (the parent Application is not set up)", async () => {
+  const before = await snapshot(subject.platform.database);
+  const configuration = {
+    ...EXAMPLE_PLATFORM_CONFIGURATION,
+    application: { identifier: "other-platform", parentIdentifier: "nowhere" },
+    taxRates: [...EXAMPLE_PLATFORM_CONFIGURATION.taxRates, { identifier: "zero", basisPoints: 0 }],
+  };
+  await expect(preparePlatform({ ...subject.server, configuration })).rejects.toThrow('"nowhere" is not set up');
+  expect(await snapshot(subject.platform.database)).toEqual(before);
+});
+
+test("on production, makes no preview account and no seed", async () => {
+  const production = await createTestPlatformServer();
+  const platformServer = {
+    ...production.server,
+    account: { ...production.server.account, application: { identifier: "example", branch: "index" } },
+    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, previewAccounts: undefined },
+  };
+  const prepared = await preparePlatform(platformServer);
+  expect(prepared.seeded).toBe(false);
+  expect(await production.platform.database.selectFrom("party").select("id").execute()).toEqual([]);
+  expect(
+    await onAccountPath(production.platform.database, (database) =>
+      database.selectFrom("email").select("address").where("address", "like", "administration+%").execute(),
+    ),
+  ).toEqual([]);
+  await production.close();
+});

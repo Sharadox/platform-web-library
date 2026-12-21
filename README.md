@@ -126,6 +126,132 @@ await migrateAccountSystem(database); // the account site's deploy does this fir
 await migratePlatform(database); // ["party/0001-party", …, "platform/0004-backup-grant"], or [] when up to date
 ```
 
+### Operations and the API
+
+One registry declares every operation once; the site's API route, server actions, `/openapi.json` and `/llms.txt`
+all read it.
+
+- **`platform-operation`** (types) `PlatformOperation` (`name`, `path` `/api/<object>/<verb>`, `methods`,
+  `description`, `input` and `output` zod schemas, `access`, `prices`, `run({ database, input, context })`),
+  `PlatformAccess` (`{ action, way, scope? }`: any one alternative allows the call), `PlatformScope` (`assigned`,
+  `own` or `party-role`, with `apply(database, input, caller)` → the input to run with, narrowed to the caller's own,
+  or null), `PlatformCaller` (`accountId`, `roleIds`), `PlatformRegistry` (`operations`, `byName`, `byPath`).
+- **`platform-registry`** `createPlatformRegistry(server, { hooks?, roleIds? })` → every domain library's operations
+  (work with time and staff, stock, payment, invoice, referral, schedule, lead, reminder, party), built with
+  `createPlatformOptions` and mapped to `PLATFORM_ACTIONS`: the object's Action in the operation's way, or as the
+  plan's Permissions say: `own-work` for a client's own jobs, items, quotations (read, accept, decline), approvals
+  (read, approve, reject), change orders, payment requests (read, checkout), payments, invoices and appointments (read,
+  choose a slot); `own-referral` for a referrer's codes, commissions, payouts and summary; `assigned-task` for the
+  tasks the caller works on (read, note, start, finish, hold, resume, put first) and their own time; `priority` for
+  priorities, start dates, deadlines and assignees; `price` for prices and discounts; `report` for labor; parties by
+  their roles (`client`, `supplier`, `referral` for referrers); `team` and `absence` under `staff`, `vehicle` under
+  `appointment`, `reminder` under `job`; `invoice:delete` for credit notes and cancellations, `invoice:create` for
+  sending. Every list answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
+- **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
+  the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
+- **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
+- **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
+  `assignedTask()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  sees empty lists).
+- **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
+  (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
+  Parties a job, quotation, approval, change order, payment request, payment, invoice, referral code (by id or text),
+  commission, payout or appointment belongs to.
+- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` null and every `discounts` emptied, for a
+  caller without `price:read` (a client's own work keeps its prices).
+- **`platform-operation-run`** `runPlatformOperation({ server, registry, access, name, input, ipAddress?, userAgent? })`
+  → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
+  alternative (`may` through `onAccountPath`, then its scope), fills the trusted `OperationContext` from the Access
+  (Account, platform Roles, person; never the input), runs, hides prices. Refusals: `operation` 404, `access` 401,
+  `input`, `limit`, `cursor` 400, `action`, `authorization`, `prohibition`, `authentication`, `scope` 403, the
+  libraries' own reasons 409 (with `detail`). Server actions call it with the session's Access.
+- **`platform-api-answer`** `answerPlatformApi(request, { server, registry, cookieNames?, origins?, limit?,
+maximumBytes? })`: `/api/<object>/<verb>`; the Access from `Authorization: Bearer` (an artificial-intelligence or
+  Application Access of the platform) or the session cookie (the account site's sign-in, `cookieNames.access` tokens
+  joined by dots, `cookieNames.current` the Access in use); a browser's change only from the platform's origin or
+  `origins` (`origin` 403); `limit` is the rate limit's seam (seconds to wait → 429 with `retry-after`); `GET` reads
+  the input from the query (text, else JSON; a repeated name is a list), `POST` from JSON (at most
+  `MAXIMUM_REQUEST_BYTES`, 1 MiB); 405 with `allow` for a wrong method. Answers `{ result }` or `{ refused, detail? }`,
+  never cached. **`platform-api-route`** `createPlatformApiRoute(server, options?)` → `{ GET, POST }` for
+  `src/app/api/[...path]/route.ts`, the registry made once.
+- **`platform-open-api`** `createPlatformOpenApi(registry, { title, version, description?, serverAddress? })` → the
+  OpenAPI 3.1 document: every operation's `POST` (and `GET` with its query fields), `{ result }` with the output's
+  schema, the refusals, `x-platform-access` and `x-platform-prices`, Bearer and session security.
+  **`json-schema`** `jsonSchemaOf(schema, "input" | "output")` (zod's `z.toJSONSchema`, dates as `date-time`).
+  **`access-describe`** `describeAccess(access)` → `own-work:read (own)`.
+- **`platform-llms-text`** `createPlatformLlmsText(registry, { title, summary, serverAddress? })` → the site's
+  `llms.txt`: how to call, then every operation under its object with its method, path, access and description.
+- **`test-platform-server`** `createTestPlatformServer(configuration?)` → `{ platform, server, ownerAccountId,
+applicationId, roleIds, createCaller(identifier, { roles?, type?, authorizations?, authenticatedAt? }), close }`:
+  the account Application and the platform's sub-Application set up with its Actions and Roles, memory providers,
+  and callers signed in (a person on the parent, or an agent's Access of the platform).
+
+````ts
+import { createPlatformApiRoute } from "@sharadox/platform-web-library/platform-api-route";
+import { createPlatformOpenApi } from "@sharadox/platform-web-library/platform-open-api";
+
+export const { GET, POST } = createPlatformApiRoute(server, { cookieNames: accessCookieNames(), limit });
+const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Platform", version: "0.1.0" });
+### Preparing, resetting and the scheduled runs
+
+- **`platform-prepare`** `preparePlatform(server)` → `PlatformPrepared` (`applicationId`, `ownerAccountId`, `roleIds`
+  by identifier with `index`, `seeded`): the deploy step after the migrations, all or nothing, idempotent. It checks
+  the configuration, sets the platform up in the account system (`setUpSubApplication` through `onAccountPath`:
+  its Application under its parent, `PLATFORM_ACTIONS`, the Roles and `PLATFORM_INDEX_ROLE`, the languages and, off
+  `index`, the `previewAccounts`), gives the owner the `ownerRoles`, then writes the Role links, the work's
+  configuration, the warehouses and the payment schedule, and off `index` seeds once.
+- **`role-link-write`** `writeRoleLinks(database, roleIds)`; **`platform-work-configuration-write`**
+  `writePlatformWorkConfiguration(database, configuration, roleIds)` (work-web-library's `writeWorkConfiguration`
+  with staff's edits kept); **`warehouse-configuration-write`** `writeWarehouses(database, warehouses)`;
+  **`payment-schedule-write`** `writePaymentSchedule(database, steps)`, `PAYMENT_SCHEDULE_MOMENT_TABLES`,
+  `PAYMENT_SCHEDULE_GATE_TABLES`. Each: a row staff edited (`configuration_edited`) is never overwritten or deleted;
+  a row left out is deleted unless something uses it, then kept and retired (`configuration_retired`) until declared
+  again.
+- **`configuration-edited-read`** `readEditedRows(database, tableName)` → `Set` of ids;
+  **`configuration-retired-write`** `writeRetiredRows(database, tableName, rowIds)`; **`unused-row-delete`**
+  `deleteUnusedRows(database, table, { id? })` → whether the row (or every row) went, in a savepoint, false when a
+  key keeps one.
+- **`platform-seed`** `seedPlatform(server)` → whether it seeded: two clients (Ana Silva at
+  `PLATFORM_SEED_CLIENT_EMAIL`, `administration+client@sharadox.com`, and a company), a referrer at
+  `PLATFORM_SEED_REFERRER_EMAIL` with the code `RUICOSTA`, a draft job; once.
+- **`platform-reset`** `resetPlatform(server)` → `{ reset: true, files }` or `{ reset: false, reason:
+"branch-protected" | "file-storage" | "file-kept" }`: for testers on development, after `resetAccountSystem`. It
+  refuses on `index`; deletes every row but `PLATFORM_CONFIGURATION_TABLES` and the migration records (the tables'
+  own triggers off meanwhile), then every file the configuration doesn't keep (`removeFiles`: objects confirmed gone
+  before their rows) and unfinished upload (object first), then unused addresses, then seeds again.
+- **`platform-maintenance`** `runPlatformMaintenance(server)` → `{ addresses, providerEvents, uploads, orphanFiles,
+documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
+  `sweepOrphanFiles`, expired `document_link` rows).
+- **`platform-hourly`** `runPlatformHourly(server, { send })` → `{ expiredQuotations, invoices: { issued, failed },
+reminders }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with the platform's rules
+  and the configuration's quiet time).
+- **`platform-reminder-rule`** `createPlatformReminderRules(server, send)` → the `ReminderRule`s by identifier
+  (`PLATFORM_REMINDER_IDENTIFIERS`: `quotation-follow-up`, `quotation-expiring`, `approval-reminder`,
+  `appointment-reminder`, `review-request`, `payment-reminder`), each checking its subject still needs it before
+  `send` (type `PlatformReminderSend`, the platform's emails).
+
+### Accounts
+
+- **`account-party-link`** `linkAccountParty(server, accountId)` → party-web-library's `PartySignInLink`: on a
+  signed-in account's requests until it has its client; linked, the Communication
+  `YOUR_WORK_IS_HERE_COMMUNICATION` (`your-work-is-here`); several matches, a `party_choice` for staff (once while
+  open).
+- **`platform-export-contribution`** `platformExportContribution(server)` → an `AccountExportContribution` for
+  `exportAccount`: `PlatformExport` (the account's party, jobs, quotations, payment requests, payments, invoices,
+  referral codes and the files it may read, without storage keys).
+- **`platform-actor`** `asPlatformActor(database, { accountId, applicationId }, work)`: `work` in a transaction acting
+  as the account's Application Account (account-web-library's `asActor` sets `account.actor` and `platform.actor`
+  together), on the platform's path.
+- **`platform-application-read`** `readPlatformApplicationId(server)`.
+
+```ts
+import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare";
+import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
+
+await preparePlatform(server); // after migratePlatform, on every deploy
+await runPlatformHourly(server, { send: sendReminderEmail }); // GET /api/reminder/send
+````
+
 ### Flow
 
 The platform's state machine across the libraries (the plan's States, Feed and Money). Every hook runs in the
