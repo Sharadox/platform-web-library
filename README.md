@@ -136,9 +136,11 @@ all read it.
   `PlatformAccess` (`{ action, way, scope? }`: any one alternative allows the call), `PlatformScope` (`assigned`,
   `own` or `party-role`, with `apply(database, input, caller)` → the input to run with, narrowed to the caller's own,
   or null), `PlatformCaller` (`accountId`, `roleIds`), `PlatformRegistry` (`operations`, `byName`, `byPath`).
-- **`platform-registry`** `createPlatformRegistry(server, { hooks?, roleIds? })` → every domain library's operations
-  (work with time and staff, stock, payment, invoice, referral, schedule, lead, reminder, party), built with
-  `createPlatformOptions` and mapped to `PLATFORM_ACTIONS`: the object's Action in the operation's way, or as the
+- **`platform-registry`** `createPlatformRegistry(server, { send?, readOptionalTaskKeys?, roleIds? })` → every
+  domain library's operations (work with time and staff, stock, payment, invoice, referral, schedule, lead, reminder,
+  party), built with the platform's flow (`createPlatformFlow`: accepting sends the requests due at acceptance, paying
+  lets the work start, finishing the last task sends the request due before delivery, canceling cancels the open
+  requests, commission and reminders; `send` the messages' seam) on the database each call runs on, and mapped to `PLATFORM_ACTIONS`: the object's Action in the operation's way, or as the
   plan's Permissions say: `own-work` for a client's own jobs, items, quotations (read, accept, decline), approvals
   (read, approve, reject), change orders, payment requests (read, checkout), payments, invoices and appointments (read,
   choose a slot); `own-referral` for a referrer's codes, commissions, payouts and summary; `assigned-task` for the
@@ -146,12 +148,18 @@ all read it.
   priorities, start dates, deadlines and assignees; `price` for prices and discounts; `report` for labor; parties by
   their roles (`client`, `supplier`, `referral` for referrers); `team` and `absence` under `staff`, `vehicle` under
   `appointment`, `reminder` under `job`; `invoice:delete` for credit notes and cancellations, `invoice:create` for
-  sending. Every list answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
+  sending; `assigned-task:write` also records a stock use (`stock-movement-create`, `kind: "use"`) of a material one
+  of the caller's tasks needs. `feed-read` answers `{ feed, names }` (`readPlatformFeed`, with `locale?`). Every list
+  answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
+- **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
+  started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
+  in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
+  `job-cancel` calls `onJobCanceled` after; anything else just runs.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
 - **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
-  `assignedTask()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
   sees empty lists).
 - **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
@@ -162,7 +170,8 @@ all read it.
 - **`platform-operation-run`** `runPlatformOperation({ server, registry, access, name, input, ipAddress?, userAgent? })`
   → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
   alternative (`may` through `onAccountPath`, then its scope), fills the trusted `OperationContext` from the Access
-  (Account, platform Roles, person; never the input), runs, hides prices. Refusals: `operation` 404, `access` 401,
+  (Account, platform Roles, person; never the input), runs as the caller's Application Account (`asPlatformActor`,
+  so `created_by` and `last_updated_by` name them), hides prices. Refusals: `operation` 404, `access` 401,
   `input`, `limit`, `cursor` 400, `action`, `authorization`, `prohibition`, `authentication`, `scope` 403, the
   libraries' own reasons 409 (with `detail`). Server actions call it with the session's Access.
 - **`platform-api-answer`** `answerPlatformApi(request, { server, registry, cookieNames?, origins?, limit?,
@@ -183,7 +192,8 @@ maximumBytes? })`: `/api/<object>/<verb>`; the Access from `Authorization: Beare
   `llms.txt`: how to call, then every operation under its object with its method, path, access and description.
 - **`test-platform-server`** `createTestPlatformServer(configuration?)` → `{ platform, server, ownerAccountId,
 applicationId, roleIds, createCaller(identifier, { roles?, type?, authorizations?, authenticatedAt? }), close }`:
-  the account Application and the platform's sub-Application set up with its Actions and Roles, memory providers,
+  the account Application and its owner, then `preparePlatform` (the platform's sub-Application with its Actions and
+  Roles, the work's configuration, warehouses and payment schedule, as on production), memory providers,
   and callers signed in (a person on the parent, or an agent's Access of the platform).
 
 ````ts

@@ -110,6 +110,31 @@ export function assignedTask<Input>(): PlatformScope<Input> {
   };
 }
 
+/**
+ * A stock use (`kind: "use"`) of a material one of the caller's tasks needs (`task_material`, the tasks assigned to
+ * them or of a task type their Roles perform), so the workshop records what it took without `stock:write`; transfers
+ * and counts stay with the stock's staff.
+ *
+ * @example
+ * { action: "assigned-task", way: "write", scope: assignedMaterial() } // stock-movement-create
+ */
+export function assignedMaterial<Input>(): PlatformScope<Input> {
+  return {
+    name: "assigned",
+    apply: async (database, input, caller) => {
+      const fields = input as Fields;
+      if (fields.kind !== "use") return null;
+      const materials = await database
+        .selectFrom("task_material")
+        .select("task_id")
+        .where("stock_item_id", "=", String(fields.stockItemId))
+        .execute();
+      for (const { task_id } of materials) if (await isAssigned(database, task_id, caller)) return input;
+      return null;
+    },
+  };
+}
+
 /** The staff member linked to an account, if one is. */
 const staffMemberOf = async (database: Database, accountId: string) =>
   (

@@ -87,7 +87,11 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("configuration-update")).toEqual([["configuration", "write", undefined]]);
   expect(access("discount-create")).toEqual([["price", "write", undefined]]);
   expect(access("invoice-credit")).toEqual([["invoice", "delete", undefined]]);
-  expect(access("stock-movement-create")).toEqual([["stock", "write", undefined]]);
+  expect(access("stock-movement-create")).toEqual([
+    ["stock", "write", undefined],
+    ["assigned-task", "write", "assigned"],
+  ]);
+  expect(registry.byName.get("feed-read")?.description).toMatch(/locale/);
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
   expect(registry.byName.get("item-read")?.prices).toBe(true);
   expect(registry.byName.get("task-read")?.prices).toBe(false);
