@@ -125,6 +125,74 @@ await migrateAccountSystem(database); // the account site's deploy does this fir
 await migratePlatform(database); // ["party/0001-party", …, "platform/0004-backup-grant"], or [] when up to date
 ```
 
+### Operations and the API
+
+One registry declares every operation once; the site's API route, server actions, `/openapi.json` and `/llms.txt`
+all read it.
+
+- **`platform-operation`** (types) `PlatformOperation` (`name`, `path` `/api/<object>/<verb>`, `methods`,
+  `description`, `input` and `output` zod schemas, `access`, `prices`, `run({ database, input, context })`),
+  `PlatformAccess` (`{ action, way, scope? }`: any one alternative allows the call), `PlatformScope` (`assigned`,
+  `own` or `party-role`, with `apply(database, input, caller)` → the input to run with, narrowed to the caller's own,
+  or null), `PlatformCaller` (`accountId`, `roleIds`), `PlatformRegistry` (`operations`, `byName`, `byPath`).
+- **`platform-registry`** `createPlatformRegistry(server, { hooks?, roleIds? })` → every domain library's operations
+  (work with time and staff, stock, payment, invoice, referral, schedule, lead, reminder, party), built with
+  `createPlatformOptions` and mapped to `PLATFORM_ACTIONS`: the object's Action in the operation's way, or as the
+  plan's Permissions say: `own-work` for a client's own jobs, items, quotations (read, accept, decline), approvals
+  (read, approve, reject), change orders, payment requests (read, checkout), payments, invoices and appointments (read,
+  choose a slot); `own-referral` for a referrer's codes, commissions, payouts and summary; `assigned-task` for the
+  tasks the caller works on (read, note, start, finish, hold, resume, put first) and their own time; `priority` for
+  priorities, start dates, deadlines and assignees; `price` for prices and discounts; `report` for labor; parties by
+  their roles (`client`, `supplier`, `referral` for referrers); `team` and `absence` under `staff`, `vehicle` under
+  `appointment`, `reminder` under `job`; `invoice:delete` for credit notes and cancellations, `invoice:create` for
+  sending. Every list answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
+- **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
+  the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
+- **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
+- **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
+  `assignedTask()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  sees empty lists).
+- **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
+  (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
+  Parties a job, quotation, approval, change order, payment request, payment, invoice, referral code (by id or text),
+  commission, payout or appointment belongs to.
+- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` null and every `discounts` emptied, for a
+  caller without `price:read` (a client's own work keeps its prices).
+- **`platform-operation-run`** `runPlatformOperation({ server, registry, access, name, input, ipAddress?, userAgent? })`
+  → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
+  alternative (`may` through `onAccountPath`, then its scope), fills the trusted `OperationContext` from the Access
+  (Account, platform Roles, person; never the input), runs, hides prices. Refusals: `operation` 404, `access` 401,
+  `input`, `limit`, `cursor` 400, `action`, `authorization`, `prohibition`, `authentication`, `scope` 403, the
+  libraries' own reasons 409 (with `detail`). Server actions call it with the session's Access.
+- **`platform-api-answer`** `answerPlatformApi(request, { server, registry, cookieNames?, origins?, limit?,
+maximumBytes? })`: `/api/<object>/<verb>`; the Access from `Authorization: Bearer` (an artificial-intelligence or
+  Application Access of the platform) or the session cookie (the account site's sign-in, `cookieNames.access` tokens
+  joined by dots, `cookieNames.current` the Access in use); a browser's change only from the platform's origin or
+  `origins` (`origin` 403); `limit` is the rate limit's seam (seconds to wait → 429 with `retry-after`); `GET` reads
+  the input from the query (text, else JSON; a repeated name is a list), `POST` from JSON (at most
+  `MAXIMUM_REQUEST_BYTES`, 1 MiB); 405 with `allow` for a wrong method. Answers `{ result }` or `{ refused, detail? }`,
+  never cached. **`platform-api-route`** `createPlatformApiRoute(server, options?)` → `{ GET, POST }` for
+  `src/app/api/[...path]/route.ts`, the registry made once.
+- **`platform-open-api`** `createPlatformOpenApi(registry, { title, version, description?, serverAddress? })` → the
+  OpenAPI 3.1 document: every operation's `POST` (and `GET` with its query fields), `{ result }` with the output's
+  schema, the refusals, `x-platform-access` and `x-platform-prices`, Bearer and session security.
+  **`json-schema`** `jsonSchemaOf(schema, "input" | "output")` (zod's `z.toJSONSchema`, dates as `date-time`).
+  **`access-describe`** `describeAccess(access)` → `own-work:read (own)`.
+- **`platform-llms-text`** `createPlatformLlmsText(registry, { title, summary, serverAddress? })` → the site's
+  `llms.txt`: how to call, then every operation under its object with its method, path, access and description.
+- **`test-platform-server`** `createTestPlatformServer(configuration?)` → `{ platform, server, ownerAccountId,
+applicationId, roleIds, createCaller(identifier, { roles?, type?, authorizations?, authenticatedAt? }), close }`:
+  the account Application and the platform's sub-Application set up with its Actions and Roles, memory providers,
+  and callers signed in (a person on the parent, or an agent's Access of the platform).
+
+```ts
+import { createPlatformApiRoute } from "@sharadox/platform-web-library/platform-api-route";
+import { createPlatformOpenApi } from "@sharadox/platform-web-library/platform-open-api";
+
+export const { GET, POST } = createPlatformApiRoute(server, { cookieNames: accessCookieNames(), limit });
+const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Platform", version: "0.1.0" });
+```
+
 ## License
 
 Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the
