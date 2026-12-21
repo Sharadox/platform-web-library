@@ -38,9 +38,10 @@ export function appointmentHandlers(
         exceptAppointmentId: appointmentId,
       });
       const slots = resultOf<{ slots: { startsAt: TimeValue; endsAt: TimeValue }[] }>(answer)?.slots ?? [];
-      return slots.map(
-        ({ startsAt, endsAt }): TimeSpan => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }),
-      );
+      return slots.map(({ startsAt, endsAt }): TimeSpan => ({
+        startsAt: new Date(startsAt),
+        endsAt: new Date(endsAt),
+      }));
     },
   };
 }

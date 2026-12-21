@@ -30,7 +30,11 @@ const draw = async (denied: readonly string[] = [], results: FixtureResults = ST
   return reads;
 };
 
-const sections = () => screen.getAllByRole("region").map((region) => region.id).filter(Boolean);
+const sections = () =>
+  screen
+    .getAllByRole("region")
+    .map((region) => region.id)
+    .filter(Boolean);
 
 test("a manager sees Items, Supplier Orders, Arrivals, and Warehouses and Locations", async () => {
   const reads = await draw();

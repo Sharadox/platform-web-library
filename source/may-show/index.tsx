@@ -12,11 +12,11 @@ function Allowed({ allowed, children }: MayShowProperties) {
  * that is known, without holding the rest of the page back. The server still refuses what the account may not do.
  *
  * @example
- * <MayShow allowed={ways.then((way) => way.order)}><PlatformSection id="supplier-order" …>…</PlatformSection></MayShow>
+ * <MayShow allowed={ways.then((way) => way.order)} loading="Loading…"><PlatformSection id="supplier-order" …>…</PlatformSection></MayShow>
  */
 export function MayShow(properties: MayShowProperties) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<span role="status" aria-label={properties.loading} />}>
       <Allowed {...properties} />
     </Suspense>
   );

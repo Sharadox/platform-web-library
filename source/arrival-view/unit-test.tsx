@@ -7,7 +7,11 @@ import { ITEMS, LOCATIONS, ORDERS, SUPPLIER_NAMES, WAREHOUSE_WORDS } from "../te
 
 afterEach(cleanup);
 
-const draw = async (perform = vi.fn(async () => ({ result: null }) as never), orders = ORDERS, suppliers = SUPPLIER_NAMES) => {
+const draw = async (
+  perform = vi.fn(async () => ({ result: null }) as never),
+  orders = ORDERS,
+  suppliers = SUPPLIER_NAMES,
+) => {
   await act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">

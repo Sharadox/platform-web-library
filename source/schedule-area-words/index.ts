@@ -31,7 +31,7 @@ export const SCHEDULE_AREA_WORDS = {
     },
   },
   toSchedule: {
-    job: { en: "Job", pt: "Trabalho" },
+    client: { en: "Client", pt: "Cliente" },
     readyOn: { en: "Ready On", pt: "Pronta a" },
     noVisit: { en: "No Visit Yet", pt: "Ainda Sem Visita" },
     nothing: { en: "Nothing to Schedule", pt: "Nada por Agendar" },

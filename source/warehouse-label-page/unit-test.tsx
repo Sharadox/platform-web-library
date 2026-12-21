@@ -28,7 +28,10 @@ test("a warehouse without shelves still names itself", async () => {
   await act(async () =>
     render(
       <WarehouseLabelPage
-        screen={createFixtureScreen({ results: { "warehouse-label-read": { items: [] }, "warehouse-read": { identifier: "showroom" } }, words: WAREHOUSE_WORDS })}
+        screen={createFixtureScreen({
+          results: { "warehouse-label-read": { items: [] }, "warehouse-read": { identifier: "showroom" } },
+          words: WAREHOUSE_WORDS,
+        })}
         warehouseId="0193b6f2-0000-7000-8000-000000000002"
       />,
     ),

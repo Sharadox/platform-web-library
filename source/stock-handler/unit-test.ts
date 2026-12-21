@@ -2,7 +2,9 @@ import { expect, test, vi } from "vitest";
 import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
 
 test("every stock screen's callback goes to its operation, its answer as the screens take it", async () => {
-  const perform = vi.fn(async (name: string) => (name === "supplier-order-cancel" ? { reason: "supplier-order-arrived" } : { result: null }));
+  const perform = vi.fn(async (name: string) =>
+    name === "supplier-order-cancel" ? { reason: "supplier-order-arrived" } : { result: null },
+  );
   const handlers = stockHandlers(perform);
   const item = { name: "Velvet", sku: "TEC-VEL", unit: "meter" as const, minimum: 20 };
   expect(await handlers.createItem(item)).toBeNull();
@@ -27,6 +29,9 @@ test("every stock screen's callback goes to its operation, its answer as the scr
     ["supplier-order-place", { supplierOrderId: "order" }],
     ["supplier-order-cancel", { supplierOrderId: "order" }],
     ["supplier-order-arrival-record", { supplierOrderLineId: "line", quantity: 2, storageLocationId: "location" }],
-    ["stock-movement-create", { kind: "transfer", stockItemId: "item", fromLocationId: "a", toLocationId: "b", quantity: 1.5 }],
+    [
+      "stock-movement-create",
+      { kind: "transfer", stockItemId: "item", fromLocationId: "a", toLocationId: "b", quantity: 1.5 },
+    ],
   ]);
 });

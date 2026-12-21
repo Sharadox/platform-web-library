@@ -7,7 +7,13 @@ import { STOCK_PATH } from "@sharadox/platform-web-library/stock-path";
 import type { WarehouseViewProperties } from "@sharadox/platform-web-library/warehouse-view/type";
 
 /** The section, with Delete for an account that may. */
-function View({ locale, words, warehouses, perform, mayDelete }: Omit<WarehouseViewProperties, "mayDelete"> & { mayDelete: boolean }) {
+function View({
+  locale,
+  words,
+  warehouses,
+  perform,
+  mayDelete,
+}: Omit<WarehouseViewProperties, "mayDelete"> & { mayDelete: boolean }) {
   const handlers = useMemo(() => stockHandlers(perform), [perform]);
   return (
     <WarehouseSection

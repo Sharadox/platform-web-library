@@ -11,7 +11,17 @@ export default function ToOrderListFixture() {
   return (
     <ToOrderList
       locale="en"
-      lines={[...lines, { ...lines[0]!, stockItemId: "lining", name: "Blackout Lining, White", sku: "TEC-FOR-BLK", quantity: 18, reason: { kind: "job", jobNumber: "2027-0012" } }]}
+      lines={[
+        ...lines,
+        {
+          ...lines[0]!,
+          stockItemId: "lining",
+          name: "Blackout Lining, White",
+          sku: "TEC-FOR-BLK",
+          quantity: 18,
+          reason: { kind: "job", jobNumber: "2027-0012" },
+        },
+      ]}
       supplierName={(id) => names[id] ?? id}
       perform={createFixtureScreen().perform}
     />

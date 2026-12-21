@@ -1,6 +1,7 @@
 import type { StockItemName } from "@sharadox/stock-web-library/arrival-form/type";
 import type { StockItem, StorageLocation, SupplierOrder, Warehouse } from "@sharadox/stock-web-library/stock/type";
 import { ArrivalView } from "@sharadox/platform-web-library/arrival-view";
+import { handled } from "@sharadox/platform-web-library/handled-promise";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
@@ -47,8 +48,10 @@ export function StockPage({ screen }: StockPageProperties) {
   const ways = readScreenWays(screen, STOCK_ACCESS);
   /** A list read only when the account may see what it is for, else nothing. */
   const list = <Item,>(allowed: keyof typeof STOCK_ACCESS, name: string, input: object = {}) =>
-    ways.then((way) =>
-      way[allowed] ? screen.read<Page<Item>>(name, { ...input, limit: LIMIT }).then((page) => page.items) : [],
+    handled(
+      ways.then((way) =>
+        way[allowed] ? screen.read<Page<Item>>(name, { ...input, limit: LIMIT }).then((page) => page.items) : [],
+      ),
     );
   /** A list some section shows names from: what the account may read of it, else nothing. */
   const names = <Item,>(name: string, input: object = {}) =>
@@ -67,9 +70,10 @@ export function StockPage({ screen }: StockPageProperties) {
     loading: say(PLATFORM_WORDS.common.loading, locale),
     unavailable: say(PLATFORM_WORDS.common.unavailable, locale),
   });
+  const loading = say(PLATFORM_WORDS.common.loading, locale);
   return (
     <>
-      <MayShow allowed={ways.then((way) => way.item)}>
+      <MayShow allowed={ways.then((way) => way.item)} loading={loading}>
         <PlatformSection {...section("item")}>
           <StockItemView
             locale={locale}
@@ -81,7 +85,7 @@ export function StockPage({ screen }: StockPageProperties) {
           />
         </PlatformSection>
       </MayShow>
-      <MayShow allowed={ways.then((way) => way.order)}>
+      <MayShow allowed={ways.then((way) => way.order)} loading={loading}>
         <PlatformSection {...section("supplier-order")}>
           <SupplierOrderView
             locale={locale}
@@ -95,7 +99,7 @@ export function StockPage({ screen }: StockPageProperties) {
           />
         </PlatformSection>
       </MayShow>
-      <MayShow allowed={ways.then((way) => way.arrival)}>
+      <MayShow allowed={ways.then((way) => way.arrival)} loading={loading}>
         <PlatformSection {...section("arrival")}>
           <ArrivalView
             locale={locale}
@@ -108,7 +112,7 @@ export function StockPage({ screen }: StockPageProperties) {
           />
         </PlatformSection>
       </MayShow>
-      <MayShow allowed={ways.then((way) => way.item)}>
+      <MayShow allowed={ways.then((way) => way.item)} loading={loading}>
         <PlatformSection {...section("warehouse")}>
           <WarehouseView
             locale={locale}
