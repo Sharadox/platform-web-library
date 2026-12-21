@@ -54,9 +54,8 @@ export function AppointmentCard({ mode, ...properties }: AppointmentCardProperti
       />
     );
   }
-  const { mayWrite: _mayWrite, ...card } = properties;
   return (
-    <Suspense fallback={<StaffCard {...card} mayWrite={false} />}>
+    <Suspense fallback={<StaffCard {...properties} mayWrite={false} />}>
       <AllowedStaffCard {...properties} />
     </Suspense>
   );

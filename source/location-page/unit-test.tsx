@@ -10,10 +10,7 @@ afterEach(cleanup);
 const draw = async (results: Record<string, unknown>, denied: string[] = []) => {
   await act(async () =>
     render(
-      <LocationPage
-        screen={createFixtureScreen({ results, words: WAREHOUSE_WORDS, denied })}
-        labelCode="9E5P3QXS"
-      />,
+      <LocationPage screen={createFixtureScreen({ results, words: WAREHOUSE_WORDS, denied })} labelCode="9E5P3QXS" />,
     ),
   );
   await act(() => new Promise((resolve) => setTimeout(resolve, 350)));

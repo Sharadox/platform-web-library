@@ -397,6 +397,39 @@ failing when anything reaches past the screen sideways, compared with the kept s
 `pnpm test:end-to-end` runs Playwright against them, one worker unless `PLAYWRIGHT_WORKERS` says more
 (`--update-snapshots` keeps new screenshots).
 
+#### Stock and Schedule
+
+Each page body takes the screen (`PlatformScreen`) and plain values from the route; each section shows only to the
+accounts its ways allow (`STOCK_ACCESS`, `SCHEDULE_ACCESS`, read with `readScreenWays`, shown with `MayShow`), and
+reads only then.
+
+- **`stock-page`** `StockPage({ screen })` at `/<locale>/stock`: Items (`StockItemView`), Supplier Orders
+  (`SupplierOrderView`: To Order, `ToOrderList` by supplier with Create Draft Order, then the orders), Arrivals
+  (`ArrivalView`: the order, then `ArrivalForm` with the shelf scanned or chosen; for whoever receives goods), and
+  Warehouses and Locations (`WarehouseView`, Print Labels). `STOCK_SECTIONS` and `STOCK_AREA_WORDS` in
+  `stock-area-words`; `STOCK_PATH` (`location`, `label`).
+- **`location-page`** `LocationPage({ screen, labelCode })` at `/<locale>/stock/location/<label code>` (what a QR label
+  opens): `LocationView`, what is there and Move Here for `stock:write`.
+- **`warehouse-label-page`** `WarehouseLabelPage({ screen, warehouseId })` at `/<locale>/stock/label/<warehouse id>`:
+  `LabelView`, stock-web-library's `LabelSheet`.
+- **`schedule-page`** `SchedulePage({ screen, timeZone, scheduling, today? })` at `/<locale>/schedule`: Calendar
+  (`AppointmentCalendarView`, each month read as it is shown, a visit chosen opens its card), To Schedule
+  (`ToScheduleList`, from `task-visit-list`), Teams (`TeamView`), Vehicles (`VehicleView`), Absences (`AbsenceView`).
+  `SCHEDULE_SECTIONS` and `SCHEDULE_AREA_WORDS` in `schedule-area-words`.
+- **`appointment-card`** `AppointmentCard({ mode, locale, timeZone, appointmentId, appointment, title, durationMinutes,
+slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm, Mark Done, Offer Slots, Set Time,
+  Cancel Visit for `appointment:write`) or `client` (pick an offered time).
+- Helpers: `stockHandlers(perform)`, `scheduleHandlers(perform)`, `appointmentHandlers(perform, id, appointment)` (the
+  domain screens' callbacks bound to their operations), `toOrderLines(items)`, `scheduleResources(…)`,
+  `calendarWindow(date)`, `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`.
+
+```tsx
+// src/app/[locale]/(platform)/stock/page.tsx
+<StockPage screen={screen} />
+// src/app/[locale]/(platform)/schedule/page.tsx
+<SchedulePage screen={screen} timeZone={configuration.company.timeZone} scheduling={configuration.scheduling} />
+```
+
 ## License
 
 Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the

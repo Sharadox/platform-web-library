@@ -70,21 +70,25 @@ export function ToOrderList({ locale, lines, supplierName, perform }: ToOrderLis
   if (groups.length === 0)
     return (
       <Card>
-        <EmptyState icon="package" title={say(WORDS.nothing, locale)} description={say(WORDS.nothingText, locale)} compact />
+        <EmptyState
+          icon="package"
+          title={say(WORDS.nothing, locale)}
+          description={say(WORDS.nothingText, locale)}
+          compact
+        />
       </Card>
     );
   return (
     <div className={styles.groups}>
       {groups.map(({ supplierPartyId, lines: grouped }) => {
         const title = supplierPartyId ? supplierName(supplierPartyId) : say(WORDS.noSupplier, locale);
-        const costs = grouped.flatMap((line) => (line.unitCost ? [Math.round(line.quantity * line.unitCost.amount)] : []));
+        const costs = grouped.flatMap((line) =>
+          line.unitCost ? [Math.round(line.quantity * line.unitCost.amount)] : [],
+        );
         const currency = grouped.find((line) => line.unitCost)?.unitCost?.currency;
         return (
           <section key={supplierPartyId ?? "none"} aria-label={title} className={styles.group}>
-            <Card
-              title={title}
-              {...(supplierPartyId ? {} : { description: say(WORDS.noSupplierText, locale) })}
-            >
+            <Card title={title} {...(supplierPartyId ? {} : { description: say(WORDS.noSupplierText, locale) })}>
               <ul className={styles.lines}>
                 {grouped.map((line) => (
                   <li key={line.stockItemId} className={styles.line}>
@@ -107,10 +111,7 @@ export function ToOrderList({ locale, lines, supplierName, perform }: ToOrderLis
                     <span className={styles.total}>
                       {say(WORDS.total, locale)}{" "}
                       <strong>
-                        {formatMoney(
-                          { amount: costs.reduce((sum, cost) => sum + cost, 0), currency },
-                          number,
-                        )}
+                        {formatMoney({ amount: costs.reduce((sum, cost) => sum + cost, 0), currency }, number)}
                       </strong>
                     </span>
                   )}

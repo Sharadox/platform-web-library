@@ -118,7 +118,9 @@ export const ORDERS: SupplierOrder[] = [
         unitCost: euro(2450),
         arrivedQuantity: 10,
         state: "partly-arrived",
-        arrivals: [{ id: fixtureId(61), quantity: 10, storageLocationId: LOCATIONS[2]!.id, arrivedAt: day("2027-01-10") }],
+        arrivals: [
+          { id: fixtureId(61), quantity: 10, storageLocationId: LOCATIONS[2]!.id, arrivedAt: day("2027-01-10") },
+        ],
       },
       {
         id: fixtureId(52),

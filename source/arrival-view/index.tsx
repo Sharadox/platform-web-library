@@ -11,7 +11,7 @@ import type { SupplierOrder } from "@sharadox/stock-web-library/stock/type";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { platformActionWords } from "@sharadox/platform-web-library/platform-action-words";
 import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
-import { say } from "@sharadox/platform-web-library/platform-words";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
 import type { ArrivalViewProperties } from "@sharadox/platform-web-library/arrival-view/type";
 import styles from "./index.module.scss";
@@ -49,15 +49,18 @@ function View({
   // Arrivals recorded here, counted at once and taken back if refused.
   const [recorded, setRecorded] = useState<readonly ArrivalValues[]>([]);
   const [chosen, setChosen] = useState("");
-  const orders = (given ?? [])
-    .map((order) => recorded.reduce(withArrival, order))
-    .filter(waits);
+  const orders = (given ?? []).map((order) => recorded.reduce(withArrival, order)).filter(waits);
   const order = orders.find(({ id }) => id === chosen);
   const names = new Map(suppliers.map(({ id, name }) => [id, name]));
   if (given && orders.length === 0)
     return (
       <Card>
-        <EmptyState icon="truck" title={say(WORDS.nothing, locale)} description={say(WORDS.nothingText, locale)} compact />
+        <EmptyState
+          icon="truck"
+          title={say(WORDS.nothing, locale)}
+          description={say(WORDS.nothingText, locale)}
+          compact
+        />
       </Card>
     );
   const record = async (arrival: ArrivalValues) => {
@@ -69,6 +72,7 @@ function View({
   return (
     <Card title={say(STOCK_WORDS.arrival.title, locale)}>
       <div className={styles.arrival}>
+        {!given && <span role="status" aria-label={say(PLATFORM_WORDS.common.loading, locale)} />}
         <Select
           label={say(WORDS.order, locale)}
           placeholder={say(WORDS.choose, locale)}
