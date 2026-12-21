@@ -258,6 +258,65 @@ test("lets a person work on the tasks their Roles perform or that are assigned t
   expect(await call(rita, "feed-read", {})).toMatchObject({ status: 200 });
 });
 
+test("lets a person record stock their tasks use with assigned-task:write, nothing else", async () => {
+  const { id: stockItemId } = await result(manager, "stock-item-create", {
+    name: "Linen",
+    sku: "LIN-TEST",
+    unit: "meter",
+    minimum: null,
+    suppliers: [],
+  });
+  const { id: storageLocationId } = await test_.platform.database
+    .selectFrom("storage_location")
+    .select("id")
+    .executeTakeFirstOrThrow();
+  await result(manager, "stock-movement-create", {
+    kind: "adjustment",
+    stockItemId,
+    storageLocationId,
+    counted: 10,
+    reason: "Counted.",
+  });
+  // Needed by someone else's task only.
+  const { id: otherTypeId } = await test_.platform.database
+    .insertInto("task_type")
+    .values({ identifier: "upholstery-test" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const otherTaskId = await addTestTask(test_.platform.database, { jobId: otherJobId }, otherTypeId);
+  await test_.platform.database
+    .insertInto("task_material")
+    .values({ task_id: otherTaskId, stock_item_id: stockItemId as string, quantity: 1 })
+    .execute();
+  const use = { kind: "use", stockItemId, storageLocationId, quantity: 2 };
+  expect(await call(rita, "stock-movement-create", use)).toEqual({ status: 403, refused: "scope" });
+  await test_.platform.database
+    .insertInto("task_material")
+    .values({ task_id: taskId, stock_item_id: stockItemId as string, quantity: 2 })
+    .execute();
+  expect(await call(rita, "stock-movement-create", use)).toMatchObject({ status: 200 });
+  const transfer = {
+    kind: "transfer",
+    stockItemId,
+    fromLocationId: storageLocationId,
+    toLocationId: storageLocationId,
+  };
+  expect(await call(rita, "stock-movement-create", { ...transfer, quantity: 1 })).toEqual({
+    status: 403,
+    refused: "scope",
+  });
+  expect(
+    await call(rita, "stock-movement-create", {
+      kind: "adjustment",
+      stockItemId,
+      storageLocationId,
+      counted: 1,
+      reason: "No.",
+    }),
+  ).toEqual({ status: 403, refused: "scope" });
+  expect(await call(stranger, "stock-movement-create", use)).toMatchObject({ status: 403 });
+});
+
 test("lets a person keep their own time with assigned-task:write", async () => {
   expect(await call(rita, "time-entry-list", { taskId })).toEqual({ status: 403, refused: "scope" });
   const { staffMemberId } = await result(manager, "staff-create", { name: "Rita", accountId: rita.accountId });

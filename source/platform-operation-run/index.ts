@@ -7,6 +7,7 @@ import type { Access } from "@sharadox/account-web-library/access-read/type";
 import { createOperationContext } from "@sharadox/work-web-library/operation-context";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
+import { asPlatformActor } from "@sharadox/platform-web-library/platform-actor";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
 import type { PlatformAccess, PlatformCaller } from "@sharadox/platform-web-library/platform-operation/type";
 import type { PlatformAnswer, PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
@@ -32,7 +33,7 @@ async function readCaller(server: PlatformServer, access: Access) {
     const email = emails[0];
     // An Access is always an account's; a person without an Email can't give a proof (`caller-missing`).
     const person = email ? { name: account!.name, identifier: account!.identifier, email } : null;
-    return { caller, person };
+    return { caller, person, applicationId: application.id };
   });
 }
 
@@ -62,7 +63,8 @@ function refusalOf(error: unknown): PlatformAnswer | undefined {
  * Runs one operation of the registry for a caller, as the API route and server actions do: finds it, parses the
  * input, tries each access alternative in order (`may` for the platform Action, then its scope, which may narrow the
  * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
- * person, the address and browser; never from the input), runs it, and hides prices from a caller without
+ * person, the address and browser; never from the input), runs it as the caller's Application Account
+ * (`asPlatformActor`, so the audit columns name them), and hides prices from a caller without
  * `price:read` (unless the work is the caller's own). A refusal answers its reason and status (`PlatformAnswer`):
  * the first alternative's, `authentication` when a fresh Authentication would do, or `scope` when the Action is
  * allowed but the thing isn't the caller's.
@@ -83,7 +85,7 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
       refused: "input",
       detail: parsed.error.issues.map(({ path, message }) => ({ path: path.map(String), message })),
     };
-  const { caller, person } = await readCaller(server, access);
+  const { caller, person, applicationId } = await readCaller(server, access);
   const reasons: string[] = [];
   let granted: { alternative: PlatformAccess; input: unknown } | undefined;
   for (const alternative of operation.access) {
@@ -112,7 +114,10 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
   });
   let result: unknown;
   try {
-    result = await operation.run({ database: server.database, input: granted.input, context });
+    // Every row it writes records the caller's Application Account in the platform (`created_by`, `last_updated_by`).
+    result = await asPlatformActor(server.database, { accountId: caller.accountId, applicationId }, (database) =>
+      operation.run({ database, input: granted.input, context }),
+    );
   } catch (error) {
     const refusal = refusalOf(error);
     if (refusal) return refusal;

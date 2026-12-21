@@ -1,3 +1,4 @@
+import type { Kysely } from "kysely";
 import { z } from "zod";
 import type { Way } from "@sharadox/account-web-library/way/type";
 import { createWorkOperations } from "@sharadox/work-web-library/work-operation-create";
@@ -10,10 +11,14 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
-import { createPlatformOptions } from "@sharadox/platform-web-library/platform-options";
+import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
+import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
+import { runWorkChange } from "@sharadox/platform-web-library/work-change-run";
+import type { PlatformFlow, PlatformFlowInput } from "@sharadox/platform-web-library/platform-flow/type";
 import { indexPlatformOperations } from "@sharadox/platform-web-library/operation-index";
 import { operationMethods, operationPath, PLATFORM_OBJECTS } from "@sharadox/platform-web-library/operation-path";
 import {
+  assignedMaterial,
   assignedTask,
   everyScope,
   ownParty,
@@ -27,8 +32,9 @@ import type {
   PlatformOperation,
   PlatformRegistry,
 } from "@sharadox/platform-web-library/platform-operation/type";
-import type { PlatformOptionsInput } from "@sharadox/platform-web-library/platform-options/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
+import type { PlatformOptions } from "@sharadox/platform-web-library/platform-options/type";
 
 /** What every domain library's operation is: a name, a way, what it does, its schemas and what runs it. */
 interface LibraryOperation {
@@ -189,6 +195,7 @@ const ACCESS: Record<string, Access[]> = {
   "referrer-summary-read": ownReferral("read", "read", ownParty("referrerPartyId")),
   "appointment-read": ownWork(on("appointment", "read"), "read", ownThing("appointment", "appointmentId")),
   "appointment-slot-choose": ownWork(on("appointment", "write"), "write", ownThing("appointment", "appointmentId")),
+  "stock-movement-create": [on("stock", "write"), on("assigned-task", "write", assignedMaterial())],
   "team-create": [on("staff", "write")],
   "team-delete": [on("staff", "write")],
   "absence-create": [on("staff", "write")],
@@ -207,6 +214,19 @@ const PRICED = new Set([
   "quotation-list",
   "quotation-read",
 ]);
+
+/** Every domain library's operations, built with the flow's options. */
+const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>)[] = [
+  (options: PlatformOptions) => createWorkOperations(options.workOperations),
+  (options: PlatformOptions) => createStockOperations(options.stock),
+  (options: PlatformOptions) => createPaymentOperations(options.payment),
+  (options: PlatformOptions) => createInvoiceOperations(options.invoice),
+  (options: PlatformOptions) => createReferralOperations(options.referral),
+  (options: PlatformOptions) => createScheduleOperations(options.schedule),
+  () => createLeadOperations(),
+  () => createReminderOperations(),
+  () => createPartyOperations(),
+] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
 
 /** A party operation's alternatives: the client's, the supplier's or the referrer's Action, by the Party's roles. */
 const partyAccess = (way: Way): Access[] => [
@@ -237,9 +257,34 @@ function paged(operation: LibraryOperation): Pick<LibraryOperation, "output" | "
   };
 }
 
-/** A library's operation as one of the platform's, with its access alternatives. */
-function platformOperation(operation: LibraryOperation): PlatformOperation {
-  const { output, run } = paged(operation);
+/**
+ * The feed with its names (`readPlatformFeed`): the task types' words in the locale asked for (the company's first
+ * unless told) and the items' descriptions, as `FeedView` takes them.
+ */
+function namedFeed(operation: LibraryOperation, server: PlatformServer): LibraryOperation {
+  return {
+    ...operation,
+    description: `${operation.description} With the names its cards show: each task type's words in \`locale\` (the company's first language unless given) and each item's description.`,
+    input: (operation.input as z.ZodObject).extend({ locale: z.string().optional() }),
+    output: z.object({
+      feed: operation.output,
+      names: z.object({ taskTypes: z.record(z.string(), z.string()), items: z.record(z.string(), z.string()) }),
+    }),
+    run: (database, input, context) =>
+      readPlatformFeed({ ...server, database: database as PlatformServer["database"] }, context, input as never),
+  };
+}
+
+/**
+ * A library's operation as one of the platform's, with its access alternatives, telling the flow of its changes. It
+ * runs as the library built it on the database it is given (a transaction: `onDatabase` builds the flow and the
+ * operation on it, so nothing waits for a connection the transaction holds).
+ */
+function platformOperation(
+  operation: LibraryOperation,
+  onDatabase: (database: Kysely<PlatformDatabase>) => { flow: PlatformFlow; operation: LibraryOperation },
+): PlatformOperation {
+  const { output } = paged(operation);
   const object = objectOf(operation.name);
   return {
     name: operation.name,
@@ -252,35 +297,52 @@ function platformOperation(operation: LibraryOperation): PlatformOperation {
       ACCESS[operation.name] ??
       (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)]),
     prices: PRICED.has(operation.name),
-    run: ({ database, input, context }) => run(database as never, input as never, context),
+    run: ({ database, input, context }) => {
+      const built = onDatabase(database);
+      return runWorkChange(database, built.flow, operation.name, input, (transaction) =>
+        paged(built.operation).run(transaction as never, input as never, context),
+      );
+    },
   };
 }
 
 /**
  * The platform's one operation registry: every domain library's operations (work, time and staff, stock, payments,
- * invoices, referrals, scheduling, leads, reminders and parties), each built with the company's options
- * (`createPlatformOptions`) and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
+ * invoices, referrals, scheduling, leads, reminders and parties), each built with the company's options and the
+ * platform's flow plugged in (`createPlatformFlow`, with `input`'s `send`, `readOptionalTaskKeys` and `roleIds`), so
+ * accepting, paying, finishing the last task or canceling moves the rest (`runWorkChange` tells the flow of the work
+ * changes the work library tells nobody of), and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
  * the object's Action in the operation's way, or as the plan's Permissions say (a client's `own-work` and a
  * referrer's `own-referral` scoped to their Parties, `assigned-task` scoped to the tasks the caller works on and
  * their own time, `priority`, `price`, `report`, parties by their roles). Every list answers `{ items, nextCursor }`.
  * The API route, server actions, OpenAPI and `llms.txt` all read it; throws when two operations share a name.
  *
  * @example
- * const registry = createPlatformRegistry(server, { hooks, roleIds });
+ * const registry = createPlatformRegistry(server, { send: sendPlatformMessage, roleIds });
  * const operation = registry.byPath.get("/api/job/read");
  */
-export function createPlatformRegistry(server: PlatformServer, input: PlatformOptionsInput = {}): PlatformRegistry {
-  const options = createPlatformOptions(server, input);
-  const libraries: Record<string, LibraryOperation>[] = [
-    createWorkOperations(options.workOperations),
-    createStockOperations(options.stock),
-    createPaymentOperations(options.payment),
-    createInvoiceOperations(options.invoice),
-    createReferralOperations(options.referral),
-    createScheduleOperations(options.schedule),
-    createLeadOperations(),
-    createReminderOperations(),
-    createPartyOperations(),
-  ] as unknown as Record<string, LibraryOperation>[];
-  return indexPlatformOperations(libraries.flatMap((operations) => Object.values(operations).map(platformOperation)));
+export function createPlatformRegistry(server: PlatformServer, input: PlatformFlowInput = {}): PlatformRegistry {
+  const build = (database: Kysely<PlatformDatabase>) => {
+    const on = database === server.database ? server : { ...server, database };
+    const flow = createPlatformFlow(on, input);
+    const operations = new Map<string, LibraryOperation>();
+    for (const library of LIBRARIES)
+      for (const operation of Object.values(library(flow.options)))
+        operations.set(operation.name, operation.name === "feed-read" ? namedFeed(operation, on) : operation);
+    return { flow, operations };
+  };
+  const built = new WeakMap<object, ReturnType<typeof build>>();
+  const onDatabase = (database: Kysely<PlatformDatabase>) => {
+    if (!built.has(database)) built.set(database, build(database));
+    return built.get(database)!;
+  };
+  const { operations } = onDatabase(server.database);
+  return indexPlatformOperations(
+    [...operations.values()].map((operation) =>
+      platformOperation(operation, (database) => {
+        const on = onDatabase(database);
+        return { flow: on.flow, operation: on.operations.get(operation.name)! };
+      }),
+    ),
+  );
 }
