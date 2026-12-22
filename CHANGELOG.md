@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.8
+
+`item-order-status-list`: the materials bought from suppliers for each of a job's items, to order, ordered, arrived or canceled, with no cost or supplier, for staff, the workshop's open jobs and the job's client.
+
 ## 0.3.7
 
 Referral operations: `job-referral-set` (a code on a job before acceptance: the client's coupon or link on their own work, staff's by hand; its discount added and an open quotation sent again as a new version; priced), `job-referral-delete` and `referral-code-request` (Ask for a Code: a lead for staff, or a code at once with `referral.selfService`).
