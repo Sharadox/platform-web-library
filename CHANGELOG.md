@@ -2,6 +2,11 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.1
+
+- `PlatformFeed`'s `names.workTypes` and `workTypeIds` are optional in the type (`readPlatformFeed` always answers
+  them), so feeds made by hand, as the screens' fixtures, still type-check.
+
 ## 0.2.0
 
 - The owner's Roles (2026-12-21) expressible exactly: new Actions `open-job` (the jobs accepted and not yet
