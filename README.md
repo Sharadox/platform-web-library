@@ -202,7 +202,12 @@ all read it.
   the object stays) and `file-visibility-set`. Access goes by the thing's own Action (an invoice's document by
   `invoice:create`, a payout's by `referral:write`); the workshop reads open jobs' files and adds its assigned tasks'
   (`open-job`, `assigned-task`, through **`file-scope`**'s `openJobFile`, `assignedTaskFile`); a client reads the files
-  of their own work not kept for staff (`own-work`, `ownWorkFile`). No amounts.
+  of their own work not kept for staff (`own-work`, `ownWorkFile`) and uploads to their own jobs, their items and
+  approvals, never tasks nor another client's (`own-work:write`, `ownWorkUpload`, checked when starting and when
+  completing; never kept from them: `staffOnly` is dropped). Every upload, a client's too, passes file-web-library's
+  `checkUpload` at completion, whatever the browser checked: the type from the bytes (and matching the declared type
+  and the name's extension), the size, an image's dimensions (decoded), no polyglot, SVGs and PDFs made safe. No
+  amounts.
 - **`job-referral-operation`** `createJobReferralOperations(flow)`: `job-referral-set` (a referral code on a job
   before it is accepted: the client's typed coupon or remembered `link` on their own job through `own-work`, or staff's
   through `referral:write` or `job:write`, always recorded as `manual`; its discount added (none at zero), replacing the

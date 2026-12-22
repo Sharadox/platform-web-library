@@ -20,7 +20,13 @@ import { createFileOperations } from "@sharadox/platform-web-library/file-operat
 import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
 import { createItemOrderStatusOperations } from "@sharadox/platform-web-library/item-order-status-operation";
 import { clientReferralArrival, staffReferralArrival } from "@sharadox/platform-web-library/referral-arrival-scope";
-import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
+import {
+  assignedTaskFile,
+  fileOf,
+  openJobFile,
+  ownWorkFile,
+  ownWorkUpload,
+} from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
@@ -337,11 +343,13 @@ const ACCESS: Record<string, Access[]> = {
     ...fileAccess("write"),
     on("assigned-task", "write", assignedTaskFile()),
     on("stock-arrival", "create", fileOf(["supplier-order"])),
+    on("own-work", "write", ownWorkUpload()),
   ],
   "file-upload-complete": [
     ...fileAccess("write"),
     on("assigned-task", "write", assignedTaskFile()),
     on("stock-arrival", "create", fileOf(["supplier-order"])),
+    on("own-work", "write", ownWorkUpload()),
   ],
   "file-delete": [...fileAccess("write"), on("assigned-task", "write", assignedTaskFile())],
   "file-visibility-set": fileAccess("write"),

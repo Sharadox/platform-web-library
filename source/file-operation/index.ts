@@ -118,7 +118,7 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
       name: "file-upload-create",
       way: "write" as const,
       description:
-        "Starts uploading a file for a thing (a job, item, task, approval, supplier order or Party, by `thingId`; or an invoice's or payout's document, without one): answers the address to PUT the bytes to, with the headers it must carry, until `expiresAt`. Items and tasks take photos (PNG, JPEG, GIF, WebP, AVIF, SVG, HEIC); the others PDFs too. Then call `file-upload-complete`.",
+        "Starts uploading a file for a thing (a job, item, task, approval, supplier order or Party, by `thingId`; or an invoice's or payout's document, without one): answers the address to PUT the bytes to, with the headers it must carry, until `expiresAt`. Items and tasks take photos (PNG, JPEG, GIF, WebP, AVIF, SVG, HEIC); the others PDFs too. A client may upload to their own jobs, their items and approvals. Then call `file-upload-complete`.",
       input: z.object({
         thing,
         thingId: id.optional(),
@@ -150,7 +150,7 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
       name: "file-upload-complete",
       way: "write" as const,
       description:
-        "Completes an upload once its bytes are sent: checks them for real (their type from the content, their size), records the file for its thing and answers it; `staffOnly` keeps it from the client. Refused bytes are deleted (`upload-<reason>`); `upload-object` means nothing was sent yet.",
+        "Completes an upload once its bytes are sent: checks them for real (their type from the content, matching the declared type and the name; their size; an image's dimensions; nothing hidden inside), records the file for its thing and answers it; `staffOnly` keeps it from the client (ignored for a client's own upload). Refused bytes are deleted (`upload-<reason>`); `upload-object` means nothing was sent yet.",
       input: z.object({ uploadId: id, thing, thingId: id.optional(), staffOnly: z.boolean().optional() }),
       output: fileOutput,
       run: async (

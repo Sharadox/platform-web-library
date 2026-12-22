@@ -112,3 +112,32 @@ export function ownWorkFile<Input>(): PlatformScope<Input> {
     return "fileId" in input ? input : { ...input, clientVisible: true };
   });
 }
+
+/** The job of a job, an item or an approval named by an upload, or undefined when it isn't there. */
+async function jobOfUpload(database: Database, thing: FileThing, thingId: string): Promise<string | undefined> {
+  if (thing === "job") return thingId;
+  const table = thing === "item" ? "item" : "approval";
+  return (await database.selectFrom(table).select("job_id").where("id", "=", thingId).executeTakeFirst())?.job_id;
+}
+
+/**
+ * A client's upload to their own work (a job of one of their Parties, its items and approvals: never a task, the
+ * workshop's, nor another client's): starting it and completing it each name the thing, so both are checked. What a
+ * client uploads is never kept from them (`staffOnly` is dropped). The bytes pass the same checks as staff's, in
+ * `file-upload-complete`.
+ *
+ * @example
+ * { action: "own-work", way: "write", scope: ownWorkUpload() } // file-upload-create, file-upload-complete
+ */
+export function ownWorkUpload<Input>(): PlatformScope<Input> {
+  return {
+    ...fileOf<Input>(["job", "item", "approval"], async (database, use, input, caller) => {
+      if (use.thingId === null) return null;
+      const jobId = await jobOfUpload(database, use.thing, use.thingId);
+      if (jobId === undefined || (await ownThing("job", "jobId").apply(database, { jobId }, caller)) === null)
+        return null;
+      return Object.fromEntries(Object.entries(input).filter(([field]) => field !== "staffOnly"));
+    }),
+    name: "own",
+  };
+}

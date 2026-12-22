@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.23
+
+Client uploads: a client may upload files to their own jobs, their items and approvals (`own-work:write`, `ownWorkUpload`, checked when starting and completing; never a task nor another client's; never kept from them), the bytes passing file-web-library's `checkUpload` at completion like every upload.
+
 ## 0.3.20
 
 The feed draws each task's materials under it (FeedView's renderMaterials, MaterialLocation): readFeedMaterials reads task-material-list once per job of the feed, all at once, and a job the person may not read whole by each of its feed tasks (assigned-task:read); FeedBoard takes them as materials.
