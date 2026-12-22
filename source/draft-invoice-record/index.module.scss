@@ -1,0 +1,26 @@
+@use "style/platform" as *;
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One draft: what it is on the start, Record on the end, wrapping on a narrow phone. */
+.draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+  min-width: 0;
+}
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}

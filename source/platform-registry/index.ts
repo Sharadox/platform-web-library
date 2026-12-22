@@ -479,6 +479,21 @@ function namedFeed(operation: LibraryOperation, server: PlatformServer): Library
 }
 
 /**
+ * A code checked as it would arrive (`referral-code-check`), as typed (`coupon`) unless told: the screens and agents
+ * checking a code before setting it needn't say how it came.
+ */
+function couponByDefault(operation: LibraryOperation): LibraryOperation {
+  const input = operation.input as z.ZodObject<{ arrival: z.ZodType }>;
+  return {
+    ...operation,
+    description: `${operation.description} \`arrival\` is \`coupon\` unless told.`,
+    input: input.extend({ arrival: input.shape.arrival.optional() }),
+    run: (database, given, context) =>
+      operation.run(database, { arrival: "coupon", ...(given as object) } as never, context),
+  };
+}
+
+/**
  * Freezing a quotation under the company's current terms in the client's language when none is given
  * (`readQuotationTerms`), so every quotation sent can be accepted; refused (`terms-version-missing`) when they aren't
  * recorded in that language.
@@ -582,9 +597,11 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
         ? namedFeed(operation, on)
         : operation.name === "configuration-read"
           ? configurationWithIds(operation)
-          : operation.name === "quotation-freeze"
-            ? freezeUnderTerms(operation, on)
-            : operation;
+          : operation.name === "referral-code-check"
+            ? couponByDefault(operation)
+            : operation.name === "quotation-freeze"
+              ? freezeUnderTerms(operation, on)
+              : operation;
     for (const library of LIBRARIES)
       for (const operation of Object.values(library(flow.options, on, flow)))
         operations.set(operation.name, wrap(operation));

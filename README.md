@@ -209,16 +209,19 @@ all read it.
   and the name's extension), the size, an image's dimensions (decoded), no polyglot, PDFs made safe. The limits are the
   plan's Files section (`PLATFORM_UPLOAD_LIMITS`), checked when starting and again when completing: images up to
   25 MiB and 12,000 px a side, PDFs up to 20 MiB (`upload-size`, `upload-dimensions`), at most 50 files per thing
-  (`file-limit`, with `{ thing, maximum }`). SVG is refused for every thing (`upload-type`). No amounts.
+  (`file-limit`, with `{ thing, maximum }`; counted again at completion under a lock on the thing's row, in the
+  transaction that links the file, so two uploads completing at once never pass it together). SVG is refused for every thing (`upload-type`). No amounts.
 - **`job-referral-operation`** `createJobReferralOperations(flow)`: `job-referral-set` (a referral code on a job
   before it is accepted: the client's typed coupon or remembered `link` on their own job through `own-work`, or staff's
-  through `referral:write` or `job:write`, always recorded as `manual`; its discount added (none at zero), replacing the
+  through `referral:write` or `job:write`, recorded as `coupon` when staff say so (a code the client gave them), else
+  as `manual`; its discount added (none at zero), replacing the
   code before and its discount; a link never replaces a code already there, `job-referral-taken`; an open sent
   quotation sent again as a new version, its id answered; priced), `job-referral-delete` (taking it away before
   acceptance, its discount too; `job-referral-missing`) and `referral-code-request` (a referrer's Ask for a Code,
   `own-referral:create` for their own Party or `referral:create`: a code at once with `referral.selfService`, else a
   lead for staff, `source: "referral"`, message `referral-code-request`; `party-missing`). **`referral-arrival-scope`**
-  `staffReferralArrival`, `clientReferralArrival`.
+  `staffReferralArrival`, `clientReferralArrival`. The registry's `referral-code-check` takes `arrival` as optional,
+  `coupon` unless told.
 - **`item-order-status-operation`** `createItemOrderStatusOperations()`: `item-order-status-list` (`{ jobId }`: each
   item with the materials bought for it from suppliers, through `item_supplier_order_line` or its tasks'
   `task_material_line`, once each: the material's name, the quantity ordered and arrived, and `to-order`, `ordered`,
@@ -312,7 +315,7 @@ stockItemIds)`.
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
   Parties a job, quotation, approval, change order, payment request, payment, invoice, referral code (by id or text),
   commission, payout or appointment belongs to.
-- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` null and every `discounts` emptied, for a
+- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` and every `marginBasisPoints` null and every `discounts` emptied, for a
   caller without `price:read` (a client's own work keeps its prices).
 - **`platform-operation-run`** `runPlatformOperation({ server, registry, access, name, input, ipAddress?, userAgent? })`
   → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
@@ -461,7 +464,11 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
     reminder `reminders.appointmentHoursBefore` before (planned again when a confirmed visit changes; canceled when it
     moves, is canceled or done);
   - `onReferralEvent`: `referral-code-created`, `commission-earned` and `commission-paid` (a payout paid) to the
-    referrer; `onInvoiceEvent`: `invoice-failed` to staff (the Roles making invoices, `invoice:create`);
+    referrer; `onInvoiceEvent`: `invoice-failed` to staff (the Roles making invoices, `invoice:create`) on a
+    document's first failure only, never at each hourly retry; with a provider that can't issue (records-only), each
+    document planned (invoice-receipts, request invoices, credit notes) says `invoice-queued` instead, once: "Invoice
+    To Record", to make in the company's invoicing program and record in To Invoice (the drafts are never sent to
+    the provider: `issueMessageDocuments` and the hourly retry try nothing);
     `onStockEvent`: `material-arrived` to staff on an arrival;
   - `readOutsideBlockers`, `readOutsideDates`, `readWorkers` (below);
   - `onWorkChanged(transaction, { jobId, before? })`: the platform's operations call it after a task or job change
@@ -669,12 +676,17 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
 
 - **`finance-page`** `FinancePage({ screen, currency, today })` (`/<locale>/finance`) and `FINANCE_SECTIONS`: Owed
   (`payment-request-list` overdue, partly paid and sent, each a staff `PaymentRequestCard`), Received
-  (`payment-list` in payment-web-library's `PaymentSection`: Record Payment on a chosen open request, for its payer;
-  Refund, whose fresh-Authentication refusal shows the platform's words), To Invoice (draft documents waiting for the
-  invoicing program), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
-  PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month's SAF-T through `invoice-saft-export`, and its
-  documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,
-  `invoice:read`.
+  (`payment-list` in payment-web-library's `PaymentSection`: Record Payment for a payer chosen among the open
+  requests' payers, on a chosen request or Oldest Open First (that payer's open requests, due first first), every
+  method; a refusal reverts the row with an error notification; Refund, whose fresh-Authentication refusal shows the
+  platform's words), To Invoice (draft documents waiting for the invoicing program; a records-only company's drafts
+  each with Record, **`draft-invoice-record`** `DraftInvoiceRecord({ locale, perform, currency, today, invoices, names,
+allowed })`: invoice-web-library's `InvoiceRecordForm` in a dialog, the PDF uploaded as an invoice's document,
+  recorded through `invoice-record` with `draftInvoiceId`), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
+  PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month, the current one on the company's clock by
+  default: its SAF-T through `invoice-saft-export`, a provider without it saying the SAF-T comes from the company's
+  invoicing program; and its documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,
+  `invoice:read|create`.
 - **`payment-request-card`** `PaymentRequestCard({ locale, request, perform, mode, title?, allowed?, methods?,
 returnAddress?, navigate? })`, shared with the job page and the client's pages: `staff` shows Mark Sent and Cancel
   Request as `allowed` says; `client` shows Pay per method (card unless `methods` is given: no operation reads the
@@ -682,8 +694,7 @@ returnAddress?, navigate? })`, shared with the job page and the client's pages: 
   `price:read`) shows no amount at all.
 - Helpers: `explainScreenAnswer(answer, locale, known)` (a refusal a domain screen doesn't know comes in the
   platform's words), `readPartyNames(screen, ids)`, `handleRejection(promise)`, `writeCsv(rows)`.
-- Not yet: recording a document made elsewhere waits for the platform's file upload;
-  the To Invoice list of payments without a document waits for a read of `payment_invoice`.
+- Not yet: the To Invoice list of payments without a document waits for a read of `payment_invoice`.
 
 #### Reports
 
@@ -794,7 +805,8 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
   `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
-  (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them),
+  (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them, with
+  Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`),
   Invoices (`job-invoice-section`, the job's own: `job-invoice-list`), Visits (`job-appointment-list`, on the company's
   clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`)
   and Time (`job-time-section`); the last seven only with their read way. `JOB_SECTIONS` lists them with the way each
@@ -806,7 +818,8 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 - Pieces: **`money-summary`** `MoneySummary({ locale, caption, lines?, discounts?, taxes?, totals, empty? })` (an
   amount that is null, hidden from the account, draws nothing), **`approval-card`** `ApprovalCard({ locale, approval,
 changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteAddress, labels, title? })` and
-  `itemLabelAddress(siteAddress, code)`, **`file-list`** `FileList({ locale, caption, files, actions?, empty? })` and
+  `itemLabelAddress(siteAddress, code)`, **`file-list`** `FileList({ locale, caption, files, actions?, empty?, readAddress? })` (with
+  `readAddress`, Open and the viewer read a fresh address when used, as `file-read`'s last a minute) and
   `writeByteSize`, **`image-viewer`** `ImageViewer({ locale, images, index, onIndexChange })`; **`job-words`** `JOB_WORDS`, `configurationName(words, kind, identifier)`;
   **`job-read`** `readJobStatesPage`, `readPartyNames`, `readThrough`, `quiet`; **`job-action`**
   `useJobAction`, `useJobSave`, `useJobCall`.

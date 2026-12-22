@@ -4,13 +4,18 @@ import type { PlatformScope } from "@sharadox/platform-web-library/platform-oper
 type Fields = Record<string, unknown>;
 
 /**
- * Staff set a job's referral code by hand: whatever the input says, it arrives as `manual` (who calls is never input).
+ * Staff set a job's referral code: a coupon the client gave them stays a `coupon` (said as such: `arrival: "coupon"`);
+ * anything else, nothing said or a remembered `link` only a visitor's browser has, arrives as set by hand (`manual`).
  *
  * @example
  * { action: "referral", way: "write", scope: staffReferralArrival() } // job-referral-set
  */
 export function staffReferralArrival<Input>(): PlatformScope<Input> {
-  return { name: "own", apply: async (_database, input) => ({ ...(input as Fields), arrival: "manual" }) as Input };
+  return {
+    name: "own",
+    apply: async (_database, input) =>
+      ({ ...(input as Fields), arrival: (input as Fields).arrival === "coupon" ? "coupon" : "manual" }) as Input,
+  };
 }
 
 /**

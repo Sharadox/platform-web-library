@@ -52,7 +52,13 @@ test("leaves the draft when the provider fails or isn't its own, and rethrows wh
   const failing = createMemoryInvoicingProvider();
   failing.failNext("provider-unavailable");
   expect(await issueMessageDocuments(on(failing), received)).toBe(0);
+  // A provider that can't issue (records-only) tries nothing: Finance records the document made elsewhere.
   expect(await issueMessageDocuments(on(createRecordedInvoicingProvider()), received)).toBe(0);
+  // Another provider that issues isn't this draft's to issue (`provider-other`).
+  const other = Object.create(createMemoryInvoicingProvider(), {
+    identifier: { value: "invoice-express" },
+  }) as InvoicingProvider;
+  expect(await issueMessageDocuments(on(other), received)).toBe(0);
   const broken = Object.create(createMemoryInvoicingProvider(), {
     issueInvoiceReceipt: {
       value: async () => {
