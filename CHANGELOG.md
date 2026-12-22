@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.13
+## 0.3.14
 
 Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
+
+## 0.3.13
+
+The Clients, Leads and Configuration screens: `ClientListPage`, `ClientPage`, `LeadPage` (Make a Quotation makes the client and a draft job) and `ConfigurationPage` (staff work types, and Account links for `staff-access:write`); staff edits marked `configuration_edited`; a way that only needs a fresh Authentication counts as the account's on screens.
 
 ## 0.3.12
 

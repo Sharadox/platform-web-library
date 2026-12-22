@@ -1,0 +1,56 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
+import { ClientPage } from "@sharadox/platform-web-library/client-page";
+import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
+import { testParty } from "@sharadox/platform-web-library/test-fixture/party-fixture";
+import { testPayment, testPaymentRequest } from "@sharadox/platform-web-library/test-fixture/payment-fixture";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+afterEach(cleanup);
+
+const party = testParty();
+const results = {
+  "party-read": vi.fn(() => party),
+  "job-list": vi.fn(() => ({ items: [], nextCursor: null })),
+  "payment-request-list": vi.fn(() => ({ items: [testPaymentRequest()], nextCursor: null })),
+  "payment-list": vi.fn(() => ({ items: [testPayment()], nextCursor: null })),
+};
+
+const draw = (denied: string[] = []) =>
+  act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <ClientPage
+          screen={createFixtureScreen({ results, denied })}
+          partyId={party.id}
+          timeZone="Europe/Lisbon"
+          currency="EUR"
+          now={new Date("2027-01-05T23:30:00Z")}
+        />
+      </ToastProvider>,
+    ),
+  );
+
+test("Details, Account, Jobs, Payments and Notes, the party read once, each list of the party", async () => {
+  await draw();
+  for (const name of ["Details", "Account", "Jobs", "Payments", "Notes"])
+    expect(screen.getByRole("region", { name })).toBeTruthy();
+  expect(results["party-read"]).toHaveBeenCalledTimes(1);
+  expect(results["job-list"]).toHaveBeenCalledWith({ clientPartyId: party.id });
+  expect(results["payment-request-list"]).toHaveBeenCalledWith({ payerPartyId: party.id });
+  expect(results["payment-list"]).toHaveBeenCalledWith({ payerPartyId: party.id });
+  expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("maria.fernandes@example.com");
+  expect(screen.getByRole("button", { name: "Link Account" })).toBeTruthy();
+});
+
+test("what the account may not read isn't read; without a way to change the party, no Link", async () => {
+  vi.clearAllMocks();
+  await draw(["job:read", "payment-request:read", "payment:read", "client:write", "supplier:write", "referral:write"]);
+  expect(results["job-list"]).not.toHaveBeenCalled();
+  expect(results["payment-list"]).not.toHaveBeenCalled();
+  expect(screen.getAllByRole("note")).toHaveLength(3);
+  expect(screen.queryByRole("button", { name: "Link Account" })).toBeNull();
+});

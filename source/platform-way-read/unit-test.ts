@@ -31,3 +31,19 @@ test("no Access may do nothing, and no question answers nothing", async () => {
   expect(await readPlatformWays(test_.server, null, [{ action: "job", way: "read" }])).toEqual({ "job:read": false });
   expect(await readPlatformWays(test_.server, workshop, [])).toEqual({});
 });
+
+test("a way that only needs a fresh Authentication is the account's: the screen shows it, the server asks to confirm", async () => {
+  const caller = await test_.createCaller("micael", { roles: ["administration"] });
+  const office = (await onAccountPath(test_.platform.database, (database) =>
+    readAccess(database, { token: caller.token, applicationIdentifier: "example" }),
+  ))!;
+  expect(
+    await readPlatformWays(test_.server, office, [
+      { action: "configuration", way: "write" },
+      { action: "configuration", way: "read" },
+    ]),
+  ).toEqual({ "configuration:write": true, "configuration:read": true });
+  expect(await readPlatformWays(test_.server, workshop, [{ action: "configuration", way: "write" }])).toEqual({
+    "configuration:write": false,
+  });
+});

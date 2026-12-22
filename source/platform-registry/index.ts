@@ -26,6 +26,7 @@ import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
 import { runMessageChange } from "@sharadox/platform-web-library/message-change-run";
 import { runWorkChange } from "@sharadox/platform-web-library/work-change-run";
+import { editConfiguration } from "@sharadox/platform-web-library/configuration-edited-write";
 import type { PlatformFlow, PlatformFlowInput } from "@sharadox/platform-web-library/platform-flow/type";
 import { indexPlatformOperations } from "@sharadox/platform-web-library/operation-index";
 import { operationMethods, operationPath, PLATFORM_OBJECTS } from "@sharadox/platform-web-library/operation-path";
@@ -441,6 +442,7 @@ function configurationWithIds(operation: LibraryOperation): LibraryOperation {
 function platformOperation(
   operation: LibraryOperation,
   onDatabase: (database: Kysely<PlatformDatabase>) => { flow: PlatformFlow; operation: LibraryOperation },
+  currency: string,
 ): PlatformOperation {
   const { output } = paged(operation);
   const object = objectOf(operation.name);
@@ -457,14 +459,16 @@ function platformOperation(
         (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)])),
     prices: PRICED.has(operation.name),
     ...(operation.link ? { link: true as const } : {}),
-    run: ({ database, input, context }) => {
-      const built = onDatabase(database);
-      return runWorkChange(database, built.flow, operation.name, input, (transaction) =>
-        runMessageChange(transaction, built.flow, operation.name, input, (inner) =>
-          paged(built.operation).run(inner as never, input as never, context),
-        ),
-      );
-    },
+    // A change to what `preparePlatform` syncs marks its rows edited (`editConfiguration`), so preparing keeps them.
+    run: ({ database, input, context }) =>
+      editConfiguration(database, { name: operation.name, currency }, (on) => {
+        const built = onDatabase(on);
+        return runWorkChange(on, built.flow, operation.name, input, (transaction) =>
+          runMessageChange(transaction, built.flow, operation.name, input, (inner) =>
+            paged(built.operation).run(inner as never, input as never, context),
+          ),
+        );
+      }),
   };
 }
 
@@ -473,7 +477,8 @@ function platformOperation(
  * invoices, referrals, scheduling, leads, reminders and parties), each built with the company's options and the
  * platform's flow plugged in (`createPlatformFlow`, with `input`'s `send`, `readOptionalTaskKeys` and `roleIds`), so
  * accepting, paying, finishing the last task or canceling moves the rest (`runWorkChange` tells the flow of the work
- * changes the work library tells nobody of), and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
+ * changes the work library tells nobody of; `editConfiguration` marks the configuration rows staff change, so
+ * `preparePlatform` keeps them), and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
  * the object's Action in the operation's way, or as the plan's Permissions say (a client's `own-work` and a
  * referrer's `own-referral` scoped to their Parties, `assigned-task` scoped to the tasks the caller works on and
  * their own time, `priority`, `price`, `report`, parties by their roles). Every list answers `{ items, nextCursor }`.
@@ -507,10 +512,14 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
   const { operations } = onDatabase(server.database);
   return indexPlatformOperations(
     [...operations.values()].map((operation) =>
-      platformOperation(operation, (database) => {
-        const on = onDatabase(database);
-        return { flow: on.flow, operation: on.operations.get(operation.name)! };
-      }),
+      platformOperation(
+        operation,
+        (database) => {
+          const on = onDatabase(database);
+          return { flow: on.flow, operation: on.operations.get(operation.name)! };
+        },
+        server.configuration.company.currency,
+      ),
     ),
   );
 }

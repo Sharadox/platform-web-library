@@ -1,0 +1,8 @@
+@use "style/platform" as *;
+
+/* The state's leads across the section's whole width, each card as wide as the others. */
+.leads {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
