@@ -15,7 +15,7 @@ export function createPlatformLlmsText(registry: PlatformRegistry, options: Plat
   const objects = new Map<string, string[]>();
   for (const operation of registry.operations) {
     const object = operation.path.split("/")[2]!;
-    const access = operation.access.map(describeAccess).join(" or ");
+    const access = operation.link ? "the email's link, no Access" : operation.access.map(describeAccess).join(" or ");
     const prices = operation.prices ? " Prices are null without price:read." : "";
     const line = `- \`${operation.name}\`: ${operation.methods.join("/")} \`${operation.path}\` (${access}). ${operation.description}${prices}`;
     objects.set(object, [...(objects.get(object) ?? []), line]);
