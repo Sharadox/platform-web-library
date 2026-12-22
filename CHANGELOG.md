@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.2.7
+## 0.2.8
 
 Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0007-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
+## 0.2.7
+
+People operations: `party-choice-list` and `party-choice-resolve` (staff choose an account's client), `account-list` (an account by its exact Identifier or verified Email, for linking staff), `staff-role-list`, `staff-role-add` and `staff-role-remove` (the configured platform Roles, system administration only); `announceLinkedParty`; the registry's libraries take `(options, server, flow)`.
 
 ## 0.2.6
 
