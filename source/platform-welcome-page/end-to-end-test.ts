@@ -20,3 +20,24 @@ for (const theme of ["plain", "decorated"] as const) {
     });
   }
 }
+
+// Centered on every screen, also under a site's reset (`* { margin: 0 }`, unlayered), which outranks the screen's
+// zero-weight defaults: the content sat in the left half of Luis Pires Decor's platform at 1440 px.
+for (const width of [1440, 1280, 320]) {
+  test(`platform-welcome-page is centered under a site's reset at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openScreen(page, "platform-welcome-page", { path: "/en" });
+    await page.addStyleTag({ content: "*, *::before, *::after { margin: 0 }" });
+    const middle = await page.evaluate(() => document.querySelector("main")!.getBoundingClientRect());
+    const center = middle.left + middle.width / 2;
+    for (const part of [
+      page.getByRole("heading", { level: 1 }),
+      page.getByRole("list"),
+      page.getByRole("link", { name: "Sign In" }),
+    ]) {
+      const box = (await part.boundingBox())!;
+      expect(Math.abs(box.x + box.width / 2 - center), await part.innerText()).toBeLessThanOrEqual(1);
+    }
+    await expect(page).toHaveScreenshot(`centered-${width}.png`, { fullPage: true });
+  });
+}

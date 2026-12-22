@@ -6,6 +6,18 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 Client uploads on the client's job page: a Files section (`WorkFileSection`, read by `readWorkFiles`) with the job's, its pieces' and approvals' files, and Add Files, which opens the form only when pressed (what the files are for, file-web-library's `FileDrop` uploading straight to the storage through `file-upload-create`/`-complete` with the client's `own-work` Access, a progress bar and a notification per file, refusals explained); a stored file shows at once. No Remove or Staff Only for clients.
 
+## 0.3.29
+
+`llms.txt` names each module once, grouped (setup and API, tests, the flow, operations, files, screens), instead of one long line with repeated runs; a test keeps it so.
+
+## 0.3.28
+
+The welcome page is centered by flex in the whole width it is given, so a site's reset (`* { margin: 0 }`) no longer leaves it in the left half (Luis Pires Decor's platform at 1440 px); visual tests at 1440, 1280 and 320 px under such a reset.
+
+## 0.3.27
+
+Uploads follow the plan's Files section (`PLATFORM_UPLOAD_LIMITS`) instead of file-web-library's defaults: images up to 25 MiB and 12,000 px a side, PDFs up to 20 MiB, at most 50 files per thing (`file-limit`), checked when an upload starts and again when it completes. SVG is refused for every thing, items and tasks included.
+
 ## 0.3.26
 
 interface-web-library 0.5.3: one copy.

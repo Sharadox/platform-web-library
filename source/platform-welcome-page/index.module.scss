@@ -1,6 +1,20 @@
 @use "style/platform" as *;
 
+// The whole width, centering its content by flex: a site's reset (`* { margin: 0 }`) outranks these zero-weight
+// defaults, so margins can't be what centers it.
 :where(.welcome) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 24px 0;
+  // The interface's text color, never the page's: the points sit on the interface's raised surface, which a site may
+  // draw dark on a light page (or light on a dark one).
+  color: $text;
+  text-align: center;
+}
+:where(.content) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8,12 +22,6 @@
   width: 100%;
   max-width: 640px;
   min-width: 0;
-  margin: 0 auto;
-  padding: 24px 0;
-  // The interface's text color, never the page's: the points sit on the interface's raised surface, which a site may
-  // draw dark on a light page (or light on a dark one).
-  color: $text;
-  text-align: center;
 }
 :where(.title) {
   margin: 0;
