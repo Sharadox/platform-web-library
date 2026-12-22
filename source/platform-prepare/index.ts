@@ -13,6 +13,7 @@ import { writeNumberingStart } from "@sharadox/platform-web-library/numbering-st
 import { writeRoleLinks } from "@sharadox/platform-web-library/role-link-write";
 import { writeWarehouses } from "@sharadox/platform-web-library/warehouse-configuration-write";
 import { writeVehicles } from "@sharadox/platform-web-library/vehicle-configuration-write";
+import { writeItemTypeMaterials } from "@sharadox/platform-web-library/item-type-material-write";
 import { writeWorkTypes } from "@sharadox/platform-web-library/work-type-configuration-write";
 import type { SubApplicationRole } from "@sharadox/account-web-library/sub-application-set-up/type";
 import type { PlatformRole } from "@sharadox/platform-web-library/platform-configuration/type";
@@ -90,6 +91,7 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
     });
     await writeRoleLinks(database, prepared.roleIds);
     await writePlatformWorkConfiguration(database, configuration, prepared.roleIds);
+    await writeItemTypeMaterials(database, configuration.itemTypes);
     await writeWorkTypes(database, configuration.workTypes ?? []);
     await writeWarehouses(database, configuration.warehouses);
     if (configuration.vehicles) await writeVehicles(database, configuration.vehicles);
