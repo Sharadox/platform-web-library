@@ -9,6 +9,7 @@ import { readPartyEmail } from "@sharadox/platform-web-library/party-email-read"
 import { readPaymentEmail } from "@sharadox/platform-web-library/payment-email-read";
 import { readPaymentRequestEmail } from "@sharadox/platform-web-library/payment-request-email-read";
 import { readQuotationEmail } from "@sharadox/platform-web-library/quotation-email-read";
+import { readReferralCodeEmail } from "@sharadox/platform-web-library/referral-code-email-read";
 import { sendStaffCommunication } from "@sharadox/platform-web-library/staff-communication-send";
 import type { ClientEmailRead } from "@sharadox/platform-web-library/client-email-send/type";
 import type { PlatformEmailIdentifier } from "@sharadox/platform-web-library/email-words/type";
@@ -49,7 +50,9 @@ const READERS: Readonly<Record<PlatformEmailIdentifier, ClientEmailRead>> = {
   "job-ready": readJobEmail,
   "job-delivered": readJobEmail,
   "review-request": readJobEmail,
+  "referral-code-created": readReferralCodeEmail,
   "commission-earned": readCommissionEmail,
+  "commission-paid": readCommissionEmail,
   "your-work-is-here": readPartyEmail,
   "lead-follow-up": readPartyEmail,
 };

@@ -309,6 +309,28 @@ test("a change order with no total, commissions earned, invoices failed and arri
   );
   await hooks.onReferralEvent!({ name: "commission-created", commissionId: commission_id }, database);
   expect(test_.messages.at(-1)).toMatchObject({ identifier: "commission-earned", jobId: null });
+  // A code made and a payout paid tell the referrer; a dispute opened tells staff.
+  await hooks.onReferralEvent!({ name: "referral-code-created", referralCodeId: commission_id }, database);
+  expect(test_.messages.at(-1)).toEqual({
+    identifier: "referral-code-created",
+    audience: "referrer",
+    subjectId: commission_id,
+    jobId: null,
+  });
+  await hooks.onReferralEvent!({ name: "commission-payout-paid", commissionPayoutId: commission_id }, database);
+  expect(test_.messages.at(-1)).toEqual({
+    identifier: "commission-paid",
+    audience: "referrer",
+    subjectId: commission_id,
+    jobId: null,
+  });
+  await hooks.onPaymentEvent!({ name: "dispute-created", paymentId: commission_id, disputeId: job.jobId }, database);
+  expect(test_.messages.at(-1)).toEqual({
+    identifier: "dispute-opened",
+    audience: "staff",
+    subjectId: job.jobId,
+    jobId: null,
+  });
   const [{ invoice_id }] = (await database
     .selectFrom("job_invoice")
     .select("invoice_id")

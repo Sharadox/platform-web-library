@@ -48,11 +48,14 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  * - payments: a request sent says `payment-requested`, plans its reminders (`reminders.paymentDays` after its due
  *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
  *   cancels its reminders, plans its invoice-receipts (`issueOn` `payment`) and advances the job; a request canceled
- *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded `refund-sent`, and its jobs' commissions follow the money that stayed (`adjustJobCommission`).
+ *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded `refund-sent` (and its jobs'
+ *   commissions follow the money that stayed: `adjustJobCommission`), a dispute
+ *   opened `dispute-opened` to staff.
  * - the schedule: slots offered say `appointment-offered`, a slot chosen `slot-chosen` to staff, a confirmation
  *   `appointment-confirmed` and plans the reminder `reminders.appointmentHoursBefore` before; a change, a cancel or
  *   the visit done cancels the planned reminder (planned again while still confirmed).
- * - referrals: a commission earned says `commission-earned` to the referrer; invoices: a failure `invoice-failed` to
+ * - referrals: a code made says `referral-code-created` to its referrer, a commission earned `commission-earned`, a
+ *   payout paid `commission-paid`; invoices: a failure `invoice-failed` to
  *   staff; the stock: an arrival `material-arrived` to staff.
  * - the work's reads: `readOutsideBlockers`, `readOutsideDates`, `readWorkers`.
  * - the platform's own: `onWorkChanged` advances the job, `onJobCanceled` undoes what it had open.
@@ -122,6 +125,13 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
             .execute();
           for (const { job_id } of jobs) await adjustJobCommission(database, job_id, flow);
         }
+        return;
+      }
+      if (event.name === "dispute-created") {
+        await send(
+          { identifier: "dispute-opened", audience: "staff", subjectId: event.disputeId!, jobId: null },
+          database,
+        );
         return;
       }
       if (!paymentRequestId) return;
@@ -194,8 +204,18 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       }
     },
     onReferralEvent: async (event, transaction) => {
-      if (event.name !== "commission-earned") return;
       const database = platform(transaction);
+      if (event.name === "referral-code-created") {
+        const message = { identifier: "referral-code-created", subjectId: event.referralCodeId } as const;
+        await send({ ...message, audience: "referrer", jobId: null }, database);
+        return;
+      }
+      if (event.name === "commission-payout-paid") {
+        const message = { identifier: "commission-paid", subjectId: event.commissionPayoutId } as const;
+        await send({ ...message, audience: "referrer", jobId: null }, database);
+        return;
+      }
+      if (event.name !== "commission-earned") return;
       const link = await database
         .selectFrom("job_commission")
         .select("job_id")

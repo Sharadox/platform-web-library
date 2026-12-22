@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.6
+## 0.3.7
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
+## 0.3.5
+
+The missing emails: `referral-code-created` (`referral-code-email-read`) and `commission-paid` (a payout paid, through `commission-email-read`) to the referrer; `dispute-opened` (to the Roles recording payments) and `lead-created` (to those with `lead:write`) to staff; `lead-follow-up` planned by `lead-follow-up-add` through the reminder engine for when the follow-up comes due (its subject is now the follow-up, and it may be turned off). `invoice-failed` now reaches the Roles making invoices (`invoice:create`: the Action has no write). The optional emails (`PLATFORM_OPTIONAL_EMAILS`) are registered by `preparePlatform` as Communications by Email (`registerPlatformCommunications`), so clients can turn them off.
 
 ## 0.3.4
 

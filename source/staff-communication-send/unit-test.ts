@@ -5,6 +5,9 @@ import { createTestAccount } from "@sharadox/account-web-library/test-account";
 import { joinTestApplication } from "@sharadox/account-web-library/test-application";
 import { createApproval } from "@sharadox/work-web-library/approval-create";
 import { createAppointment } from "@sharadox/schedule-web-library/appointment-create";
+import { createLead } from "@sharadox/lead-web-library/lead-create";
+import { createParty } from "@sharadox/party-web-library/party-create";
+import { recordPayment } from "@sharadox/payment-web-library/payment-record";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { readPlatformApplicationId } from "@sharadox/platform-web-library/platform-application-read";
 import { sendStaffCommunication } from "@sharadox/platform-web-library/staff-communication-send";
@@ -164,4 +167,62 @@ test("tells a ready task's Roles, and nobody when no Role is concerned or nobody
         jobId: null,
       }),
     ).toBe(identifier === "party-link-ambiguous" ? 1 : 0);
+});
+
+test("tells Finance of a dispute with its amount, and the Roles of leads of a new lead by its name", async () => {
+  const { database } = server;
+  await staff("cashier", ["administration"], "en");
+  const job = await createTestAcceptedJob(platform, [{ itemType: "curtain", quantity: 1, unitAmount: 100 }]);
+  const payment = await recordPayment(
+    database,
+    {
+      payerPartyId: job.clientPartyId,
+      amount: { amount: 4_000, currency: "EUR" },
+      method: "cash",
+      reference: "D-1",
+      paymentRequestIds: [],
+    },
+    { ...platform.flow.options.payment, onEvent: undefined },
+  );
+  const { id: disputeId } = await database
+    .insertInto("dispute")
+    .values({ payment_id: payment.id, stripe_dispute_id: "dp_test_1", amount: 4_000 })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  for (const subjectId of [disputeId, job.jobId])
+    await sendStaffCommunication(server, database, {
+      identifier: "dispute-opened",
+      audience: "staff",
+      subjectId,
+      jobId: null,
+    });
+  const toCashier = (subject: string) =>
+    messages.filter((message) => message.to === "cashier@example.com" && message.subject === subject);
+  const [known, unknown] = toCashier("Payment Disputed");
+  expect(known!.text).toContain("disputed a payment of €40.00 with their bank");
+  expect(known!.text).toContain("Open Finance: https://platform.example.com/en/finance");
+  expect(unknown!.text).toContain("A client disputed a payment with their bank");
+
+  const leadRole = {
+    ...server.configuration.roles[0]!,
+    actions: { ...server.configuration.roles[0]!.actions, lead: ["write" as const] },
+  };
+  const leading = {
+    ...server,
+    configuration: { ...server.configuration, roles: [leadRole, ...server.configuration.roles.slice(1)] },
+  };
+  const partyId = await createParty(database, { name: "Rita Gomes", kind: "person" });
+  const named = await createLead(database, { source: "contact-form", messageText: "Sofá.", partyId });
+  const anonymous = await createLead(database, { source: "manual", messageText: "Cadeiras." });
+  for (const lead of [named, anonymous])
+    await sendStaffCommunication(leading, database, {
+      identifier: "lead-created",
+      audience: "staff",
+      subjectId: lead.id,
+      jobId: null,
+    });
+  const [first, second] = toCashier("New Lead");
+  expect(first!.text).toContain("Rita Gomes asked about our work.");
+  expect(first!.text).toContain("Open the Leads: https://platform.example.com/en/lead");
+  expect(second!.text).toContain("Someone asked about our work.");
 });

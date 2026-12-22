@@ -5,6 +5,7 @@ import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { PLATFORM_ACTIONS, platformIndexRole } from "@sharadox/platform-web-library/platform-action";
 import { checkPlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration-check";
 import { prepareTermsVersions } from "@sharadox/platform-web-library/terms-version-prepare";
+import { registerPlatformCommunications } from "@sharadox/platform-web-library/platform-communication-register";
 import { writePaymentSchedule } from "@sharadox/platform-web-library/payment-schedule-write";
 import { seedPlatform } from "@sharadox/platform-web-library/platform-seed";
 import { writePlatformWorkConfiguration } from "@sharadox/platform-web-library/platform-work-configuration-write";
@@ -45,6 +46,7 @@ const subApplicationRole = (role: PlatformRole): SubApplicationRole => ({
  *   (`writePaymentSchedule`) and where running counts carry on from (`writeNumberingStart`), leaving what staff edited
  *   (`configuration_edited`) as it is and marking retired (`configuration_retired`) what is left out but still used;
  * - records the current terms in each language with their PDF (`prepareTermsVersions`), once per version;
+ * - registers the emails a client may turn off as Communications by Email (`registerPlatformCommunications`);
  * - off production (the account server's branch not `index`), writes the development seed once (`seedPlatform`).
  *
  * Running it again changes nothing.
@@ -94,6 +96,7 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
     await writePaymentSchedule(database, configuration.paymentSchedule);
     await writeNumberingStart(database, configuration);
     await prepareTermsVersions({ ...server, database });
+    await registerPlatformCommunications(database);
     const seeded = server.account.application.branch !== "index" && (await seedPlatform({ ...server, database }));
     return { ...prepared, seeded };
   });

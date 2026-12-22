@@ -281,8 +281,8 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   `onAccountPath`: its Application under its parent, `PLATFORM_ACTIONS`, the Roles and its Index Role
   (`platformIndexRole`), its Ban Role `<rolePrefix>-ban`, the languages and, off `index`, the `previewAccounts`),
   gives the owner the `ownerRoles`, then writes the Role links, the work's configuration, the work types
-  (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, and off `index` seeds
-  once.
+  (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, registers the optional
+  emails as Communications (`registerPlatformCommunications`), and off `index` seeds once.
 - **`preview-staff-seed`** `seedPreviewStaff(server)` → how many it made: off `index`, the configuration's
   `previewStaff` as staff members, each with the Name of the account whose Email it gives, linked to it, with its work
   types and its hourly cost from today; an account with a staff member already, or an Email no account has yet, is
@@ -375,11 +375,13 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
     `request`, plans the invoice (`planRequestInvoice`); `payment-request-paid` cancels the reminders, plans the
     invoice-receipts with `issueOn` `payment` (`planPaymentInvoices`) and advances the job (gates open by themselves:
     `readOutsideBlockers` reads the requests); `payment-request-canceled` cancels the reminders;
-    `payment-recorded` says `payment-received`, `refund-succeeded` `refund-sent`;
+    `payment-recorded` says `payment-received`, `refund-succeeded` `refund-sent`, `dispute-created` `dispute-opened`
+    to staff (the Roles recording payments, `payment:create`);
   - `onScheduleEvent`: `appointment-offered` (slots offered), `slot-chosen` to staff, `appointment-confirmed` with the
     reminder `reminders.appointmentHoursBefore` before (planned again when a confirmed visit changes; canceled when it
     moves, is canceled or done);
-  - `onReferralEvent`: `commission-earned` to the referrer; `onInvoiceEvent`: `invoice-failed` to staff;
+  - `onReferralEvent`: `referral-code-created`, `commission-earned` and `commission-paid` (a payout paid) to the
+    referrer; `onInvoiceEvent`: `invoice-failed` to staff (the Roles making invoices, `invoice:create`);
     `onStockEvent`: `material-arrived` to staff on an arrival;
   - `readOutsideBlockers`, `readOutsideDates`, `readWorkers` (below);
   - `onWorkChanged(transaction, { jobId, before? })`: the platform's operations call it after a task or job change
@@ -746,12 +748,20 @@ row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bel
   **`payment-email-read`** (`payment-received`, `refund-sent`), **`approval-email-read`** (`approval-requested`,
   `approval-reminder`), **`appointment-email-read`** (`appointment-offered` with its slots, `-confirmed` with the
   `.ics`, `-reminder`), **`job-email-read`** (`job-ready`, `job-delivered`, `review-request` to
-  `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`), **`party-email-read`**
-  (`your-work-is-here`, `lead-follow-up`).
+  `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`, `commission-paid` with the amount
+  paid: a cash payout's net of the tax withheld), **`referral-code-email-read`** (`referral-code-created` with the
+  code), **`party-email-read`** (`your-work-is-here`, `lead-follow-up`).
+- **Turning emails off:** `PLATFORM_OPTIONAL_EMAILS` (`email-words`: the reminders, the review request and a lead's
+  follow-up) are registered by `preparePlatform` as the account system's Communications going by Email only
+  (**`platform-communication-register`** `registerPlatformCommunications(database)`), so a client sees each in their
+  Communications settings and turns it off per Email; documents, payment requests and receipts can't be.
 - **`message-change-run`** `runMessageChange(database, flow, name, input, run)` (the registry runs every operation
   through it): `quotation-send` renders, keeps and attaches the quotation's PDF first, plans its follow-ups and expiry
   warning and sends `quotation-sent`; `approval-send` sends `approval-requested` and plans its reminders;
-  `approval-approve` and `approval-reject` end them and tell staff (`approval-answered`).
+  `approval-approve` and `approval-reject` end them and tell staff (`approval-answered`); `lead-create` tells staff
+  (`lead-created`, to the Roles with `lead:write`, with the lead's name); `lead-follow-up-add` plans the email
+  `lead-follow-up` to the lead's Party when the follow-up comes due, through the reminder engine (its rule holds while
+  the follow-up isn't done, as quoting or losing the lead marks it).
 - **`task-ready-tell`** `tellReadyTasks(transaction, flow, jobId?)`: staff hear of each task that became ready since it
   was seen blocked (`task_blocked_seen`), once; run on acceptance, by `advanceJob` and hourly.
 - **Delivery** plans the review request (`reminders.reviewDaysAfterDelivery`) when there is a review address.
