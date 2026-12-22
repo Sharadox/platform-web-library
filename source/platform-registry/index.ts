@@ -12,6 +12,7 @@ import { createReminderOperations } from "@sharadox/reminder-web-library/reminde
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
+import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
@@ -202,6 +203,9 @@ const ACCESS: Record<string, Access[]> = {
   "item-reservation-list": [on("stock", "read")],
   "item-reservation-create": [on("stock", "write")],
   "item-supplier-line-list": [on("supplier-order", "read")],
+  // Scheduling visits is the calendar's.
+  "task-visit-list": [on("appointment", "read")],
+  "task-appointment-create": [on("appointment", "create")],
   "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
@@ -368,6 +372,7 @@ const LIBRARIES: Library[] = [
     createReportOperations(options, server.configuration.company.locales),
   (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
   (options: PlatformOptions) => createMaterialOperations(options),
+  (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
 ] as unknown as Library[];
 

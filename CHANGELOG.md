@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.9
+## 0.3.14
 
 File operations: `file-upload-create`, `file-upload-complete`, `file-list`, `file-read`, `file-delete` and `file-visibility-set` on a job, item, task, approval, supplier order, client, invoice or commission payout, by the thing's own Action; the workshop's open jobs and assigned tasks; a client's own work, never a staff-only file. file-web-library 0.1.4's development build.
+
+## 0.3.12
+
+Scheduling visits through the registry: `task-visit-list` (Schedule's To Schedule: the open visit tasks of open jobs, titled "<task type> · <job number>" in the reader's language, with the client, the day it can be done and the standing appointment) and `task-appointment-create` (a visit task's appointment through `appointment-create`, at the job's address unless another is given, once while it stands), from the new `visit-operation`; `isOpenJob` is exported from `platform-scope`.
 
 ## 0.3.8
 
