@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.19
+
+The welcome page's points take the interface's text color, so they read at WCAG AA on its raised cards whatever color the page around sets (dark text on black cards before); a contrast test measures each point in every look.
+
 ## 0.3.18
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
