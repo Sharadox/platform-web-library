@@ -243,6 +243,13 @@ all read it.
   **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
   stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
 stockItemIds)`.
+- **`visit-operation`** `createVisitOperations(options, server)`, the platform's own scheduling of the work's visits
+  (`task_appointment`): `task-visit-list` (`appointment:read`: the open visit tasks of open jobs, each titled "<task
+  type> · <job number>" in `locale`, the company's first unless given, with its client's name, the day it can be done
+  and its standing appointment: Schedule's To Schedule) and `task-appointment-create` (`appointment:create`: books a
+  visit task's appointment through `appointment-create`, a time or slots, at the job's address unless another is
+  given, once while it stands; refusals `task-missing`, `task-not-visit`, `task-appointment-exists`,
+  `address-missing`). **`platform-scope`** also exports `isOpenJob(database, jobId)`.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.

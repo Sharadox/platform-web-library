@@ -249,8 +249,11 @@ export const OPEN_JOB_STATES = ["accepted", "booked", "in-progress", "delivered"
  * Whether a job is open, the workshop's to see: one of its quotations is accepted, and it is neither canceled nor
  * closed (closed once delivered, every job task included, and fully paid), so it still has tasks to finish, money
  * owed, or goods to deliver and install.
+ *
+ * @example
+ * if (await isOpenJob(database, jobId)) …; // what the workshop sees
  */
-async function isOpenJob(database: Database, jobId: string | undefined): Promise<boolean> {
+export async function isOpenJob(database: Database, jobId: string | undefined): Promise<boolean> {
   if (jobId === undefined) return false;
   const { rows } = await sql<{ open: boolean }>`
     select exists (
