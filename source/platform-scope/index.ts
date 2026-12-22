@@ -1,4 +1,5 @@
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
+import { normalizeLabelCode } from "@sharadox/work-web-library/item-label-read";
 import { readCallerParties } from "@sharadox/platform-web-library/caller-party-read";
 import { readOwnerParties, type OwnedThing } from "@sharadox/platform-web-library/owner-read";
 import type { PlatformCaller, PlatformScope } from "@sharadox/platform-web-library/platform-operation/type";
@@ -235,6 +236,87 @@ export function partyRole<Input>(role: PartyRole): PlatformScope<Input> {
         if (roles !== null && !roles.includes(role)) return null;
       }
       return input;
+    },
+  };
+}
+
+/** A job's states while it is open: accepted, and neither closed (delivered with nothing owed) nor canceled. */
+export const OPEN_JOB_STATES = ["accepted", "booked", "in-progress", "delivered"] as const;
+
+/**
+ * Whether a job is open, the workshop's to see: one of its quotations is accepted, and it is neither canceled nor
+ * closed (closed once delivered, every job task included, and fully paid), so it still has tasks to finish, money
+ * owed, or goods to deliver and install.
+ */
+async function isOpenJob(database: Database, jobId: string | undefined): Promise<boolean> {
+  if (jobId === undefined) return false;
+  const { rows } = await sql<{ open: boolean }>`
+    select exists (
+      select 1 from job
+      where job.id = ${jobId}
+        and exists (select 1 from quotation join quotation_accepted on quotation_accepted.quotation_id = quotation.id
+          where quotation.job_id = job.id)
+        and not exists (select 1 from job_canceled where job_canceled.job_id = job.id)
+        and not exists (select 1 from job_closed where job_closed.job_id = job.id)
+    ) as open`.execute(database);
+  return rows[0]!.open;
+}
+
+/** The job of an item, if the item is there. */
+const jobOfItem = async (database: Database, itemId: string | undefined) =>
+  itemId === undefined
+    ? undefined
+    : (await database.selectFrom("item").select("job_id").where("id", "=", itemId).executeTakeFirst())?.job_id;
+
+/** The job of a task (its item's, or its own for a job task), if the task is there. */
+const jobOfTask = async (database: Database, taskId: string | undefined) => {
+  if (taskId === undefined) return undefined;
+  const row = await database
+    .selectFrom("task")
+    .leftJoin("task_item", "task_item.task_id", "task.id")
+    .leftJoin("item", "item.id", "task_item.item_id")
+    .leftJoin("task_job", "task_job.task_id", "task.id")
+    .select(["item.job_id as item_job_id", "task_job.job_id as task_job_id"])
+    .where("task.id", "=", taskId)
+    .executeTakeFirst();
+  return row?.item_job_id ?? row?.task_job_id ?? undefined;
+};
+
+/** The job of the item whose label code this is, if one is. */
+const jobOfLabel = async (database: Database, code: string | undefined) => {
+  const normalized = code === undefined ? null : normalizeLabelCode(code);
+  if (normalized === null) return undefined;
+  return (
+    await database
+      .selectFrom("item_label")
+      .innerJoin("item", "item.id", "item_label.item_id")
+      .select("item.job_id")
+      .where("item_label.code", "=", normalized)
+      .executeTakeFirst()
+  )?.job_id;
+};
+
+/**
+ * The job the input names is open (`OPEN_JOB_STATES`: accepted, not yet closed nor canceled), directly (`jobId`) or
+ * through its item (`itemId`, a label's `code`) or task (`taskId`), whichever the input has: what the workshop sees (`open-job`). A
+ * list of jobs (`job-list`) must ask for one open state.
+ *
+ * @example
+ * { action: "open-job", way: "read", scope: openJob() } // job-read, item-read, task-list
+ */
+export function openJob<Input>(): PlatformScope<Input> {
+  return {
+    name: "open-job",
+    apply: async (database, input) => {
+      const fields = input as Fields;
+      if (!["jobId", "itemId", "taskId", "code"].some((field) => field in fields))
+        return (OPEN_JOB_STATES as readonly unknown[]).includes(fields.state) ? input : null;
+      const jobId =
+        text(fields.jobId) ??
+        (await jobOfItem(database, text(fields.itemId))) ??
+        (await jobOfTask(database, text(fields.taskId))) ??
+        (await jobOfLabel(database, text(fields.code)));
+      return (await isOpenJob(database, jobId)) ? input : null;
     },
   };
 }

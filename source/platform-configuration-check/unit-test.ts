@@ -19,12 +19,13 @@ test("names the application, the company's clock, money and languages that can't
   expect(
     problems((configuration) => ({
       ...configuration,
-      application: { identifier: "Example Platform", parentIdentifier: "" },
+      application: { identifier: "Example Platform", parentIdentifier: "", rolePrefix: "Platform" },
       company: { ...configuration.company, timeZone: "Mars/Olympus", currency: "euro", locales: [] },
     })),
   ).toEqual([
     'application.identifier "Example Platform" is not kebab-case',
     'application.parentIdentifier "" is not kebab-case',
+    'application.rolePrefix "Platform" is not kebab-case',
     'company.timeZone "Mars/Olympus" is not a time zone',
     'company.currency "euro" is not an ISO 4217 code',
     "company.locales is empty",
@@ -39,23 +40,37 @@ test("names identifiers used but never declared, and those declared twice", () =
       taxRates: [...configuration.taxRates, { identifier: "reduced-6", basisPoints: 600 }],
       roles: [
         ...configuration.roles,
-        { identifier: "ban", actions: {} },
+        { identifier: "example-platform-ban", actions: {} },
+        { identifier: "example-platform-index", actions: {} },
+        { identifier: "index", actions: {} },
+        { identifier: "workshop", actions: {} },
         { identifier: "helper", actions: { spaceship: ["read"], job: ["approve" as never], priority: ["read"] } },
       ],
       ownerRoles: ["boss"],
       taskTypes: [...configuration.taskTypes, { identifier: "ironing", roles: ["ironer"] }],
+      workTypes: [
+        ...configuration.workTypes!,
+        { identifier: "sewing", taskTypes: [] },
+        { identifier: "Ironing", taskTypes: ["ironing", "pressing"] },
+      ],
       previewAccounts: [{ name: "Ironer", identifier: "ironer", email: "ironer@example.com", roles: ["ironer"] }],
     })),
   ).toEqual([
     'taxRates declares "reduced-6" twice',
     'company.defaultTaxRate "zero" is not a declared tax rate',
-    'roles declares "ban", which the account system sets up itself',
+    'roles declares "workshop" twice',
+    'roles declares "example-platform-ban", which the account system sets up itself',
+    'roles declares "example-platform-index", the Index Role, whose Actions are the platform\'s own',
+    'roles declares "index", which the account site\'s Application has',
     'roles."helper" permits "spaceship:read", which is not a platform Action\'s way',
     'roles."helper" permits "job:approve", which is not a platform Action\'s way',
     'roles."helper" permits "priority:read", which is not a platform Action\'s way',
     'ownerRoles names "boss", which is not a declared Role',
     'taskTypes."ironing" names "ironer", which is not a declared Role',
     'previewAccounts."ironer" names "ironer", which is not a declared Role',
+    'workTypes declares "sewing" twice',
+    'workTypes."Ironing" is not kebab-case',
+    'workTypes."Ironing" names "pressing", which is not a declared task type',
   ]);
 });
 
@@ -94,11 +109,12 @@ test("throws every problem at once", () => {
 test("optional lists may be left out", () => {
   const withoutPreview: PlatformConfiguration = { ...example };
   delete withoutPreview.previewAccounts;
+  delete withoutPreview.workTypes;
   expect(
     readPlatformConfigurationProblems({
       ...withoutPreview,
       roles: [{ identifier: "helper", actions: { job: undefined } }],
-      ownerRoles: ["helper"],
+      ownerRoles: ["helper", "example-platform-index"],
       taskTypes: [],
     }),
   ).toEqual([]);

@@ -51,12 +51,12 @@ test("sets the platform up in the account system: its Application, Actions, Role
   );
   expect(roles.items.map((role) => role.identifier).sort()).toEqual([
     "administration",
-    "ban",
-    "index",
+    "example-platform-ban",
+    "example-platform-index",
     "installer",
     "workshop",
   ]);
-  expect(roles.items.find((role) => role.identifier === "index")!.actions).toEqual(
+  expect(roles.items.find((role) => role.identifier === "example-platform-index")!.actions).toEqual(
     expect.arrayContaining([{ actionIdentifier: "own-work", way: "read", effect: "permission" }]),
   );
   expect(prepared.ownerAccountId).toBe(subject.ownerAccountId);
@@ -64,13 +64,31 @@ test("sets the platform up in the account system: its Application, Actions, Role
     applicationIdentifier: "example-platform",
     roleIdentifier: "administration",
   });
-  expect(Object.keys(prepared.roleIds).sort()).toEqual(["administration", "index", "installer", "workshop"]);
+  expect(Object.keys(prepared.roleIds).sort()).toEqual([
+    "administration",
+    "example-platform-index",
+    "installer",
+    "workshop",
+  ]);
   const links = await subject.platform.database.selectFrom("role_link").select(["identifier", "role_id"]).execute();
   expect(Object.fromEntries(links.map((link) => [link.identifier, link.role_id]))).toEqual(prepared.roleIds);
 });
 
-test("writes the company's configuration: work, warehouses, the payment schedule and the terms", async () => {
+test("writes the company's configuration: work, work types, warehouses, the payment schedule and the terms", async () => {
   const { database } = subject.platform;
+  const workTypes = await database
+    .selectFrom("work_type")
+    .innerJoin("work_type_task_type", "work_type_task_type.work_type_id", "work_type.id")
+    .innerJoin("task_type", "task_type.id", "work_type_task_type.task_type_id")
+    .select(["work_type.identifier as workType", "task_type.identifier as taskType"])
+    .orderBy("work_type.identifier")
+    .orderBy("task_type.identifier")
+    .execute();
+  expect(workTypes).toEqual([
+    { workType: "installation", taskType: "installation" },
+    { workType: "sewing", taskType: "cutting" },
+    { workType: "sewing", taskType: "sewing" },
+  ]);
   expect(await database.selectFrom("task_type").select("identifier").orderBy("identifier").execute()).toEqual([
     { identifier: "cutting" },
     { identifier: "installation" },
@@ -131,7 +149,7 @@ test("writes nothing when the account system refuses (the parent Application is 
   const before = await snapshot(subject.platform.database);
   const configuration = {
     ...EXAMPLE_PLATFORM_CONFIGURATION,
-    application: { identifier: "other-platform", parentIdentifier: "nowhere" },
+    application: { identifier: "other-platform", parentIdentifier: "nowhere", rolePrefix: "other-platform" },
     taxRates: [...EXAMPLE_PLATFORM_CONFIGURATION.taxRates, { identifier: "zero", basisPoints: 0 }],
   };
   await expect(preparePlatform({ ...subject.server, configuration })).rejects.toThrow('"nowhere" is not set up');
@@ -143,7 +161,7 @@ test("on production, makes no preview account and no seed", async () => {
   const platformServer = {
     ...production.server,
     account: { ...production.server.account, application: { identifier: "example", branch: "index" } },
-    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, previewAccounts: undefined },
+    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, previewAccounts: undefined, workTypes: undefined },
   };
   const prepared = await preparePlatform(platformServer);
   expect(prepared.seeded).toBe(false);

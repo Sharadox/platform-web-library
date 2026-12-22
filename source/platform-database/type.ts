@@ -23,6 +23,20 @@ export interface Row extends AuditColumns {
   id: Generated<string>;
 }
 
+/** A work type the configuration declares (`upholstery`). */
+export interface WorkTypeTable extends Row {
+  identifier: string;
+}
+/** A task type a work type groups. */
+export interface WorkTypeTaskTypeTable extends Row {
+  work_type_id: string;
+  task_type_id: string;
+}
+/** A work type of a staff member. */
+export interface WorkTypeStaffMemberTable extends Row {
+  work_type_id: string;
+  staff_member_id: string;
+}
 export interface RoleLinkTable extends Row {
   role_id: string;
   identifier: string;
@@ -154,6 +168,9 @@ export interface FileStaffOnlyTable extends Row {
 /** The platform's own tables (configuration it keeps, document links, party choices and every link table). */
 export interface PlatformOwnDatabase {
   role_link: RoleLinkTable;
+  work_type: WorkTypeTable;
+  work_type_task_type: WorkTypeTaskTypeTable;
+  work_type_staff_member: WorkTypeStaffMemberTable;
   payment_schedule_step: PaymentScheduleStepTable;
   payment_schedule_step_at_acceptance: PaymentScheduleStepMarkTable;
   payment_schedule_step_before_delivery: PaymentScheduleStepMarkTable;

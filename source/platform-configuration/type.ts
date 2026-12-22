@@ -31,6 +31,12 @@ export interface PlatformRole {
   actions: Readonly<Partial<Record<string, readonly Way[]>>>;
 }
 
+/** A work type and the task types it groups (their identifiers). */
+export interface PlatformWorkType {
+  identifier: string;
+  taskTypes: string[];
+}
+
 /** An item type, as the work keeps it, and the materials it usually needs (catalogue items by their SKU). */
 export interface PlatformItemType extends ItemTypeConfiguration {
   materials?: { stockItem?: string; required: boolean }[];
@@ -112,8 +118,12 @@ export interface PlatformDocuments {
 
 /** What a company declares to run the platform; `preparePlatform` keeps the database in step with it. */
 export interface PlatformConfiguration {
-  /** The account system's Applications: the platform's own and the one people sign in on (its parent). */
-  application: { identifier: string; parentIdentifier: string };
+  /**
+   * The account system's Applications: the platform's own and the one people sign in on (its parent), and the start
+   * of its Index and Ban Roles' identifiers (`platform` → `platform-index`, `platform-ban`), as a Role's identifier is
+   * unique across every Application.
+   */
+  application: { identifier: string; parentIdentifier: string; rolePrefix: string };
   company: {
     name: string;
     taxNumber: string;
@@ -132,8 +142,16 @@ export interface PlatformConfiguration {
     taxRounding?: "line" | "rate";
   };
   taxRates: TaxRateConfiguration[];
-  /** The platform's Roles (account Roles of its Application); `index` is every account's. */
+  /**
+   * The platform's Roles (account Roles of its Application; identifiers unique across every Application);
+   * `<rolePrefix>-index` is every account's.
+   */
   roles: PlatformRole[];
+  /**
+   * What staff make (`upholstery`, `sewing`), each grouping task types: staff members have work types, and the feed
+   * is filtered by them (by default the person's own). Left out: none.
+   */
+  workTypes?: PlatformWorkType[];
   /** The Roles the Application's owner is given (`["administration"]`). */
   ownerRoles: string[];
   taskTypes: TaskTypeConfiguration[];

@@ -19,7 +19,12 @@ const ask = (token: string, applicationIdentifier: string, actionIdentifier: str
   });
 
 test("sets the platform's Application up with its Actions, Roles and owner", async () => {
-  expect(Object.keys(test_.roleIds).sort()).toEqual(["administration", "index", "installer", "workshop"]);
+  expect(Object.keys(test_.roleIds).sort()).toEqual([
+    "administration",
+    "example-platform-index",
+    "installer",
+    "workshop",
+  ]);
   expect(test_.server.configuration.application.identifier).toBe("example-platform");
   expect(test_.server.database).toBe(test_.platform.database);
 });

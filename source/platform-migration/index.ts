@@ -53,6 +53,9 @@ export const PLATFORM_TABLES = [
   "file_supplier_order",
   "file_party",
   "file_staff_only",
+  "work_type",
+  "work_type_task_type",
+  "work_type_staff_member",
 ] as const;
 
 /**
@@ -290,9 +293,33 @@ function backupGrantMigration(schema: string): string {
 }
 
 /**
+ * 0005: work types (owner's decision, 2026-12-21): what staff make (upholstery, sewing, carpentry), apart from their
+ * Roles, which say what they may do. A work type groups task types (`work_type_task_type`, from the configuration) and
+ * staff members have work types (`work_type_staff_member`, set in the Staff area); the feed is filtered by them.
+ */
+function workTypeMigration(): string {
+  return `
+      ${link("work_type", [kebab("identifier")])}
+      ${kebabKey("work_type", "identifier")}
+      ${link(
+        "work_type_task_type",
+        [key("work_type_id", "work_type"), key("task_type_id", "task_type")],
+        ["unique (work_type_id, task_type_id)"],
+      )}
+      create index work_type_task_type_task_type_id on work_type_task_type (task_type_id);
+      ${link(
+        "work_type_staff_member",
+        [key("work_type_id", "work_type"), key("staff_member_id", "staff_member")],
+        ["unique (work_type_id, staff_member_id)"],
+      )}
+      create index work_type_staff_member_staff_member_id on work_type_staff_member (staff_member_id);
+`;
+}
+
+/**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, and the backups' grant, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant and the work types, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example
@@ -313,5 +340,6 @@ export function createPlatformMigrations({
     { name: "0002-link", sql: linkMigration() },
     { name: "0003-outside-key", sql: outsideKeyMigration() },
     { name: "0004-backup-grant", sql: backupGrantMigration(schema) },
+    { name: "0005-work-type", sql: workTypeMigration() },
   ];
 }
