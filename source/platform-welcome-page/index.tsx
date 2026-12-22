@@ -6,8 +6,9 @@ import type { PlatformWelcomePageProperties } from "@sharadox/platform-web-libra
 
 /**
  * The platform's signed-out home (`/<locale>` without a session): what the platform is for a client, what they do
- * there (accept quotations, pay, approve, choose visit times, follow each piece, download invoices), and Sign In. No
- * hooks and no data: the site draws it at once.
+ * there (accept quotations, pay, approve, choose visit times, follow each piece, download invoices), and Sign In,
+ * centered in the whole width it is given (by flex, never by margins a site's reset takes away). No hooks and no data:
+ * the site draws it at once.
  *
  * @example
  * // src/app/[locale]/page.tsx, signed out
@@ -17,22 +18,24 @@ export function PlatformWelcomePage({ locale, signInHref }: PlatformWelcomePageP
   const words = WORK_AREA_WORDS.welcome;
   return (
     <section className={styles.welcome} aria-labelledby="platform-welcome-title">
-      <h1 id="platform-welcome-title" className={styles.title}>
-        {say(words.title, locale)}
-      </h1>
-      <p className={styles.text}>{say(words.text, locale)}</p>
-      <ul className={styles.points}>
-        {words.points[locale].map((point) => (
-          <li key={point} className={styles.point}>
-            {point}
-          </li>
-        ))}
-      </ul>
-      <div className={styles["sign-in"]}>
-        <Button href={signInHref} look="primary">
-          {say(WORK_AREA_WORDS.gate.signIn, locale)}
-        </Button>
-        <p className={styles.note}>{say(words.signInText, locale)}</p>
+      <div className={styles.content}>
+        <h1 id="platform-welcome-title" className={styles.title}>
+          {say(words.title, locale)}
+        </h1>
+        <p className={styles.text}>{say(words.text, locale)}</p>
+        <ul className={styles.points}>
+          {words.points[locale].map((point) => (
+            <li key={point} className={styles.point}>
+              {point}
+            </li>
+          ))}
+        </ul>
+        <div className={styles["sign-in"]}>
+          <Button href={signInHref} look="primary">
+            {say(WORK_AREA_WORDS.gate.signIn, locale)}
+          </Button>
+          <p className={styles.note}>{say(words.signInText, locale)}</p>
+        </div>
       </div>
     </section>
   );

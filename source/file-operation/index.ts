@@ -21,6 +21,24 @@ type Database = Kysely<PlatformDatabase>;
 /** How long a read address works: a minute, enough to start showing or downloading it. */
 export const FILE_READ_SECONDS = 60;
 
+/**
+ * The Files section's limits on every upload, at its start and again when its bytes are checked: images up to 25 MiB
+ * and 12,000 px a side (one frame of that size at most, decoded), PDFs up to 20 MiB, and at most 50 files per thing.
+ *
+ * @example
+ * PLATFORM_UPLOAD_LIMITS.maximumFilesPerThing; // 50
+ */
+export const PLATFORM_UPLOAD_LIMITS = {
+  maximumBytes: 25 * 1024 * 1024,
+  maximumPdfBytes: 20 * 1024 * 1024,
+  maximumWidth: 12_000,
+  maximumHeight: 12_000,
+  maximumPixels: 12_000 * 12_000,
+  maximumFilesPerThing: 50,
+} as const;
+
+const { maximumFilesPerThing, ...checkLimits } = PLATFORM_UPLOAD_LIMITS;
+
 /** The things that keep their own row (`file_job`…), unlike the documents taken by id. */
 const LINKED = FILE_THING_NAMES.filter((thing) => FILE_THINGS[thing].table !== undefined) as [
   FileThing,
@@ -66,6 +84,19 @@ async function checkThing(database: Database, given: FileThing, thingId: string 
     .where("id", "=", thingId)
     .executeTakeFirst();
   if (!row) throw new WorkRefusal("thing-missing", { thing: given, thingId });
+}
+
+/** Refuses one more file for a thing that has `maximumFilesPerThing` already (`file-limit`). */
+async function checkFileCount(database: Database, given: FileThing, thingId: string | undefined): Promise<void> {
+  const { table, column } = FILE_THINGS[given];
+  if (table === undefined) return;
+  const { count } = await database
+    .selectFrom(table)
+    .select((expression) => expression.fn.countAll<string>().as("count"))
+    .where(column! as never, "=", thingId as never)
+    .executeTakeFirstOrThrow();
+  if (Number(count) >= maximumFilesPerThing)
+    throw new WorkRefusal("file-limit", { thing: given, maximum: maximumFilesPerThing });
 }
 
 /** A stored file as the operations answer it. */
@@ -118,7 +149,7 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
       name: "file-upload-create",
       way: "write" as const,
       description:
-        "Starts uploading a file for a thing (a job, item, task, approval, supplier order or Party, by `thingId`; or an invoice's or payout's document, without one): answers the address to PUT the bytes to, with the headers it must carry, until `expiresAt`. Items and tasks take photos (PNG, JPEG, GIF, WebP, AVIF, SVG, HEIC); the others PDFs too. A client may upload to their own jobs, their items and approvals. Then call `file-upload-complete`.",
+        "Starts uploading a file for a thing (a job, item, task, approval, supplier order or Party, by `thingId`; or an invoice's or payout's document, without one): answers the address to PUT the bytes to, with the headers it must carry, until `expiresAt`. Items and tasks take photos (PNG, JPEG, GIF, WebP, AVIF, HEIC; never SVG); the others PDFs too. Images up to 25 MiB and 12,000 px a side, PDFs up to 20 MiB (`upload-size`), at most 50 files per thing (`file-limit`). A client may upload to their own jobs, their items and approvals. Then call `file-upload-complete`.",
       input: z.object({
         thing,
         thingId: id.optional(),
@@ -136,11 +167,14 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
         input: { thing: FileThing; thingId?: string; fileName: string; contentType: string; byteSize: number },
       ) => {
         await checkThing(database, input.thing, input.thingId);
+        await checkFileCount(database, input.thing, input.thingId);
         const upload = await createUpload(files(database), {
           declaredType: input.contentType,
           fileName: input.fileName,
           byteSize: input.byteSize,
           types: FILE_THINGS[input.thing].types,
+          maximumBytes: checkLimits.maximumBytes,
+          maximumPdfBytes: checkLimits.maximumPdfBytes,
         });
         if (!upload.created) throw new WorkRefusal(`upload-${upload.reason}`);
         return { uploadId: upload.uploadId, address: upload.address, expiresAt: upload.expiresAt };
@@ -150,7 +184,7 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
       name: "file-upload-complete",
       way: "write" as const,
       description:
-        "Completes an upload once its bytes are sent: checks them for real (their type from the content, matching the declared type and the name; their size; an image's dimensions; nothing hidden inside), records the file for its thing and answers it; `staffOnly` keeps it from the client (ignored for a client's own upload). Refused bytes are deleted (`upload-<reason>`); `upload-object` means nothing was sent yet.",
+        "Completes an upload once its bytes are sent: checks them for real (their type from the content, matching the declared type and the name; their size; an image's dimensions, at most 12,000 px a side; nothing hidden inside; still under 50 files for the thing, `file-limit`), records the file for its thing and answers it; `staffOnly` keeps it from the client (ignored for a client's own upload). Refused bytes are deleted (`upload-<reason>`); `upload-object` means nothing was sent yet.",
       input: z.object({ uploadId: id, thing, thingId: id.optional(), staffOnly: z.boolean().optional() }),
       output: fileOutput,
       run: async (
@@ -158,12 +192,14 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
         input: { uploadId: string; thing: FileThing; thingId?: string; staffOnly?: boolean },
       ) => {
         await checkThing(database, input.thing, input.thingId);
+        await checkFileCount(database, input.thing, input.thingId);
         const { table, column, key, types } = FILE_THINGS[input.thing];
         const staffOnly = input.staffOnly ?? false;
         const done = await completeUpload(files(database), {
           uploadId: input.uploadId,
           thing: key,
           types,
+          ...checkLimits,
           link: async (transaction, fileId) => {
             if (table !== undefined)
               await transaction

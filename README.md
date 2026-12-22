@@ -206,8 +206,10 @@ all read it.
   approvals, never tasks nor another client's (`own-work:write`, `ownWorkUpload`, checked when starting and when
   completing; never kept from them: `staffOnly` is dropped). Every upload, a client's too, passes file-web-library's
   `checkUpload` at completion, whatever the browser checked: the type from the bytes (and matching the declared type
-  and the name's extension), the size, an image's dimensions (decoded), no polyglot, SVGs and PDFs made safe. No
-  amounts.
+  and the name's extension), the size, an image's dimensions (decoded), no polyglot, PDFs made safe. The limits are the
+  plan's Files section (`PLATFORM_UPLOAD_LIMITS`), checked when starting and again when completing: images up to
+  25 MiB and 12,000 px a side, PDFs up to 20 MiB (`upload-size`, `upload-dimensions`), at most 50 files per thing
+  (`file-limit`, with `{ thing, maximum }`). SVG is refused for every thing (`upload-type`). No amounts.
 - **`job-referral-operation`** `createJobReferralOperations(flow)`: `job-referral-set` (a referral code on a job
   before it is accepted: the client's typed coupon or remembered `link` on their own job through `own-work`, or staff's
   through `referral:write` or `job:write`, always recorded as `manual`; its discount added (none at zero), replacing the
