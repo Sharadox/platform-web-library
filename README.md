@@ -198,11 +198,19 @@ all read it.
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
   `job-cancel` calls `onJobCanceled` after; anything else just runs.
+- **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
+  what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
+  or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type
+  with its words in `locale`, the company's first unless given, at `/api/task-type/list`; staff and clients alike) and
+  `appointment-client-list` (the visits booked for a client's jobs' tasks through `task_appointment`, by start, within
+  `from`/`to` when given: `appointment:read` for any client's or every one, `own-work:read` narrowed to the caller's
+  Party). `task-list` also takes `own-work:read` with `ownJob()`: a client lists the tasks of their own job, by the
+  job or one of its items.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
 - **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
-  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `ownJob()` (the job named directly, by an item or by a task, is one of the caller's Parties'), `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
   sees empty lists).
 - **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the

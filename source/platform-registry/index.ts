@@ -15,6 +15,7 @@ import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
+import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -27,6 +28,7 @@ import {
   assignedMaterial,
   assignedTask,
   everyScope,
+  ownJob,
   ownParty,
   ownStaffMember,
   openJob,
@@ -93,6 +95,7 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "terms-version": "configuration",
   "party-choice": "client",
   account: "staff-access",
+  "task-type": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -163,7 +166,21 @@ const ACCESS: Record<string, Access[]> = {
   "quotation-accept": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-decline": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-view-record": ownWork(on("quotation", "read"), "read", ownThing("quotation", "quotationId")),
-  "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
+  "task-list": [
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("open-job", "read", openJob()),
+    on("own-work", "read", ownJob()),
+  ],
+  // Who calls: any staff Role's reading; the task types' names for staff and clients alike.
+  "staff-own-read": [on("assigned-task", "read"), on("staff", "read"), on("time-entry", "read")],
+  "task-type-list": [
+    on("configuration", "read"),
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("own-work", "read"),
+  ],
+  "appointment-client-list": [on("appointment", "read"), on("own-work", "read", ownParty("clientPartyId"))],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
   "task-start": assigned(on("task", "write"), "write"),
@@ -297,6 +314,7 @@ const LIBRARIES: Library[] = [
   (_options: PlatformOptions, server: PlatformServer) => createConfigurationOperations(server),
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
+  (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

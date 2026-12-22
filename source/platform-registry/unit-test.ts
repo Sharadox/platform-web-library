@@ -12,6 +12,7 @@ import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-ty
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
+import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -50,6 +51,7 @@ test("holds every operation of every domain library, once each", () => {
     createJobLinkOperations(options),
     createConfigurationOperations(server),
     createPeopleOperations(server),
+    createCallerOperations(options, server),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
@@ -154,6 +156,19 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
   expect(registry.byName.get("item-read")?.prices).toBe(true);
   expect(registry.byName.get("task-read")?.prices).toBe(false);
+  // A client lists their own job's tasks; who calls and the task types' names; a client's visits.
+  expect(access("task-list")).toContainEqual(["own-work", "read", "own"]);
+  expect(access("staff-own-read")).toEqual([
+    ["assigned-task", "read", undefined],
+    ["staff", "read", undefined],
+    ["time-entry", "read", undefined],
+  ]);
+  expect(access("task-type-list")).toContainEqual(["own-work", "read", undefined]);
+  expect(registry.byName.get("task-type-list")?.path).toBe("/api/task-type/list");
+  expect(access("appointment-client-list")).toEqual([
+    ["appointment", "read", undefined],
+    ["own-work", "read", "own"],
+  ]);
 });
 
 test("pages every list: { items, nextCursor }", () => {

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.9
+
+Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
+
 ## 0.2.7
 
 People operations: `party-choice-list` and `party-choice-resolve` (staff choose an account's client), `account-list` (an account by its exact Identifier or verified Email, for linking staff), `staff-role-list`, `staff-role-add` and `staff-role-remove` (the configured platform Roles, system administration only); `announceLinkedParty`; the registry's libraries take `(options, server, flow)`.

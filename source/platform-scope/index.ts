@@ -320,3 +320,28 @@ export function openJob<Input>(): PlatformScope<Input> {
     },
   };
 }
+
+/**
+ * The job the input names, directly (`jobId`) or through its item (`itemId`) or task (`taskId`), belongs to one of the
+ * caller's Parties (`readOwnerParties`); an input naming none, or a thing that isn't there, is not the caller's.
+ *
+ * @example
+ * { action: "own-work", way: "read", scope: ownJob() } // task-list
+ */
+export function ownJob<Input>(): PlatformScope<Input> {
+  return {
+    name: "own",
+    apply: async (database, input, caller) => {
+      const fields = input as Fields;
+      const jobId =
+        text(fields.jobId) ??
+        (await jobOfItem(database, text(fields.itemId))) ??
+        (await jobOfTask(database, text(fields.taskId)));
+      const [owners, parties] = await Promise.all([
+        jobId === undefined ? [] : readOwnerParties(database, "job", jobId),
+        readCallerParties(database, caller.accountId),
+      ]);
+      return owners.some((owner) => parties.includes(owner)) ? input : null;
+    },
+  };
+}
