@@ -260,11 +260,19 @@ stockItemIds)`.
   visit task's appointment through `appointment-create`, a time or slots, at the job's address unless another is
   given, once while it stands; refusals `task-missing`, `task-not-visit`, `task-appointment-exists`,
   `address-missing`). **`platform-scope`** also exports `isOpenJob(database, jobId)`.
+- **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
+  what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
+  or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type
+  with its words in `locale`, the company's first unless given, at `/api/task-type/list`; staff and clients alike) and
+  `appointment-client-list` (the visits booked for a client's jobs' tasks through `task_appointment`, by start, within
+  `from`/`to` when given: `appointment:read` for any client's or every one, `own-work:read` narrowed to the caller's
+  Party). `task-list` also takes `own-work:read` with `ownJob()`: a client lists the tasks of their own job, by the
+  job or one of its items.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
 - **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
-  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `ownJob()` (the job named directly, by an item or by a task, is one of the caller's Parties'), `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
   sees empty lists).
 - **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
@@ -503,7 +511,8 @@ does, so the screens follow whatever the configuration's Roles allow.
 sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
   `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
 - **`platform-area-read`** `readPlatformAreaKeys(server, access)` → the areas the Access may read (the account
-  system's `may`); **`platform-way-read`** `readPlatformWays(server, access, ways)` → `{ "job:create": true, … }`.
+  system's `may`); **`platform-way-read`** `readPlatformWays(server, access, ways)` → `{ "job:create": true, … }` (a way
+  that only waits for a fresh Authentication counts: the server then asks to confirm it's you).
 - **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform })` → `PlatformScreen`
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
   site's server action; the configuration's `words` in the locale; `may(action, way)`), and
@@ -730,6 +739,46 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   `useJobAction`, `useJobSave`, `useJobCall`.
 - Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
   Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
+
+#### Clients, Leads and Configuration
+
+- **`client-list-page`** `ClientListPage({ screen, search? })` (`/<locale>/client`): Clients, Suppliers and Referrers
+  (`party-list` by role, paged, party-web-library's table and cards, each row leading to `/<locale>/client/<id>`), a
+  search (`?search=`, `ClientSearch`) and Add (party-web-library's form, `party-create`), each list read only when the
+  account may read that role (`client`, `supplier`, `referral`).
+- **`client-page`** `ClientPage({ screen, partyId, timeZone, currency, now? })` (`/<locale>/client/<id>`): Details
+  (`party-read`, Edit through `party-update`), Account (linked or not; Unlink through `party-unlink`, Link Account by
+  its Account ID through `party-link`), Jobs (`job-list` of the client, each opening `/<locale>/job/<id>`),
+  Payments (read-only: `payment-request-list` and `payment-list` of the payer) and Notes (`party-note-add`,
+  `party-note-delete`). Its pieces: `ClientDetailView`, `ClientAccountView`, `ClientJobList`, `ClientPaymentView`,
+  `ClientNoteView`, `PartyListView`, `ClientSearch`, `ClientAdd`, `AllowedContent` (its children, or a note when the
+  account may not read them).
+- **`lead-page`** `LeadPage({ screen, timeZone, now? })` (`/<locale>/lead`): Add Lead (`lead-create`), then New,
+  Following Up, Quoted and Lost (`lead-list` by state, named by `party-read`), with lead-web-library's buttons:
+  Make a Quotation (`makeLeadQuotation(perform, locale, leadId)`: `lead-read`, the party made a client
+  (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<id>`), Follow Up
+  (`lead-follow-up-add`, the date in the company's time zone), Follow-Up Done and Mark as Lost (`lead-lose`). Pieces:
+  `LeadListView`, `LeadAddView`, `nameLeads`.
+- **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
+  Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
+  Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's
+  `WarehouseView`, Delete with `stock:delete`); Staff (`staff-list`, `staff-read`, `staff-create`,
+  `staff-hourly-cost-set`, work types through `work-type-list` and `staff-work-type-set`, Link Account and Unlink
+  through `staff-link`/`staff-unlink` only with `staff-access:write`; the teams through the Schedule area's
+  `TeamView`); the Payment Schedule and the Terms
+  Versions say where they are set until they have operations. Pieces: `ItemTypeView`, `TaskTypeView`,
+  `TaskTemplateView`, `TaxRateView`, `StaffView`, `saveConfiguration`. Without `price:read` a price
+  shows nothing, never €0.00.
+- **`configuration-edited-write`** `editConfiguration(database, { name, currency }, run)`: the registry runs every
+  operation through it; what `configuration-update`, `warehouse-create`/`-update` and `storage-location-create`/`-update`
+  change is marked in `configuration_edited`, so `preparePlatform` keeps it.
+- Words: `CLIENT_WORDS`, `LEAD_AREA_WORDS` with `leadScreenWords(locale)`, `CONFIGURATION_WORDS`, and each page's
+  sections (`CLIENT_LIST_SECTIONS`, `CLIENT_SECTIONS`, `LEAD_SECTIONS`, `CONFIGURATION_SECTIONS`).
+
+```tsx
+// src/app/[locale]/(platform)/client/[id]/page.tsx
+<ClientPage screen={screen} partyId={id} timeZone="Europe/Lisbon" currency="EUR" />
+```
 
 #### Your Work (Clients)
 

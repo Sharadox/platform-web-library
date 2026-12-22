@@ -41,6 +41,7 @@ export const PLATFORM_OBJECTS = [
   "party-choice",
   "account",
   "document-link",
+  "task-type",
   "file",
 ] as const;
 
