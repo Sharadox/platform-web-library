@@ -9,6 +9,7 @@ import { appointmentReminderTime } from "@sharadox/schedule-web-library/appointm
 import type { ReminderDatabase } from "@sharadox/reminder-web-library/reminder-database/type";
 import { advanceJob } from "@sharadox/platform-web-library/job-advance";
 import { createJobCommission } from "@sharadox/platform-web-library/job-commission-create";
+import { adjustJobCommission } from "@sharadox/platform-web-library/job-commission-adjust";
 import { updateJobCommission } from "@sharadox/platform-web-library/job-commission-update";
 import { cancelJobFlow } from "@sharadox/platform-web-library/job-flow-cancel";
 import { adjustJobPayments } from "@sharadox/platform-web-library/job-payment-adjust";
@@ -49,7 +50,8 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
  *   cancels its reminders, plans its invoice-receipts (`issueOn` `payment`) and advances the job; a request canceled
  *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded plans its credit note
- *   (`planRefundCreditNote`) and says `refund-sent`, a dispute
+ *   (`planRefundCreditNote`) and says `refund-sent` (its jobs'
+ *   commissions follow the money that stayed: `adjustJobCommission`), a dispute
  *   opened `dispute-opened` to staff.
  * - the schedule: slots offered say `appointment-offered`, a slot chosen `slot-chosen` to staff, a confirmation
  *   `appointment-confirmed` and plans the reminder `reminders.appointmentHoursBefore` before; a change, a cancel or
@@ -110,6 +112,22 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
         const identifier = event.name === "payment-recorded" ? "payment-received" : "refund-sent";
         if (event.name === "refund-succeeded") await planRefundCreditNote(database, { refundId: subjectId }, flow);
         await send({ identifier, audience: "client", subjectId, jobId: null }, database);
+        if (event.name === "refund-succeeded") {
+          // The money given back no longer earns the referrer a commission.
+          const jobs = await database
+            .selectFrom("refund_allocation")
+            .innerJoin("payment_allocation", "payment_allocation.id", "refund_allocation.payment_allocation_id")
+            .innerJoin(
+              "job_payment_request",
+              "job_payment_request.payment_request_id",
+              "payment_allocation.payment_request_id",
+            )
+            .select("job_payment_request.job_id")
+            .distinct()
+            .where("refund_allocation.refund_id", "=", subjectId)
+            .execute();
+          for (const { job_id } of jobs) await adjustJobCommission(database, job_id, flow);
+        }
         return;
       }
       if (event.name === "dispute-created") {

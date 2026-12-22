@@ -105,6 +105,8 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("document-link-read")).toEqual([]);
   expect(registry.byName.get("document-link-checkout-create")!.link).toBe(true);
   expect(registry.byName.get("job-read")!.link).toBeUndefined();
+  // Staff adjust a commission by hand (the flow does it after a refund): referral-web-library's own operation.
+  expect(access("commission-adjust")).toEqual([["referral", "write", undefined]]);
   expect(registry.byName.get("job-payment-request-list")!.prices).toBe(true);
   expect(access("payment-invoice-list")).toEqual([
     ["payment", "read", undefined],

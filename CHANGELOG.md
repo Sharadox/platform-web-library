@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.18
+
+A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
 ## 0.3.17
 
 `item-order-status-list`: the materials bought from suppliers for each of a job's items, to order, ordered, arrived or canceled, with no cost or supplier, for staff, the workshop's open jobs and the job's client.
