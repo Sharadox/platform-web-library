@@ -16,6 +16,7 @@ import { createConfigurationOperations } from "@sharadox/platform-web-library/co
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -147,6 +148,7 @@ const ACCESS: Record<string, Access[]> = {
   "job-appointment-list": ownWork(on("appointment", "read"), "read", ownThing("job", "jobId")),
   // The referrer's code and commission are staff's: the client sees the discount it gave on the job.
   "job-referral-read": [on("referral", "read")],
+  "job-history-read": [on("report", "read")],
   "item-list": [...ownWork(on("item", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
   "item-read": open(on("item", "read")),
   "item-label-read": open(on("item", "read")),
@@ -269,6 +271,10 @@ const PRICED = new Set([
   "job-referral-read",
   "payment-method-read",
   "payment-uninvoiced-list",
+  "report-profit-read",
+  "report-profit-export",
+  "report-time-export",
+  "report-ledger-export",
   "job-total-read",
   "item-list",
   "item-read",
@@ -307,6 +313,8 @@ const LIBRARIES: Library[] = [
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
   (options: PlatformOptions) => createPaymentLinkOperations(options),
+  (options: PlatformOptions, server: PlatformServer) =>
+    createReportOperations(options, server.configuration.company.locales),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

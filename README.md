@@ -199,6 +199,14 @@ all read it.
   `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
   `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
   the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
+- **`report-operation`** `createReportOperations(options, locales)`, every one `report:read` with its amounts hidden
+  without `price:read`: `job-history-read` (what happened to a job, newest first: every row its changes left, as
+  `{ event, subjectId, at, by }`, the event in the past tense, `by` the Application Account or null), `report-profit-read`
+  (a job's net without VAT against labor at hourly cost (`job-labor-read`) and materials at their supplier order line's
+  cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
+  as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
+  `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
+  `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;

@@ -13,6 +13,7 @@ import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -52,6 +53,7 @@ test("holds every operation of every domain library, once each", () => {
     createConfigurationOperations(server),
     createPeopleOperations(server),
     createPaymentLinkOperations(options),
+    createReportOperations(options, server.configuration.company.locales),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
@@ -90,6 +92,8 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["invoice", "read", undefined],
   ]);
   expect(registry.byName.get("payment-uninvoiced-list")!.prices).toBe(true);
+  expect(access("job-history-read")).toEqual([["report", "read", undefined]]);
+  expect(registry.byName.get("report-ledger-export")!.prices).toBe(true);
   expect(access("item-label-read")).toEqual([
     ["item", "read", undefined],
     ["open-job", "read", "open-job"],

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.2
+
+Reports as operations (`report-operation`, `report:read`, amounts hidden without `price:read`): `job-history-read` (every row a job's changes left, newest first, with who did it), `report-profit-read` (the net against labor at hourly cost and materials at cost) and the CSV exports `report-time-export`, `report-profit-export` and `report-ledger-export` in the language asked for; `paymentReference`; the registry's libraries get the server too.
+
 ## 0.3.1
 
 Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.
