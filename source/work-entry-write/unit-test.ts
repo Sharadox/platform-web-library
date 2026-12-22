@@ -5,6 +5,22 @@ import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
 import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
 import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
+import type { Appointment } from "@sharadox/schedule-web-library/schedule/type";
+
+const visit = (id: string, state: Appointment["state"]) => ({
+  taskId: `task-${id}`,
+  jobId: "1",
+  appointment: {
+    id,
+    state,
+    startsAt: new Date("2027-01-12T09:00:00Z"),
+    endsAt: new Date("2027-01-12T11:00:00Z"),
+    slots: [
+      { id: "s1", startsAt: new Date("2027-01-12T09:00:00Z"), endsAt: new Date("2027-01-12T11:00:00Z"), chosen: false },
+      { id: "s2", startsAt: new Date("2027-01-13T09:00:00Z"), endsAt: new Date("2027-01-13T11:00:00Z"), chosen: false },
+    ],
+  } as Appointment,
+});
 
 const job = (id: string, state: JobSummary["state"], finishEstimateOn: string | null = null): JobSummary => ({
   id,
@@ -108,5 +124,25 @@ test("jobs: active and past by state, quotations and drafts left to the quotatio
     title: "Orçamento Q-1 · Versão 2",
     state: { text: "Expirado" },
     details: [],
+  });
+});
+
+test("To Do: a visit with times offered asks the client to choose one", () => {
+  const { toDo } = writeWorkEntries({
+    locale: "pt",
+    jobs: [],
+    quotations: [],
+    requests: [],
+    approvals: [approval],
+    appointments: [visit("v1", "tentative"), visit("v2", "planned"), visit("v3", "confirmed")],
+  });
+  expect(toDo.map((entry) => entry.key)).toEqual(["approval-a1", "appointment-v1"]);
+  expect(toDo[1]).toMatchObject({
+    title: "Escolha a Hora da Visita",
+    href: "/pt/appointment/v1",
+    state: { text: "À Espera da Sua Escolha", tone: "warning" },
+    details: ["2 horas propostas"],
+    action: "Escolher",
+    primary: true,
   });
 });

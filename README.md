@@ -654,6 +654,10 @@ reads only then.
   (`AppointmentCalendarView`, each month read as it is shown, a visit chosen opens its card), To Schedule
   (`ToScheduleList`, from `task-visit-list`), Teams (`TeamView`), Vehicles (`VehicleView`), Absences (`AbsenceView`).
   `SCHEDULE_SECTIONS` and `SCHEDULE_AREA_WORDS` in `schedule-area-words`.
+- **`visit-book-action`** `VisitBookAction({ locale, timeZone, taskId, durationMinutes, slotsOffered, perform })`: Offer
+  Slots (filled from `appointment-slot-suggest`, the client chooses) and Set Time for a visit task with no appointment
+  yet (To Schedule's "No Visit Yet"), each in a dialog with schedule-web-library's form, through
+  `task-appointment-create`; a notification for each result, the refusal in words.
 - **`appointment-card`** `AppointmentCard({ mode, locale, timeZone, appointmentId, appointment, title, durationMinutes,
 slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm, Mark Done, Offer Slots, Set Time,
   Cancel Visit for `appointment:write`) or `client` (pick an offered time).
@@ -764,6 +768,10 @@ at their event, and kept (`storeDocumentFile`), so the client's copy and the pro
 - **`workshop-sheet-pdf-render`** `renderWorkshopSheetPdf(server, jobId, { locale?, database? })`: a job's items with
   their storage locations, then their tasks in order with materials and quantities and "Done" once finished; never
   prices.
+- **`quotation-terms-read`** `readQuotationTerms(server, jobId, database?)` → the `terms_version` of the company's
+  current terms in the job's client's language (undefined when the job doesn't exist; refuses `terms-version-missing`
+  when not recorded). The registry's `quotation-freeze` uses it when no `termsVersionId` is given, so every quotation
+  sent (Send on the job page, a referral's new version) can be accepted.
 - **`terms-version-prepare`** `prepareTermsVersions(server)` → each locale's `terms_version` id: the current terms'
   PDF (`TermsDocument`) rendered, kept (the file thing `terms`) and recorded with its SHA-256 once per version and
   language; `preparePlatform` runs it on every deploy. **`terms-sentences-read`** `readTermsSentences(documents,
@@ -868,10 +876,16 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
 
 - **`platform-welcome-page`** `PlatformWelcomePage({ locale, signInHref })`: the signed-out `/<locale>`, what the
   platform is for a client, with Sign In.
+- **`home-destination-read`** `readHomeDestination(server, access, { locale, areas? })` → where `/<locale>` redirects
+  (307) a signed-in account: its first area among `areas` (the site's built ones), the feed for staff, Your Work for a
+  client, and Your Work for an account with no area yet (not linked to a Party); null signed out (the welcome page).
+  The site's home route: `const destination = await readHomeDestination(server, access, { locale, areas: BUILT_AREAS });
+if (destination) redirect(destination);`.
 - **`work-page`** `WorkPage({ screen })` (`/<locale>/work`) and `WORK_SECTIONS`: To Do (overdue payments, quotations to
-  answer, approvals waiting, payments due), Active Jobs, Past Jobs and Quotations, as cards (**`work-entry-list`**
-  `WorkEntryList`, written by **`work-entry-write`** `writeWorkEntries`). Reads `job-list`, `quotation-list`,
-  `payment-request-list`, and `approval-list` (sent) per open job. An account with no linked Party gets empty lists
+  answer, approvals waiting, visits with times offered to choose from, payments due), Active Jobs, Past Jobs and
+  Quotations, as cards (**`work-entry-list`** `WorkEntryList`, written by **`work-entry-write`** `writeWorkEntries`).
+  Reads `job-list`, `quotation-list`, `payment-request-list`, `appointment-client-list`, and `approval-list` (sent) per
+  open job. An account with no linked Party gets empty lists
   that say to ask for the link.
 - **`work-job-page`** `WorkJobPage({ screen, jobId, signInHref?, methods?, timeZone? })` (`/<locale>/work/<jobId>`) and
   `WORK_JOB_SECTIONS`: Status (**`work-job-status`**: state, start, estimated finish, tasks done over all), Pieces

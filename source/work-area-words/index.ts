@@ -28,8 +28,8 @@ export const WORK_AREA_WORDS = {
   },
   description: {
     toDo: {
-      en: "What is waiting for you: quotations to answer, payments due and choices to approve.",
-      pt: "O que está à sua espera: orçamentos para responder, pagamentos a fazer e escolhas para aprovar.",
+      en: "What is waiting for you: quotations to answer, payments due, choices to approve and visit times to choose.",
+      pt: "O que está à sua espera: orçamentos para responder, pagamentos a fazer, escolhas para aprovar e horas de visita para escolher.",
     },
     active: {
       en: "The work we are doing for you now.",
@@ -87,6 +87,10 @@ export const WORK_AREA_WORDS = {
     paymentToPay: { en: "To Pay", pt: "Por Pagar" },
     paymentLate: { en: "Overdue", pt: "Em Atraso" },
     approvalWaiting: { en: "Waiting for Your Approval", pt: "À Espera da Sua Aprovação" },
+    visit: { en: "Choose a Visit Time", pt: "Escolha a Hora da Visita" },
+    visitWaiting: { en: "Waiting for Your Choice", pt: "À Espera da Sua Escolha" },
+    visitSlots: { en: "{count} times offered", pt: "{count} horas propostas" },
+    choose: { en: "Choose", pt: "Escolher" },
     job: { en: "Job {number} · {title}", pt: "Trabalho {number} · {title}" },
     jobStarted: { en: "Started {day}", pt: "Começado a {day}" },
     jobEstimate: { en: "Estimated finish {day}", pt: "Fim previsto a {day}" },

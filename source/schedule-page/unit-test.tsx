@@ -7,6 +7,9 @@ import { createFixtureScreen, type FixtureResults } from "../test-fixture/screen
 import { SCHEDULE_WORDS_FIXTURE, VISIT_TASKS } from "../test-fixture/schedule-fixture";
 import { SCHEDULE_RESULTS } from "./test-fixture/results";
 
+// To Schedule's Offer Slots and Set Time read the page again once a visit is booked.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

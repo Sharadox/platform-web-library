@@ -104,3 +104,19 @@ test("client mode: the client picks one of the times offered", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Confirm/ })));
   expect(perform).toHaveBeenCalledWith("appointment-slot-choose", { appointmentId: ID, slotId: "slot-1" });
 });
+
+test("client mode: choosing says so in a notification; a refusal in the platform's words", async () => {
+  await draw({ mode: "client", appointment: Promise.resolve(visit("tentative")) });
+  await act(async () => fireEvent.click(screen.getAllByRole("button")[0]!));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /Confirm/ })));
+  expect(screen.getByRole("status")).toBeTruthy();
+  cleanup();
+  await draw({
+    mode: "client",
+    appointment: Promise.resolve(visit("tentative")),
+    perform: vi.fn(async () => ({ reason: "authentication" })) as never,
+  });
+  await act(async () => fireEvent.click(screen.getAllByRole("button")[0]!));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /Confirm/ })));
+  expect(screen.getByRole("alert").textContent).toContain("Please confirm it's you first, then try again.");
+});

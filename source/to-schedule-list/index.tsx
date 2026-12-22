@@ -8,6 +8,7 @@ import { INTL_LOCALE } from "@sharadox/schedule-web-library/time-span-format";
 import { AppointmentCard } from "@sharadox/platform-web-library/appointment-card";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { SCHEDULE_AREA_WORDS } from "@sharadox/platform-web-library/schedule-area-words";
+import { VisitBookAction } from "@sharadox/platform-web-library/visit-book-action";
 import type { ToScheduleListProperties, VisitTask } from "@sharadox/platform-web-library/to-schedule-list/type";
 import styles from "./index.module.scss";
 
@@ -68,6 +69,16 @@ function LoadedList({ locale, timeZone, tasks, names, mayWrite, ...card }: ToSch
               <div className={styles.none}>
                 <StatusBadge tone="warning">{say(WORDS.noVisit, locale)}</StatusBadge>
                 {details(task)}
+                {writes && (
+                  <VisitBookAction
+                    locale={locale}
+                    timeZone={timeZone}
+                    taskId={task.taskId}
+                    durationMinutes={card.durationMinutes}
+                    slotsOffered={card.slotsOffered}
+                    perform={card.perform}
+                  />
+                )}
               </div>
             </Card>
           )}
@@ -80,7 +91,8 @@ function LoadedList({ locale, timeZone, tasks, names, mayWrite, ...card }: ToSch
 /**
  * The Schedule page's To Schedule: the visit tasks ready soon without a confirmed time, each with its client and the
  * day it is ready, and its appointment's card (`AppointmentCard`) with Offer Slots (the client picks) and Set Time for
- * an account that may (`appointment:write`), or "No Visit Yet".
+ * an account that may (`appointment:write`), or "No Visit Yet" with Offer Slots and Set Time that book its first
+ * visit (`VisitBookAction`, `task-appointment-create`).
  *
  * @example
  * <ToScheduleList locale="en" timeZone="Europe/Lisbon" tasks={tasks} names={names} durationMinutes={120} slotsOffered={3} mayWrite={may} perform={screen.perform} />
