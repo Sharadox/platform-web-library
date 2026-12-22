@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.6
+
+Configuration operations: `configuration-read` answers the ids of its tax rates, task types and item types (`ids`); `payment-schedule-read` and `payment-schedule-update` (staff's schedule, kept by later preparing) and `terms-version-list`; `OWNER_ROLE_CONFIGURATION` for tests with the owner's three Roles.
+
 ## 0.2.5
 
 One job's linked things as operations: `job-payment-request-list`, `job-invoice-list` and `job-appointment-list` (staff's Action, or the job's client through `own-work`) and `job-referral-read` (`referral:read`: the code, how it arrived and its commission), from the new `job-link-operation`; the amounts hidden without `price:read`.
