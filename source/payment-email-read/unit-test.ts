@@ -3,6 +3,7 @@ import { createMoney } from "@sharadox/money-web-library/money";
 import { recordPayment } from "@sharadox/payment-web-library/payment-record";
 import { refundPayment } from "@sharadox/payment-web-library/refund-create";
 import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payment-request-list";
+import { issueMessageDocuments } from "@sharadox/platform-web-library/message-document-issue";
 import { readPaymentEmail } from "@sharadox/platform-web-library/payment-email-read";
 import { acceptTestJob, createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
 import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
@@ -36,12 +37,14 @@ test("thanks for a payment and tells of a refund, with the request's number, lea
     },
     flow.options.payment,
   );
+  await issueMessageDocuments(server, message("payment-received", payment.id));
   expect(await readPaymentEmail(server, database, message("payment-received", payment.id))).toEqual({
     identifier: "payment-received",
     partyId: job.clientPartyId,
     locale: "pt",
     values: { amount: "60,00\u00a0€", number: deposit!.request.number },
     page: { path: "work" },
+    attachments: [expect.objectContaining({ filename: expect.stringMatching(/^Fatura-Recibo /) })],
   });
   await refundPayment(
     database,
@@ -53,9 +56,11 @@ test("thanks for a payment and tells of a refund, with the request's number, lea
     .select("id")
     .where("payment_id", "=", payment.id)
     .executeTakeFirstOrThrow();
+  await issueMessageDocuments(server, message("refund-sent", refundId));
   expect(await readPaymentEmail(server, database, message("refund-sent", refundId))).toMatchObject({
     identifier: "refund-sent",
     values: { amount: "10,00\u00a0€", number: deposit!.request.number },
+    attachments: [expect.objectContaining({ filename: expect.stringMatching(/^Nota de Crédito /) })],
   });
 });
 

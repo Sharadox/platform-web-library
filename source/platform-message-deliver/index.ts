@@ -1,5 +1,7 @@
 import { sql, type Kysely } from "kysely";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
+import { issueMessageDocuments } from "@sharadox/platform-web-library/message-document-issue";
+import { MESSAGE_ATTEMPTS } from "@sharadox/platform-web-library/message-wait";
 import { readAppointmentEmail } from "@sharadox/platform-web-library/appointment-email-read";
 import { readApprovalEmail } from "@sharadox/platform-web-library/approval-email-read";
 import { sendClientEmail } from "@sharadox/platform-web-library/client-email-send";
@@ -25,8 +27,7 @@ import type {
 } from "@sharadox/platform-web-library/platform-message/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
 
-/** How many times a message is tried before the hourly run stops trying it (each failure is kept). */
-export const MESSAGE_ATTEMPTS = 5;
+export { MESSAGE_ATTEMPTS } from "@sharadox/platform-web-library/message-wait";
 
 /** How long a failure's reason may be, as kept. */
 const ERROR_LENGTH = 1000;
@@ -91,27 +92,36 @@ async function claimMessage(database: Kysely<PlatformDatabase>, id: string): Pro
     .executeTakeFirst();
   if (!row) return undefined;
   // Read again once locked: another delivery may have sent it between the list and the lock.
-  const { rows } = await sql<{ audience: PlatformMessageAudience; job_id: string | null; sent: boolean }>`
+  const { rows } = await sql<{
+    audience: PlatformMessageAudience;
+    job_id: string | null;
+    sent: boolean;
+    attempt: number;
+  }>`
     select
       case when exists (select 1 from message_staff where message_id = ${id}) then 'staff'
         when exists (select 1 from message_referrer where message_id = ${id}) then 'referrer'
         else 'client' end as audience,
       (select job_id from message_job where message_id = ${id}) as job_id,
-      exists (select 1 from message_sent where message_id = ${id}) as sent
+      exists (select 1 from message_sent where message_id = ${id}) as sent,
+      (select count(*)::integer from message_send_failed where message_id = ${id}) as attempt
   `.execute(database);
-  const { audience, job_id: jobId, sent } = rows[0]!;
+  const { audience, job_id: jobId, sent, attempt } = rows[0]!;
   if (sent) return undefined;
-  return { identifier: row.identifier as PlatformMessageIdentifier, audience, subjectId: row.subject_id, jobId };
+  const identifier = row.identifier as PlatformMessageIdentifier;
+  return { identifier, audience, subjectId: row.subject_id, jobId, attempt };
 }
 
 /**
  * Sends the outbox's messages (what the flow wrote with its changes, `createPlatformMessageSend`), oldest first, each
  * in its own transaction once its change committed: it is locked (two deliveries never send the same one), sent
  * (`sendPlatformMessage`) and marked sent (`message_sent`) together, so each is sent once, and a message that needs no
- * email (nothing left to say, no address) counts as sent. A failure is kept (`message_send_failed`, with its reason)
+ * email (nothing left to say, no address) counts as sent. The invoices a message attaches are issued at their provider
+ * first, when still drafts (`issueMessageDocuments`). A failure is kept (`message_send_failed`, with its reason)
  * and undoes only that message's attempt. Without `retry` it sends only the messages never tried (call it after every
  * change: `runPlatformOperation` does); with `retry` (the hourly run) also those that failed fewer than
- * `MESSAGE_ATTEMPTS` times. Answers how many were sent and how many failed.
+ * `MESSAGE_ATTEMPTS` times; a reader waiting for a document (`MessageWait`) counts as a failure, and its message is
+ * given how many it had (`attempt`), so its last attempt goes without. Answers how many were sent and how many failed.
  *
  * @example
  * const { sent, failed } = await deliverPlatformMessages(server, { retry: true });
@@ -123,7 +133,7 @@ export async function deliverPlatformMessages(
   const { database } = server;
   const pending = await database
     .selectFrom("message")
-    .select("id")
+    .select(["id", "identifier", "subject_id"])
     .where((expression) =>
       expression.not(
         expression.exists(
@@ -144,8 +154,10 @@ export async function deliverPlatformMessages(
     .limit(limit)
     .execute();
   const delivered: PlatformMessageDelivered = { sent: 0, failed: 0 };
-  for (const { id } of pending) {
+  for (const { id, identifier, subject_id: subjectId } of pending) {
     try {
+      // The documents it attaches are issued first, outside its transaction (a provider call never holds one).
+      await issueMessageDocuments(server, { identifier: identifier as PlatformMessageIdentifier, subjectId });
       const sent = await inTransaction(database, async (transaction) => {
         const message = await claimMessage(transaction, id);
         if (!message) return false;
