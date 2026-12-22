@@ -64,6 +64,7 @@ export const PLATFORM_TABLES = [
   "message_job",
   "message_sent",
   "message_send_failed",
+  "refund_invoice",
   "item_type_material",
   "item_type_material_required",
   "item_type_material_stock_item",
@@ -332,8 +333,15 @@ function messageMigration(): string {
 `;
 }
 
+/** 0008: the credit note a refund made (`refund_invoice`): its PDF goes with the refund's email. */
+function refundInvoiceMigration(): string {
+  return `
+      ${link("refund_invoice", [key("refund_id", "refund", "cascade", true), key("invoice_id", "invoice", "cascade", true)])}
+`;
+}
+
 /**
- * 0008: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
+ * 0009: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
  * each is required, and the catalogue item it is by SKU when it names one (kept as text: the catalogue is staff's,
  * and may not have it yet).
  */
@@ -379,7 +387,7 @@ function workTypeMigration(): string {
 /**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, the backups' grant, the work types, the tasks seen blocked, the messages' outbox and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant, the work types, the tasks seen blocked, the messages' outbox, the refunds' credit notes and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example
@@ -403,6 +411,7 @@ export function createPlatformMigrations({
     { name: "0005-work-type", sql: workTypeMigration() },
     { name: "0006-task-blocked", sql: taskBlockedMigration() },
     { name: "0007-message", sql: messageMigration() },
-    { name: "0008-item-type-material", sql: itemTypeMaterialMigration() },
+    { name: "0008-refund-invoice", sql: refundInvoiceMigration() },
+    { name: "0009-item-type-material", sql: itemTypeMaterialMigration() },
   ];
 }

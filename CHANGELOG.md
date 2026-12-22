@@ -2,9 +2,17 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.7
+
+Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0009-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
+## 0.3.6
+
+Emails carry their legal documents: `payment-received` its invoice-receipt's PDF and `refund-sent` its credit note's (`payment-document-read`, `Fatura-Recibo FR 2027-14.pdf`). The outbox issues the draft invoices an email attaches before sending it (`message-document-issue`), and a reader waits for a document still being made (`message-wait`'s `MessageWait`, retried hourly; on the last attempt the email goes without it; `PlatformMessage` gains `attempt`). A refund that succeeded credits its payment's issued invoice-receipt (`refund-credit-note-plan`, migration `0008-refund-invoice`). The legal footer is one line again, as pdf-web-library 0.1.1's `PdfFooter` wraps it beside the page number, and the emails' signature carries all of it. Document words gain `invoiceReceipt` and `creditNote`.
+
 ## 0.3.5
 
-Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0008-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+The missing emails: `referral-code-created` (`referral-code-email-read`) and `commission-paid` (a payout paid, through `commission-email-read`) to the referrer; `dispute-opened` (to the Roles recording payments) and `lead-created` (to those with `lead:write`) to staff; `lead-follow-up` planned by `lead-follow-up-add` through the reminder engine for when the follow-up comes due (its subject is now the follow-up, and it may be turned off). `invoice-failed` now reaches the Roles making invoices (`invoice:create`: the Action has no write). The optional emails (`PLATFORM_OPTIONAL_EMAILS`) are registered by `preparePlatform` as Communications by Email (`registerPlatformCommunications`), so clients can turn them off.
 
 ## 0.3.4
 

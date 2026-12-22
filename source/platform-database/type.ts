@@ -123,6 +123,11 @@ export interface JobInvoiceTable extends Row {
   job_id: string;
   invoice_id: string;
 }
+/** The credit note a refund made. */
+export interface RefundInvoiceTable extends Row {
+  refund_id: string;
+  invoice_id: string;
+}
 export interface PaymentInvoiceTable extends Row {
   payment_id: string;
   invoice_id: string;
@@ -235,6 +240,7 @@ export interface PlatformOwnDatabase {
   job_payment_request: JobPaymentRequestTable;
   job_invoice: JobInvoiceTable;
   payment_invoice: PaymentInvoiceTable;
+  refund_invoice: RefundInvoiceTable;
   job_referral: JobReferralTable;
   job_referral_link: JobReferralMarkTable;
   job_referral_coupon: JobReferralMarkTable;
