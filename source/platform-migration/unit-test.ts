@@ -36,6 +36,7 @@ test("refuses names that aren't plain identifiers", () => {
     "0002-link",
     "0003-outside-key",
     "0004-backup-grant",
+    "0005-work-type",
   ]);
 });
 
@@ -81,4 +82,41 @@ test("a job's referral arrived in exactly one way, and a file is used by one thi
   expect(await refusal(() => step([]))).toBe("23514");
   expect(await refusal(() => step(["at_acceptance", "on_delivery"]))).toBe("23514");
   expect(await refusal(() => step(["at_acceptance"]))).toBeNull();
+});
+
+test("a work type is a kebab-case identifier once, and links task types and staff members once each", async () => {
+  const { database } = platform;
+  const { id: workTypeId } = await database
+    .insertInto("work_type")
+    .values({ identifier: "upholstery" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  expect(await refusal(() => database.insertInto("work_type").values({ identifier: "upholstery" }).execute())).toBe(
+    "23505",
+  );
+  expect(await refusal(() => database.insertInto("work_type").values({ identifier: "Sewing" }).execute())).toBe(
+    "23514",
+  );
+  const { id: taskTypeId } = await database
+    .insertInto("task_type")
+    .values({ identifier: "foam-test" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const { id: staffMemberId } = await database
+    .insertInto("staff_member")
+    .values({ name: "Nilson" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const link = { work_type_id: workTypeId, task_type_id: taskTypeId };
+  await database.insertInto("work_type_task_type").values(link).execute();
+  expect(await refusal(() => database.insertInto("work_type_task_type").values(link).execute())).toBe("23505");
+  await database
+    .insertInto("work_type_staff_member")
+    .values({ work_type_id: workTypeId, staff_member_id: staffMemberId })
+    .execute();
+  await database.deleteFrom("work_type").where("id", "=", workTypeId).execute();
+  expect(await database.selectFrom("work_type_task_type").select("id").execute()).toEqual([]);
+  expect(await database.selectFrom("work_type_staff_member").select("id").execute()).toEqual([]);
+  await database.deleteFrom("task_type").where("id", "=", taskTypeId).execute();
+  await database.deleteFrom("staff_member").where("id", "=", staffMemberId).execute();
 });

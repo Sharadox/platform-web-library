@@ -25,7 +25,9 @@ test("lists every operation with its path, who may call and what it does, under 
   expect(text).toContain("https://platform.example.com/openapi.json");
   for (const operation of registry.operations) expect(text, operation.name).toContain(`\`${operation.name}\`:`);
   expect(text).toContain("## payment-request\n");
-  expect(text).toContain("- `job-read`: GET/POST `/api/job/read` (job:read or own-work:read (own)). Reads one job");
+  expect(text).toContain(
+    "- `job-read`: GET/POST `/api/job/read` (job:read or own-work:read (own) or open-job:read (open-job)). Reads one job",
+  );
   expect(text).toMatch(/`job-read`.*Prices are null without price:read\./);
   expect(createPlatformLlmsText(registry, { title: "Platform", summary: "Work." })).toContain(
     "- The OpenAPI document: /openapi.json",

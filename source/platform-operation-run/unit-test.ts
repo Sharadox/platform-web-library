@@ -5,7 +5,7 @@ import { addTestApproval, addTestQuotation, addTestTask } from "@sharadox/work-w
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { indexPlatformOperations } from "@sharadox/platform-web-library/operation-index";
-import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
+import { PLATFORM_ACTIONS, everyWayBut } from "@sharadox/platform-web-library/platform-action";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { runPlatformOperation } from "@sharadox/platform-web-library/platform-operation-run";
 import { createCommission } from "@sharadox/referral-web-library/commission-create";
@@ -26,7 +26,26 @@ const MANAGER: PlatformRole = {
   actions: Object.fromEntries(PLATFORM_ACTIONS.map((action) => [action.identifier, Object.keys(action.ways) as Way[]])),
 };
 
+/** The owner's manufacturer (2026-12-21): the tasks they work on, open jobs, where stock is, receiving goods. */
+const MANUFACTURER: PlatformRole = {
+  identifier: "manufacturer",
+  actions: {
+    "assigned-task": ["read", "write"],
+    "open-job": ["read"],
+    stock: ["read"],
+    "stock-arrival": ["create", "read"],
+  },
+};
+
+/** The owner's manager: everything but system administration (and a client's or referrer's own things). */
+const OFFICE: PlatformRole = {
+  identifier: "office",
+  actions: everyWayBut(["staff-access", "platform-setting", "own-work", "own-referral"]),
+};
+
 let test_: TestPlatformServer;
+let maker: TestPlatformCaller;
+let office: TestPlatformCaller;
 let registry: PlatformRegistry;
 let manager: TestPlatformCaller;
 let administrator: TestPlatformCaller;
@@ -69,13 +88,15 @@ const result = async (caller: TestPlatformCaller, name: string, input: unknown) 
 beforeAll(async () => {
   test_ = await createTestPlatformServer({
     ...EXAMPLE_PLATFORM_CONFIGURATION,
-    roles: [...EXAMPLE_PLATFORM_CONFIGURATION.roles, MANAGER],
+    roles: [...EXAMPLE_PLATFORM_CONFIGURATION.roles, MANAGER, MANUFACTURER, OFFICE],
   });
   registry = createPlatformRegistry(test_.server, { roleIds: test_.roleIds });
   const fresh = new Date(Date.now() + 60_000);
   manager = await test_.createCaller("manager", { roles: ["manager"], authenticatedAt: fresh });
   administrator = await test_.createCaller("ana", { roles: ["administration"] });
   rita = await test_.createCaller("rita", { roles: ["workshop"] });
+  maker = await test_.createCaller("nilson", { roles: ["manufacturer"] });
+  office = await test_.createCaller("vera", { roles: ["office"], authenticatedAt: fresh });
   ines = await test_.createCaller("ines", { roles: ["installer"] });
   eva = await test_.createCaller("eva");
   stranger = await test_.createCaller("stranger");
@@ -97,10 +118,11 @@ beforeAll(async () => {
     .values({ identifier: "sewing-test" })
     .returning("id")
     .executeTakeFirstOrThrow();
-  await test_.platform.database
-    .insertInto("task_type_role")
-    .values({ task_type_id: taskTypeId, role_id: test_.roleIds.workshop! })
-    .execute();
+  for (const role of ["workshop", "manufacturer"])
+    await test_.platform.database
+      .insertInto("task_type_role")
+      .values({ task_type_id: taskTypeId, role_id: test_.roleIds[role]! })
+      .execute();
   taskId = await addTestTask(test_.platform.database, { jobId: evaJobId }, taskTypeId);
 });
 afterAll(() => test_.close());
@@ -258,7 +280,7 @@ test("lets a person work on the tasks their Roles perform or that are assigned t
   expect(await call(rita, "feed-read", {})).toMatchObject({ status: 200 });
 });
 
-test("lets a person record stock their tasks use with assigned-task:write, nothing else", async () => {
+test("lets a person record stock their tasks use with stock-use:write, nothing else", async () => {
   const { id: stockItemId } = await result(manager, "stock-item-create", {
     name: "Linen",
     sku: "LIN-TEST",
@@ -408,5 +430,126 @@ test("reads an agent's Access of the platform, limited to its Authorizations", a
   expect(await read("job-create", { clientPartyId: evaPartyId, title: "No" })).toEqual({
     status: 403,
     refused: "authorization",
+  });
+});
+
+test("shows a manufacturer the jobs accepted and not yet complete, with their items and tasks, prices hidden", async () => {
+  const { database } = test_.platform;
+  // Eva's job is a draft: not the workshop's yet.
+  expect(await call(maker, "job-read", { jobId: evaJobId })).toEqual({ status: 403, refused: "scope" });
+  expect(await call(maker, "item-list", { jobId: evaJobId })).toEqual({ status: 403, refused: "scope" });
+  const { itemId, labelCode } = await result(manager, "item-create", {
+    jobId: evaJobId,
+    itemType: "curtain",
+    description: "Cushion",
+    quantity: 1,
+  });
+  const quotationId = await addTestQuotation(database, evaJobId, ["sent", "accepted"]);
+  expect(await result(maker, "job-read", { jobId: evaJobId })).toMatchObject({ id: evaJobId, discounts: [] });
+  expect(await call(maker, "item-list", { jobId: evaJobId })).toMatchObject({ status: 200 });
+  expect(await call(maker, "task-list", { jobId: evaJobId })).toMatchObject({ status: 200 });
+  expect(await call(maker, "task-read", { taskId })).toMatchObject({ status: 200 });
+  // A list asks for an open state: accepted, booked, in progress or delivered.
+  // (Otherwise they get their own work as a client: none.)
+  const listed = (await result(maker, "job-list", { state: "accepted" })) as { items: { id: string }[] };
+  expect(listed.items.map((job) => job.id)).toContain(evaJobId);
+  for (const input of [{ state: "draft" }, {}])
+    expect(await call(maker, "job-list", input)).toMatchObject({ status: 200, result: { items: [] } });
+  // An item, by its id or its label's code.
+  expect(await call(maker, "item-read", { itemId })).toMatchObject({ status: 200 });
+  const { id: taskTypeId } = await database
+    .selectFrom("task_type")
+    .select("id")
+    .where("identifier", "=", "sewing-test")
+    .executeTakeFirstOrThrow();
+  const itemTaskId = await addTestTask(database, { itemId: itemId as string }, taskTypeId);
+  expect(await call(maker, "task-read", { taskId: itemTaskId })).toMatchObject({ status: 200 });
+  expect(await call(maker, "item-label-read", { code: labelCode })).toMatchObject({ status: 200 });
+  expect(await call(maker, "item-label-read", { code: "0000-0000" })).toEqual({ status: 403, refused: "scope" });
+  expect(await call(maker, "item-read", { itemId: OTHER_ID })).toEqual({ status: 403, refused: "scope" });
+  expect(await call(maker, "task-read", { taskId: OTHER_ID })).toEqual({ status: 403, refused: "scope" });
+  // Closed (delivered and fully paid) or canceled: done, gone from the workshop's view.
+  await database.insertInto("job_closed").values({ job_id: evaJobId }).execute();
+  expect(await call(maker, "job-read", { jobId: evaJobId })).toEqual({ status: 403, refused: "scope" });
+  await database.deleteFrom("job_closed").where("job_id", "=", evaJobId).execute();
+  await database.insertInto("job_canceled").values({ job_id: evaJobId, reason_text: "Test." }).execute();
+  expect(await call(maker, "job-read", { jobId: evaJobId })).toEqual({ status: 403, refused: "scope" });
+  await database.deleteFrom("job_canceled").where("job_id", "=", evaJobId).execute();
+  await database.deleteFrom("quotation").where("id", "=", quotationId).execute();
+  // Never more than that: no quotation, no client, no priority, no price.
+  expect(await call(maker, "job-create", { clientPartyId: evaPartyId, title: "No" })).toMatchObject({ status: 403 });
+  expect(await call(maker, "task-first-put", { taskId })).toMatchObject({ status: 403 });
+  expect(await call(maker, "item-update", { itemId, quantity: 2 })).toMatchObject({ status: 403 });
+});
+
+test("lets a manufacturer receive goods, and nothing else of stock or supplier orders", async () => {
+  const { id: stockItemId } = await result(manager, "stock-item-create", {
+    name: "Velvet",
+    sku: "VEL-TEST",
+    unit: "meter",
+    minimum: null,
+    suppliers: [],
+  });
+  const { id: storageLocationId } = await test_.platform.database
+    .selectFrom("storage_location")
+    .select("id")
+    .executeTakeFirstOrThrow();
+  const { partyId: supplierPartyId } = await result(manager, "party-create", {
+    name: "Velvets Lda",
+    kind: "company",
+    roles: ["supplier"],
+  });
+  const order = {
+    supplierPartyId,
+    lines: [{ stockItemId, quantity: 5, unitCostAmount: 1_234 }],
+  };
+  expect(await call(maker, "supplier-order-create", order)).toMatchObject({ status: 403 });
+  const created = await result(manager, "supplier-order-create", order);
+  const supplierOrderId = created.id as string;
+  await result(manager, "supplier-order-place", { supplierOrderId });
+  expect(await call(maker, "supplier-order-place", { supplierOrderId })).toMatchObject({ status: 403 });
+  const read = await result(maker, "supplier-order-read", { supplierOrderId });
+  // The costs are hidden from them.
+  expect(JSON.stringify(read)).not.toContain("1234");
+  expect(await call(maker, "supplier-order-list", {})).toMatchObject({ status: 200 });
+  const lines = (read.lines as { id: string }[]).map((line) => line.id);
+  expect(
+    await call(maker, "supplier-order-arrival-record", {
+      supplierOrderLineId: lines[0],
+      quantity: 5,
+      storageLocationId,
+    }),
+  ).toMatchObject({ status: 200 });
+  expect(await call(maker, "stock-item-read", { stockItemId })).toMatchObject({ status: 200 });
+  // Arrivals only: no use, transfer or count, no new stock item.
+  for (const movement of [
+    { kind: "use", stockItemId, storageLocationId, quantity: 1 },
+    { kind: "transfer", stockItemId, fromLocationId: storageLocationId, toLocationId: storageLocationId, quantity: 1 },
+    { kind: "adjustment", stockItemId, storageLocationId, counted: 1, reason: "No." },
+  ])
+    expect(await call(maker, "stock-movement-create", movement)).toMatchObject({ status: 403 });
+  expect(
+    await call(maker, "stock-item-create", { name: "No", sku: "NO", unit: "meter", minimum: null, suppliers: [] }),
+  ).toMatchObject({ status: 403 });
+});
+
+test("lets a manager do everything but system administration", async () => {
+  expect(await call(office, "job-create", { clientPartyId: evaPartyId, title: "Office" })).toMatchObject({
+    status: 200,
+  });
+  expect(await call(office, "configuration-read", {})).toMatchObject({ status: 200 });
+  expect(await call(office, "work-type-list", {})).toMatchObject({ status: 200 });
+  const { staffMemberId } = await result(office, "staff-create", { name: "Gelson" });
+  expect(await call(office, "staff-work-type-set", { staffMemberId, workTypes: ["sewing"] })).toEqual({
+    status: 200,
+    result: null,
+  });
+  // Linking staff to Accounts is the administrator's.
+  expect(await call(office, "staff-link", { staffMemberId, accountId: office.accountId })).toEqual({
+    status: 403,
+    refused: "authorization",
+  });
+  expect(await call(manager, "staff-link", { staffMemberId, accountId: office.accountId })).toMatchObject({
+    status: 200,
   });
 });

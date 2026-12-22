@@ -29,7 +29,8 @@ A company's whole setup is one `PlatformConfiguration` (`platform-configuration/
 
 | Field                                                                   | What it declares                                                                                                                                     |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `application`                                                           | The platform's Application identifier and its parent's (the account site's)                                                                          |
+| `application`                                                           | The platform's Application identifier, its parent's (the account site's) and `rolePrefix`, the start of its Index and Ban Roles (`platform-index`)   |
+| `workTypes`                                                             | What staff make (`upholstery`, `sewing`), each grouping task types; staff members have work types and the feed is filtered by them                   |
 | `company`                                                               | Name, tax number, address, time zone, currency, locales, whether prices include tax, the default tax rate                                            |
 | `taxRates`, `taskTypes`, `itemTypes`, `jobTasks`                        | What the work keeps (work-web-library's `WorkConfiguration`); item types may list usual `materials`                                                  |
 | `roles`, `ownerRoles`                                                   | The platform's Roles and the ways of `PLATFORM_ACTIONS` each permits; the Roles the owner gets                                                       |
@@ -63,6 +64,8 @@ payment, invoice, referral, schedule, lead, reminder, then the platform's own (`
    suppliers, referrers, documents' files, addresses and the job a lead became are **RESTRICT**.
 4. `0004-backup-grant`: the backups' Role (`backup_reader`, when the database has it) reads every table of the
    schema, now and later.
+5. `0005-work-type`: `work_type`, `work_type_task_type` (from the configuration) and `work_type_staff_member` (set in
+   the Staff area): what staff make, apart from their Roles.
 
 A lead's `lead_quoted.job_id` is the job–lead link (there is no `job_lead`).
 
@@ -83,9 +86,17 @@ Each export has its own entry point (`@sharadox/platform-web-library/<name>`), i
 - **`platform-configuration-check`** `readPlatformConfigurationProblems(configuration)` → every problem in a
   sentence (`[]` when sound); `checkPlatformConfiguration(configuration)` throws them all at once.
 - **`platform-configuration-example`** `EXAMPLE_PLATFORM_CONFIGURATION`.
-- **`platform-action`** `PLATFORM_ACTIONS` (the 24 Actions and their ways, `AccountAction[]`; a fresh Authentication
-  for `payment:delete`, `invoice:delete`, `referral:write`, `staff:write`, `configuration:write`) and
-  `PLATFORM_INDEX_ROLE` (`own-work` read and write, `own-referral` create and read).
+- **`platform-action`** `PLATFORM_ACTIONS` (the 29 Actions and their ways, `AccountAction[]`; a fresh Authentication
+  for `payment:delete`, `invoice:delete`, `referral:write`, `staff:write`, `staff-access:write`,
+  `platform-setting:write`, `configuration:write`); `platformIndexRole(configuration)` (`<rolePrefix>-index`:
+  `own-work` read and write, `own-referral` create and read, `PLATFORM_INDEX_ROLE_ACTIONS`) and
+  `platformBanRole(configuration)` (`<rolePrefix>-ban`), as a Role's identifier is unique across every Application;
+  `PLATFORM_EVERY_WAY` (every way of every Action: an administrator's `actions`) and `everyWayBut(left)` (all but
+  some Actions, `"staff-access"`, or ways, `"payment:delete"`: a manager's). Besides each object's Action:
+  `open-job` (read the jobs accepted and not yet complete, with their items and tasks: the workshop's view),
+  `stock-arrival` (receive supplier orders' goods, and read the orders, prices hidden), `stock-use` (record a stock
+  use one's own task needs), `staff-access` (link staff to Accounts) and `platform-setting` (technical settings),
+  the last two system administration.
 
 ### Database
 
@@ -150,7 +161,12 @@ all read it.
   their roles (`client`, `supplier`, `referral` for referrers); `team` and `absence` under `staff`, `vehicle` under
   `appointment`, `reminder` under `job`; `invoice:delete` for credit notes and cancellations, `invoice:create` for
   sending; `assigned-task:write` also records a stock use (`stock-movement-create`, `kind: "use"`) of a material one
-  of the caller's tasks needs. `feed-read` answers `{ feed, names }` (`readPlatformFeed`, with `locale?`). Every list
+  of the caller's tasks needs (`stock-use:write`); `open-job:read` reads open jobs (`openJob()`: a job, item, label
+  or task whose job is accepted and neither closed nor canceled; a job list must ask for one of `OPEN_JOB_STATES`);
+  `stock-arrival` records arrivals and reads supplier orders (prices hidden without `price:read`); `staff-access`
+  links staff to Accounts; `work-type-list` (`configuration:read`) and `staff-work-type-set` (`staff:write`) are the
+  platform's own (`work-type-operation`). `feed-read` answers `{ feed, names, workTypeIds }` (`readPlatformFeed`, with
+  `locale?`, `workTypeIds?`, `everyWorkType?`, `assigneeIds?`, `minimumPriority?`, `urgent?`). Every list
   answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
@@ -206,11 +222,17 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 ### Preparing, resetting and the scheduled runs
 
 - **`platform-prepare`** `preparePlatform(server)` → `PlatformPrepared` (`applicationId`, `ownerAccountId`, `roleIds`
-  by identifier with `index`, `seeded`): the deploy step after the migrations, all or nothing, idempotent. It checks
-  the configuration, sets the platform up in the account system (`setUpSubApplication` through `onAccountPath`:
-  its Application under its parent, `PLATFORM_ACTIONS`, the Roles and `PLATFORM_INDEX_ROLE`, the languages and, off
-  `index`, the `previewAccounts`), gives the owner the `ownerRoles`, then writes the Role links, the work's
-  configuration, the warehouses and the payment schedule, and off `index` seeds once.
+  by identifier with `<rolePrefix>-index`, `seeded`): the deploy step after the migrations, all or nothing,
+  idempotent. It checks the configuration, sets the platform up in the account system (`setUpSubApplication` through
+  `onAccountPath`: its Application under its parent, `PLATFORM_ACTIONS`, the Roles and its Index Role
+  (`platformIndexRole`), its Ban Role `<rolePrefix>-ban`, the languages and, off `index`, the `previewAccounts`),
+  gives the owner the `ownerRoles`, then writes the Role links, the work's configuration, the work types
+  (`writeWorkTypes`), the warehouses and the payment schedule, and off `index` seeds once.
+- **`work-type-configuration-write`** `writeWorkTypes(database, workTypes)`: the work types exactly the
+  configuration's, each grouping exactly its task types; one left out goes with its staff members' links.
+  **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.
+  **`staff-work-type-read`** `readAccountWorkTypes(database, accountId)`: the work types of the account's staff
+  member.
 - **`role-link-write`** `writeRoleLinks(database, roleIds)`; **`platform-work-configuration-write`**
   `writePlatformWorkConfiguration(database, configuration, roleIds)` (work-web-library's `writeWorkConfiguration`
   with staff's edits kept); **`warehouse-configuration-write`** `writeWarehouses(database, warehouses)`;
@@ -330,9 +352,12 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   a confirmed appointment. **`outside-date-read`** `readOutsideDates(database, taskIds, server)`: each task's
   appointment day. **`worker-read`** `readPlatformWorkers(database)`: the accounts with platform Roles, those Roles
   and their absences. **`task-job-read`** `readTaskPlaces(database, taskIds)` (`jobId`, `itemId`, `taskTypeId`).
-- **`platform-feed-read`** `readPlatformFeed(server, context, { filter?, locale? })` → `{ feed, names }`: work's
-  `readFeed` with the platform's blockers and dates, and `FeedView`'s names (task types from `words`
-  (`platform.task_type.<identifier>`), items' descriptions); `caller-missing` without an Account in the context.
+- **`platform-feed-read`** `readPlatformFeed(server, context, { filter?, locale?, workTypeIds?, everyWorkType?,
+assigneeIds?, minimumPriority?, urgent? })` → `{ feed, names, workTypeIds }`: work's `readFeed` with the platform's
+  blockers and dates, narrowed by work type (by default the caller's own staff member's, keeping the tasks assigned
+  to them; `everyWorkType` for all; none of their own: no narrowing), assignee, priority and urgency, and `FeedView`'s
+  names (task types and work types from `words` (`platform.task_type.<identifier>`,
+  `platform.work_type.<identifier>`), items' descriptions); `caller-missing` without an Account in the context.
 - **`platform-today-read`** `readPlatformToday(server)`: today in the company's time zone.
 - **`test-platform-flow`** `createTestPlatformFlow({ configuration?, now?, flow? })` (the Roles and the work
   configuration written, memory providers, every message kept in `messages`), `createTestAcceptedJob`,

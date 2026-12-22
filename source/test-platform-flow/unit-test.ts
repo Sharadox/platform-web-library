@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { createTestAcceptedJob, createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
 
 test("makes the configuration's Roles and work, keeps the flow's messages and passes them on", async () => {
@@ -21,7 +22,11 @@ test("makes the configuration's Roles and work, keeps the flow's messages and pa
   expect(test_.messages.map((message) => message.identifier)).toEqual(["job-ready"]);
   expect(passed).toEqual(["job-ready"]);
   await test_.close();
-  const quiet = await createTestPlatformFlow();
+  // A configuration without work types has none.
+  const quiet = await createTestPlatformFlow({
+    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, workTypes: undefined },
+  });
+  expect(await quiet.server.database.selectFrom("work_type").select("id").execute()).toEqual([]);
   await quiet.flow.send(
     { identifier: "job-ready", audience: "client", subjectId: job.jobId, jobId: null },
     quiet.server.database,

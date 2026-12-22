@@ -52,9 +52,14 @@ test("keeps a Role left out linked but retired, until it is declared again", asy
 });
 
 test("links an identifier again when its Role was made anew", async () => {
+  // A Role's identifier is unique across every Application: the old Role renamed, a new one made with its name.
   const sales = await onAccountPath(platform.database, async (database) => {
-    const owner = await createTestAccount(database, "other");
-    const applicationId = await createTestApplication(database, owner.accountId, "other-platform");
+    const { application_id: applicationId } = await database
+      .updateTable("role")
+      .set({ identifier: "sales-old" })
+      .where("id", "=", ids.sales!)
+      .returning("application_id")
+      .executeTakeFirstOrThrow();
     return findOrCreateRole(database, { applicationId, identifier: "sales" });
   });
   await writeRoleLinks(platform.database, { ...ids, sales });

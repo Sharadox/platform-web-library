@@ -41,6 +41,8 @@ export const PLATFORM_CONFIGURATION_TABLES: ReadonlySet<string> = new Set([
   "job_task_template_optional",
   "terms_version",
   "role_link",
+  "work_type",
+  "work_type_task_type",
   "payment_schedule_step",
   "payment_schedule_step_at_acceptance",
   "payment_schedule_step_before_delivery",

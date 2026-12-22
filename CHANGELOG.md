@@ -2,6 +2,25 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.1
+
+- `PlatformFeed`'s `names.workTypes` and `workTypeIds` are optional in the type (`readPlatformFeed` always answers
+  them), so feeds made by hand, as the screens' fixtures, still type-check.
+
+## 0.2.0
+
+- The owner's Roles (2026-12-21) expressible exactly: new Actions `open-job` (the jobs accepted and not yet
+  complete, with their items, labels and tasks: `openJob()`, `OPEN_JOB_STATES`), `stock-arrival` (receive goods and
+  read supplier orders, prices hidden), `stock-use` (a stock use one's own task needs, replacing `assigned-task:write`
+  there), `staff-access` (`staff-link`, `staff-unlink`) and `platform-setting`; `task-first-put` needs
+  `priority:write`; `PLATFORM_EVERY_WAY` and `everyWayBut` for an administrator's and a manager's Actions.
+- Role identifiers are unique across every Application (account-web-library 0.30.0): `application.rolePrefix`, the
+  Index Role `<rolePrefix>-index` (`platformIndexRole`, replacing `PLATFORM_INDEX_ROLE`) and the Ban Role
+  `<rolePrefix>-ban` (`platformBanRole`); the configuration check refuses those, `index`, `ban` and repeated Roles.
+- Work types: `workTypes` in the configuration, migration `0005-work-type`, `writeWorkTypes`, `work-type-list`,
+  `staff-work-type-set`, `readAccountWorkTypes`. The feed is narrowed by work type (by default the person's own), and
+  by assignee, minimum priority and urgency, and names its work types.
+
 ## 0.1.0
 
 - The Stock and Schedule areas: `StockPage` (Items, Supplier Orders with To Order, Arrivals, Warehouses and

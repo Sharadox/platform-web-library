@@ -7,7 +7,7 @@ import type { PlatformConfiguration } from "@sharadox/platform-web-library/platf
  * delivery) and Lisbon's clock. Companies write their own in their client library.
  */
 export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
-  application: { identifier: "example-platform", parentIdentifier: "example" },
+  application: { identifier: "example-platform", parentIdentifier: "example", rolePrefix: "example-platform" },
   company: {
     name: "Example Workshop",
     taxNumber: "501964843",
@@ -40,11 +40,21 @@ export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
     },
     {
       identifier: "workshop",
-      actions: { "assigned-task": ["read", "write"], item: ["read"], job: ["read"], stock: ["read"] },
+      actions: {
+        "assigned-task": ["read", "write"],
+        item: ["read"],
+        job: ["read"],
+        stock: ["read"],
+        "stock-use": ["write"],
+      },
     },
     { identifier: "installer", actions: { "assigned-task": ["read", "write"], appointment: ["read", "write"] } },
   ],
   ownerRoles: ["administration"],
+  workTypes: [
+    { identifier: "sewing", taskTypes: ["cutting", "sewing"] },
+    { identifier: "installation", taskTypes: ["installation"] },
+  ],
   taskTypes: [
     { identifier: "cutting", roles: ["workshop"], durationMinutes: 120, labor: true },
     { identifier: "sewing", roles: ["workshop"], durationMinutes: 240, labor: true },
