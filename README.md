@@ -721,6 +721,7 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   `useJobAction`, `useJobSave`, `useJobCall`.
 - Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
   Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
+
 #### Clients, Leads and Configuration
 
 - **`client-list-page`** `ClientListPage({ screen, search? })` (`/<locale>/client`): Clients, Suppliers and Referrers
