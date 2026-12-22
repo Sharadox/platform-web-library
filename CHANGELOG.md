@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.9
+## 0.3.14
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
+## 0.3.12
+
+Scheduling visits through the registry: `task-visit-list` (Schedule's To Schedule: the open visit tasks of open jobs, titled "<task type> · <job number>" in the reader's language, with the client, the day it can be done and the standing appointment) and `task-appointment-create` (a visit task's appointment through `appointment-create`, at the job's address unless another is given, once while it stands), from the new `visit-operation`; `isOpenJob` is exported from `platform-scope`.
 
 ## 0.3.8
 
