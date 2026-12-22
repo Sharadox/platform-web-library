@@ -206,6 +206,23 @@ all read it.
   `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
   `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
   the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
+- **`report-operation`** `createReportOperations(options, locales)`, every one `report:read` with its amounts hidden
+  without `price:read`: `job-history-read` (what happened to a job, newest first: every row its changes left, as
+  `{ event, subjectId, at, by }`, the event in the past tense, `by` the Application Account or null), `report-profit-read`
+  (a job's net without VAT against labor at hourly cost (`job-labor-read`) and materials at their supplier order line's
+  cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
+  as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
+  `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
+  `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
+- **`document-link-operation`** `createDocumentLinkOperations(options, server)`: the operations an email's link opens
+  without signing in (`link: true` on the operation: no access alternatives, served without an Access, rate limited
+  per address, `x-platform-access: ["link"]` and no security in OpenAPI): `document-link-read` (`{ link }` → the
+  quotation, payment request, approval or appointment the token opens, as `{ type, subjectId, expiresAt, document }`)
+  and `document-link-checkout-create` (`{ link, locale, successUrl, cancelUrl, method? }`: a checkout for the payment
+  request it opens, returning only to the platform's own origin). The token, looked up by its SHA-256 while it hasn't
+  expired, is the only authority, and it reaches only its one thing; they run as a system job (no actor). Refusals
+  (`document-link-refusal`, `DocumentLinkRefusal`): `link-missing`, `return-address-invalid`. The rate limit's
+  question has a null `accountId` and `accessId` for them.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
@@ -500,8 +517,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
   refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
-  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (refused
-  at once without `priority:write`, as `FeedView` always offers it) and `time-entry-start` (only with
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
+  only with `priority:write`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
   (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
   half.

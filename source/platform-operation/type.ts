@@ -55,6 +55,11 @@ export interface PlatformOperation<Input extends z.ZodType = z.ZodType, Output e
   access: readonly PlatformAccess<z.infer<Input>>[];
   /** Whether its output holds prices, made null without `price:read` (`redactPrices`). */
   prices: boolean;
+  /**
+   * Opened by an email's link (`?link=<token>` in its input) instead of an Access: no access alternatives, served
+   * without an Access, the token its only authority (`document-link-operation`).
+   */
+  link?: true;
   run: (run: PlatformOperationRun<z.infer<Input>>) => Promise<z.infer<Output>>;
 }
 

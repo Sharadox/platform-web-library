@@ -2,9 +2,21 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.2
+## 0.3.5
 
 Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0008-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
+## 0.3.4
+
+Narrow layouts fixed at their source: interface-web-library 0.5.2-development.50 and every domain library's build on it (one interface copy). The feed-board's Card override and the LabelSheet wrapper are gone; Put First shows only with priority:write (FeedView's onPutFirst is optional); the Stock page's fixture is a manager's again, the location page's has Move Here, the appointment page and card show the client's choice of times; LabelSheet's visual test checks a phone scrolls from the first label.
+
+## 0.3.3
+
+An email's link opens its one thing without signing in, through the API: `document-link-read` and `document-link-checkout-create` (`document-link-operation`), marked `link` on the operation (no access alternatives, no Access needed, still rate limited per address; the rate limit's `accountId` and `accessId` are null for them), refusing `link-missing` and `return-address-invalid`.
+
+## 0.3.2
+
+Reports as operations (`report-operation`, `report:read`, amounts hidden without `price:read`): `job-history-read` (every row a job's changes left, newest first, with who did it), `report-profit-read` (the net against labor at hourly cost and materials at cost) and the CSV exports `report-time-export`, `report-profit-export` and `report-ledger-export` in the language asked for; `paymentReference`; the registry's libraries get the server too.
 
 ## 0.3.1
 

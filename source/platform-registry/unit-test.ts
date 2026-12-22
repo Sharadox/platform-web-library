@@ -14,6 +14,8 @@ import { createConfigurationOperations } from "@sharadox/platform-web-library/co
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
+import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -53,6 +55,8 @@ test("holds every operation of every domain library, once each", () => {
     createConfigurationOperations(server),
     createPeopleOperations(server),
     createPaymentLinkOperations(options),
+    createReportOperations(options, server.configuration.company.locales),
+    createDocumentLinkOperations(options, server),
     createMaterialOperations(options),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
@@ -64,7 +68,8 @@ test("holds every operation of every domain library, once each", () => {
 test("names only the platform's Actions, each in a way it has", () => {
   const ways = new Map(PLATFORM_ACTIONS.map((action) => [action.identifier, Object.keys(action.ways)]));
   for (const operation of registry.operations) {
-    expect(operation.access.length, operation.name).toBeGreaterThan(0);
+    // Only the operations an email's link opens need no Access, and say so.
+    expect(operation.access.length === 0, operation.name).toBe(operation.link === true);
     for (const { action, way } of operation.access) expect(ways.get(action), operation.name).toContain(way);
   }
 });
@@ -86,12 +91,17 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["own-work", "read", "own"],
   ]);
   expect(access("job-referral-read")).toEqual([["referral", "read", undefined]]);
+  expect(access("document-link-read")).toEqual([]);
+  expect(registry.byName.get("document-link-checkout-create")!.link).toBe(true);
+  expect(registry.byName.get("job-read")!.link).toBeUndefined();
   expect(registry.byName.get("job-payment-request-list")!.prices).toBe(true);
   expect(access("payment-invoice-list")).toEqual([
     ["payment", "read", undefined],
     ["invoice", "read", undefined],
   ]);
   expect(registry.byName.get("payment-uninvoiced-list")!.prices).toBe(true);
+  expect(access("job-history-read")).toEqual([["report", "read", undefined]]);
+  expect(registry.byName.get("report-ledger-export")!.prices).toBe(true);
   expect(access("item-label-read")).toEqual([
     ["item", "read", undefined],
     ["open-job", "read", "open-job"],
