@@ -23,6 +23,13 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.1.0
 
+- Every email in English and Portuguese (email-web-library's layout, the company's look, its attachments: the
+  quotation and terms PDFs, the payment request PDF, the visit's `.ics`), sent from `server.email` with `?link=`
+  tokens (`document_link`, 60 days); `createPlatformMessageSend` implements the `send` seam and
+  `createPlatformReminderSend` the reminders'. Sending a quotation renders and attaches its PDF and plans its
+  follow-ups; approvals plan reminders and tell staff when answered; delivery plans the review request; staff hear of
+  tasks that became ready (`task_blocked_seen`, migration `0006-task-blocked`) and of accounts matching several
+  clients.
 - The screens' frame: the platform's words in English and Portuguese, its areas shown by what the Access may read,
   `PlatformShell` (areas across the top, a side menu gliding to each section) and `PlatformSection` (a `Suspense` and
   a boundary each), and `PlatformScreen`, reads and changes through the registry with the session's Access; a visual

@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import { readAccountLanguage } from "@sharadox/account-web-library/account-language";
+import { pickCompanyLocale } from "@sharadox/platform-web-library/company-locale-pick";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
@@ -32,6 +33,5 @@ export async function readPartyLanguage(
         )
       ).chosen
     : party?.language;
-  const spoken = (language: string) => locales.find((locale) => locale.toLowerCase() === language.toLowerCase());
-  return (chosen && (spoken(chosen) ?? spoken(chosen.split("-")[0]!))) || locales[0]!;
+  return pickCompanyLocale(locales, chosen);
 }

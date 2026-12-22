@@ -56,6 +56,7 @@ export const PLATFORM_TABLES = [
   "work_type",
   "work_type_task_type",
   "work_type_staff_member",
+  "task_blocked_seen",
 ] as const;
 
 /**
@@ -292,6 +293,13 @@ function backupGrantMigration(schema: string): string {
 `;
 }
 
+/** 0006: the open tasks seen blocked, so staff hear when each becomes ready (`tellReadyTasks`). */
+function taskBlockedMigration(): string {
+  return `
+      ${link("task_blocked_seen", [key("task_id", "task", "cascade", true)])}
+`;
+}
+
 /**
  * 0005: work types (owner's decision, 2026-12-21): what staff make (upholstery, sewing, carpentry), apart from their
  * Roles, which say what they may do. A work type groups task types (`work_type_task_type`, from the configuration) and
@@ -319,7 +327,7 @@ function workTypeMigration(): string {
 /**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, the backups' grant and the work types, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant, the work types and the tasks seen blocked, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example
@@ -341,5 +349,6 @@ export function createPlatformMigrations({
     { name: "0003-outside-key", sql: outsideKeyMigration() },
     { name: "0004-backup-grant", sql: backupGrantMigration(schema) },
     { name: "0005-work-type", sql: workTypeMigration() },
+    { name: "0006-task-blocked", sql: taskBlockedMigration() },
   ];
 }
