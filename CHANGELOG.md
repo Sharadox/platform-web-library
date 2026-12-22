@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.22
+
+`report-invoice-export`: the documents (invoices, invoice-receipts, receipts and credit notes, every state) dated in a span as a CSV file, newest first, with Finance's Download Documents columns in the language asked for, formula cells kept as text (`report:read`, priced).
+
 ## 0.3.20
 
 The feed draws each task's materials under it (FeedView's renderMaterials, MaterialLocation): readFeedMaterials reads task-material-list once per job of the feed, all at once, and a job the person may not read whole by each of its feed tasks (assigned-task:read); FeedBoard takes them as materials.

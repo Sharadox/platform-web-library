@@ -5,6 +5,8 @@ import { writeDecimal } from "@sharadox/money-web-library/decimal-write";
 import { multiplyMoney } from "@sharadox/money-web-library/money-multiply";
 import { subtractMoney } from "@sharadox/money-web-library/money-subtract";
 import { createMoney } from "@sharadox/money-web-library/money";
+import { listInvoices } from "@sharadox/invoice-web-library/invoice-list";
+import { INVOICE_WORDS } from "@sharadox/invoice-web-library/invoice-words";
 import { methodWords } from "@sharadox/payment-web-library/payment-words";
 import { createPaymentOperations } from "@sharadox/payment-web-library/payment-operation";
 import { createWorkOperations } from "@sharadox/work-web-library/work-operation-create";
@@ -15,6 +17,7 @@ import { say } from "@sharadox/platform-web-library/platform-words";
 import { paymentReference } from "@sharadox/platform-web-library/payment-reference";
 import { REPORT_WORDS } from "@sharadox/platform-web-library/report-words";
 import type { Money } from "@sharadox/money-web-library/money/type";
+import type { InvoiceSummary } from "@sharadox/invoice-web-library/invoice/type";
 import type { Payment } from "@sharadox/payment-web-library/payment/type";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
 import type { PlatformOptions } from "@sharadox/platform-web-library/platform-options/type";
@@ -147,7 +150,7 @@ const languageOf = (locales: readonly string[], asked: PlatformLocale | undefine
  * (`job-history-read`, newest first: every row its changes left, named by its event, with who did it), its profit
  * (`report-profit-read`: the net, without VAT, against labor at each entry's hourly cost and materials at their supplier
  * order line's or cheapest supplier's cost), and CSV files (`report-time-export`, `report-profit-export`,
- * `report-ledger-export`, in the language asked for, the company's first otherwise; cells that would run as formulas
+ * `report-ledger-export`, `report-invoice-export`, in the language asked for, the company's first otherwise; cells that would run as formulas
  * stay text). Each is `{ name, way, description, input, output, run }`, as the domain libraries' operations.
  *
  * @example
@@ -342,6 +345,60 @@ export function createReportOperations(options: PlatformOptions, locales: readon
           ]),
         ]);
         return { fileName: `payments-${input.from}-${input.to}.csv`, contentType: CSV, text };
+      },
+    },
+    "report-invoice-export": {
+      name: "report-invoice-export",
+      way: "read" as const,
+      description:
+        "Exports the documents (invoices, invoice-receipts, receipts and credit notes, drafts and canceled ones too) dated on the days from and to (inclusive) as a CSV file, the newest first: the number, the ATCUD, the type, the state, the date, the client, the total, the VAT and the currency, its headers and words in `locale` (as Finance's Download Documents).",
+      input: z.object({ from: day, to: day, locale }),
+      output: file,
+      run: async (database: Database, input: { from: string; to: string; locale?: PlatformLocale }) => {
+        checkSpan(input.from, input.to);
+        const language = languageOf(locales, input.locale);
+        const invoices: InvoiceSummary[] = [];
+        let cursor: string | null = null;
+        do {
+          const page = await listInvoices(database, { from: input.from, to: input.to, cursor, limit: 100 }, currency);
+          invoices.push(...page.items);
+          cursor = page.nextCursor;
+        } while (cursor !== null);
+        const parties =
+          invoices.length === 0
+            ? []
+            : await database
+                .selectFrom("party")
+                .select(["id", "name"])
+                .where("id", "in", [...new Set(invoices.map((invoice) => invoice.customerPartyId))])
+                .execute();
+        const names = new Map(parties.map((party) => [party.id, party.name]));
+        const words = FINANCE_WORDS.csv;
+        const text = writeCsv([
+          [
+            words.number,
+            words.atcud,
+            words.kind,
+            words.state,
+            words.day,
+            words.customer,
+            words.total,
+            words.tax,
+            words.currency,
+          ].map((word) => say(word, language)),
+          ...invoices.map((invoice) => [
+            invoice.number ?? "",
+            invoice.atcud ?? "",
+            INVOICE_WORDS.kind[invoice.kind][language],
+            INVOICE_WORDS.state[invoice.state][language],
+            invoice.issuedOn,
+            names.get(invoice.customerPartyId)!,
+            writeDecimal(invoice.total),
+            writeDecimal(invoice.tax),
+            invoice.total.currency,
+          ]),
+        ]);
+        return { fileName: `documents-${input.from}-${input.to}.csv`, contentType: CSV, text };
       },
     },
   };
