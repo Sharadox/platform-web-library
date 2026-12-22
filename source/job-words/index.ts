@@ -22,6 +22,8 @@ export const JOB_WORDS = {
     approvals: { en: "Approvals and Change Orders", pt: "Aprovações e Alterações" },
     payments: { en: "Payments", pt: "Pagamentos" },
     invoices: { en: "Invoices", pt: "Faturas" },
+    visits: { en: "Visits", pt: "Visitas" },
+    referral: { en: "Referral", pt: "Recomendação" },
     time: { en: "Time", pt: "Tempo" },
     details: { en: "Details", pt: "Detalhes" },
     price: { en: "Price and Discounts", pt: "Preço e Descontos" },
@@ -196,18 +198,27 @@ export const JOB_WORDS = {
     totalBefore: { en: "Total Before", pt: "Total Antes" },
     totalAfter: { en: "Total After", pt: "Total Depois" },
   },
-  payment: {
-    scope: {
-      en: "Every payment request and payment of this client, from all their jobs.",
-      pt: "Todos os pedidos de pagamento e pagamentos deste cliente, de todos os seus trabalhos.",
+  invoice: {
+    caption: { en: "Invoices of This Job", pt: "Faturas deste Trabalho" },
+  },
+  visit: {
+    empty: { en: "No Visits Yet", pt: "Ainda Sem Visitas" },
+    emptyText: {
+      en: "Measuring, collection, delivery and installation visits booked for this job show here.",
+      pt: "As visitas de medição, recolha, entrega e instalação marcadas para este trabalho aparecem aqui.",
     },
   },
-  invoice: {
-    scope: {
-      en: "Every invoice of this client, from all their jobs.",
-      pt: "Todas as faturas deste cliente, de todos os seus trabalhos.",
+  referral: {
+    none: { en: "No Referral", pt: "Sem Recomendação" },
+    noneText: {
+      en: "No referral code brought this job.",
+      pt: "Nenhum código de recomendação trouxe este trabalho.",
     },
-    caption: { en: "Invoices of This Client", pt: "Faturas deste Cliente" },
+    arrived: {
+      link: { en: "From a Link", pt: "Por Ligação" },
+      coupon: { en: "Typed as a Coupon", pt: "Escrito como Cupão" },
+      manual: { en: "Set by Staff", pt: "Definido pela Equipa" },
+    },
   },
   time: {
     caption: { en: "Time Spent on This Job", pt: "Tempo Gasto neste Trabalho" },
