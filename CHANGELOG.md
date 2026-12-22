@@ -60,8 +60,6 @@ Vehicles in the configuration: `vehicles` (each by its plate, with its name), ke
 - The Finance screen: `FinancePage` (Owed, Received, To Invoice, Invoices, Refunds and Disputes, Exports with SAF-T
   and CSV) and the shared `PaymentRequestCard` (staff and client modes), composing payment- and invoice-web-library's
   screens through the registry.
-- The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes,
-  links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens.
 - `PlatformFeed`'s `names.workTypes` and `workTypeIds` are optional in the type (`readPlatformFeed` always answers
   them), so feeds made by hand, as the screens' fixtures, still type-check.
 
