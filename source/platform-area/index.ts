@@ -20,9 +20,17 @@ export const PLATFORM_AREAS: readonly PlatformAreaDefinition[] = [
       { action: "assigned-task", way: "read" },
       { action: "stock", way: "read" },
       { action: "supplier-order", way: "write" },
+      { action: "stock-arrival", way: "create" },
     ],
   },
-  { key: "job", segment: "job", read: [{ action: "job", way: "read" }] },
+  {
+    key: "job",
+    segment: "job",
+    read: [
+      { action: "job", way: "read" },
+      { action: "open-job", way: "read" },
+    ],
+  },
   {
     key: "client",
     segment: "client",
@@ -40,6 +48,8 @@ export const PLATFORM_AREAS: readonly PlatformAreaDefinition[] = [
     read: [
       { action: "stock", way: "read" },
       { action: "supplier-order", way: "read" },
+      { action: "stock-arrival", way: "read" },
+      { action: "stock-arrival", way: "create" },
     ],
   },
   {

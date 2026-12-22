@@ -4,6 +4,7 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.2.1
 
+- The screens: the jobs area opens on `open-job:read`, the scanner and stock on `stock-arrival`; receiving goods reads the shelves, the stock items (costs hidden) and the suppliers' names; the visual harness measures sideways overflow against the set width (a phone's browser widens its layout to hide it) and bundles every fixture's dependencies before the first page.
 - `PlatformFeed`'s `names.workTypes` and `workTypeIds` are optional in the type (`readPlatformFeed` always answers
   them), so feeds made by hand, as the screens' fixtures, still type-check.
 

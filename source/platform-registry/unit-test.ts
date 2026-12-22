@@ -85,6 +85,21 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["stock-arrival", "read", undefined],
   ]);
   expect(registry.byName.get("supplier-order-read")?.prices).toBe(true);
+  // Receiving needs the shelves, the items' and the suppliers' names, with costs hidden.
+  for (const name of [
+    "storage-location-list",
+    "storage-location-read",
+    "warehouse-list",
+    "stock-item-list",
+    "stock-item-read",
+  ])
+    expect(access(name)).toEqual([
+      ["stock", "read", undefined],
+      ["stock-arrival", "read", undefined],
+    ]);
+  expect(registry.byName.get("stock-item-list")?.prices).toBe(true);
+  expect(access("party-list")).toContainEqual(["stock-arrival", "read", "party-role"]);
+  expect(access("party-read")).toContainEqual(["stock-arrival", "read", "party-role"]);
   expect(access("staff-link")).toEqual([["staff-access", "write", undefined]]);
   expect(access("task-first-put")).toEqual([["priority", "write", undefined]]);
   expect(access("work-type-list")).toEqual([["configuration", "read", undefined]]);
