@@ -301,7 +301,7 @@ test("each change goes through the registry by name, and the page's data is read
   expect(await actions.onFinish("t")).toBeNull();
   expect(await actions.onHold("t", "No fabric yet")).toBeNull();
   expect(await actions.onResume("t")).toBeNull();
-  expect(await actions.onPutFirst("t")).toBeNull();
+  expect(await actions.onPutFirst!("t")).toBeNull();
   expect(perform.mock.calls).toEqual([
     ["task-start", { taskId: "t" }],
     ["task-finish", { taskId: "t" }],
@@ -312,10 +312,9 @@ test("each change goes through the registry by name, and the page's data is read
   expect(navigation.refresh).toHaveBeenCalledTimes(5);
 });
 
-test("Put First only for those who may set priorities: refused at once otherwise, never sent", async () => {
-  const perform = await draw({ mayPutFirst: Promise.resolve(false) });
-  expect(await view.last!.onPutFirst("t")).toEqual({ reason: "action" });
-  expect(perform).not.toHaveBeenCalled();
+test("Put First only for those who may set priorities: otherwise the feed offers none", async () => {
+  await draw({ mayPutFirst: Promise.resolve(false) });
+  expect(view.last!.onPutFirst).toBeUndefined();
 });
 
 test("a refused change is answered as the work library's screens take it, and nothing is read again", async () => {
@@ -370,5 +369,5 @@ test("while the feed is on its way: the filters, accepting nothing, and the feed
   expect(await view.last!.onFinish("t")).toBeNull();
   expect(await view.last!.onHold("t", "")).toBeNull();
   expect(await view.last!.onResume("t")).toBeNull();
-  expect(await view.last!.onPutFirst("t")).toBeNull();
+  expect(view.last!.onPutFirst).toBeUndefined();
 });

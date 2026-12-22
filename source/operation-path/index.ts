@@ -39,6 +39,7 @@ export const PLATFORM_OBJECTS = [
   "terms-version",
   "party-choice",
   "account",
+  "document-link",
   "file",
 ] as const;
 

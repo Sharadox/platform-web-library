@@ -11,6 +11,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
@@ -18,6 +19,7 @@ import { createFileOperations } from "@sharadox/platform-web-library/file-operat
 import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -54,6 +56,8 @@ interface LibraryOperation {
   input: z.ZodType;
   output: z.ZodType;
   run: (database: never, input: never, context: OperationContext) => Promise<unknown>;
+  /** Opened by an email's link instead of an Access (`document-link-operation`). */
+  link?: true;
 }
 
 type PlatformObject = (typeof PLATFORM_OBJECTS)[number];
@@ -97,6 +101,8 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "party-choice": "client",
   file: "job",
   account: "staff-access",
+  // Opened by an email's link: no Action (see `link`).
+  "document-link": "own-work",
 };
 
 type Access = PlatformAccess;
@@ -167,6 +173,7 @@ const ACCESS: Record<string, Access[]> = {
   "job-appointment-list": ownWork(on("appointment", "read"), "read", ownThing("job", "jobId")),
   // The referrer's code and commission are staff's: the client sees the discount it gave on the job.
   "job-referral-read": [on("referral", "read")],
+  "job-history-read": [on("report", "read")],
   "item-list": [...ownWork(on("item", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
   "item-read": open(on("item", "read")),
   "item-label-read": open(on("item", "read")),
@@ -303,6 +310,10 @@ const PRICED = new Set([
   "job-referral-read",
   "payment-method-read",
   "payment-uninvoiced-list",
+  "report-profit-read",
+  "report-profit-export",
+  "report-time-export",
+  "report-ledger-export",
   "job-total-read",
   "item-list",
   "item-read",
@@ -341,6 +352,9 @@ const LIBRARIES: Library[] = [
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
   (options: PlatformOptions) => createPaymentLinkOperations(options),
+  (options: PlatformOptions, server: PlatformServer) =>
+    createReportOperations(options, server.configuration.company.locales),
+  (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
 ] as unknown as Library[];
 
@@ -436,10 +450,12 @@ function platformOperation(
     description: operation.description,
     input: operation.input,
     output,
-    access:
-      ACCESS[operation.name] ??
-      (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)]),
+    access: operation.link
+      ? []
+      : (ACCESS[operation.name] ??
+        (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)])),
     prices: PRICED.has(operation.name),
+    ...(operation.link ? { link: true as const } : {}),
     run: ({ database, input, context }) => {
       const built = onDatabase(database);
       return runWorkChange(database, built.flow, operation.name, input, (transaction) =>

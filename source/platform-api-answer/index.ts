@@ -99,7 +99,7 @@ export async function answerPlatformApi(request: Request, options: PlatformApiOp
   if (!operation.methods.includes(method))
     return answer(405, { refused: "method" }, { allow: operation.methods.join(", ") });
   const { access, cookie: fromCookie } = await readCallerAccess(request, options);
-  if (!access) return answer(401, { refused: "access" });
+  if (!access && !operation.link) return answer(401, { refused: "access" });
   if (fromCookie && method !== "GET") {
     const origin = request.headers.get("origin");
     if (origin !== address.origin && !(origin !== null && options.origins?.includes(origin)))
@@ -108,8 +108,8 @@ export async function answerPlatformApi(request: Request, options: PlatformApiOp
   const ipAddress = clientAddress(request.headers);
   const wait = await options.limit?.({
     operation: operation.name,
-    accountId: access.accountId,
-    accessId: access.id,
+    accountId: access?.accountId ?? null,
+    accessId: access?.id ?? null,
     clientAddress: ipAddress,
   });
   if (typeof wait === "number") return answer(429, { refused: "limit" }, { "retry-after": String(Math.ceil(wait)) });
