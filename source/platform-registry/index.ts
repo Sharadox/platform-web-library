@@ -11,6 +11,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -132,6 +133,12 @@ const ACCESS: Record<string, Access[]> = {
   "job-start-set": [on("priority", "write")],
   "job-deadline-set": [on("priority", "write")],
   "job-labor-read": [on("report", "read")],
+  // One job's linked things: staff's Action of the thing, or the client whose job it is.
+  "job-payment-request-list": ownWork(on("payment-request", "read"), "read", ownThing("job", "jobId")),
+  "job-invoice-list": ownWork(on("invoice", "read"), "read", ownThing("job", "jobId")),
+  "job-appointment-list": ownWork(on("appointment", "read"), "read", ownThing("job", "jobId")),
+  // The referrer's code and commission are staff's: the client sees the discount it gave on the job.
+  "job-referral-read": [on("referral", "read")],
   "item-list": [...ownWork(on("item", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
   "item-read": open(on("item", "read")),
   "item-label-read": open(on("item", "read")),
@@ -240,6 +247,9 @@ const ACCESS: Record<string, Access[]> = {
 /** The operations whose output holds prices: shown only with `price:read`, or to the client whose work it is. */
 const PRICED = new Set([
   "job-read",
+  "job-payment-request-list",
+  "job-invoice-list",
+  "job-referral-read",
   "job-total-read",
   "item-list",
   "item-read",
@@ -268,6 +278,7 @@ const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>
   () => createReminderOperations(),
   () => createPartyOperations(),
   () => createWorkTypeOperations(),
+  (options: PlatformOptions) => createJobLinkOperations(options),
 ] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

@@ -9,6 +9,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -44,6 +45,7 @@ test("holds every operation of every domain library, once each", () => {
     createReminderOperations(),
     createPartyOperations(),
     createWorkTypeOperations(),
+    createJobLinkOperations(options),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
@@ -71,6 +73,12 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["assigned-task", "read", "assigned"],
     ["open-job", "read", "open-job"],
   ]);
+  expect(access("job-invoice-list")).toEqual([
+    ["invoice", "read", undefined],
+    ["own-work", "read", "own"],
+  ]);
+  expect(access("job-referral-read")).toEqual([["referral", "read", undefined]]);
+  expect(registry.byName.get("job-payment-request-list")!.prices).toBe(true);
   expect(access("item-label-read")).toEqual([
     ["item", "read", undefined],
     ["open-job", "read", "open-job"],
