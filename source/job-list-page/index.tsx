@@ -89,9 +89,9 @@ export function JobListPage({ screen }: JobListPageProperties) {
         return group.open ? (
           section
         ) : (
-          <Suspense key={group.key} fallback={null}>
-            <MayShow allowed={mayAll}>{section}</MayShow>
-          </Suspense>
+          <MayShow key={group.key} allowed={mayAll} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+            {section}
+          </MayShow>
         );
       })}
     </JobListFilter>

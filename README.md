@@ -577,8 +577,7 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   amount that is null, hidden from the account, draws nothing), **`approval-card`** `ApprovalCard({ locale, approval,
 changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteAddress, labels, title? })` and
   `itemLabelAddress(siteAddress, code)`, **`file-list`** `FileList({ locale, caption, files, actions?, empty? })` and
-  `writeByteSize`, **`image-viewer`** `ImageViewer({ locale, images, index, onIndexChange })`, **`may-show`**
-  `MayShow({ allowed, children })`; **`job-words`** `JOB_WORDS`, `configurationName(words, kind, identifier)`;
+  `writeByteSize`, **`image-viewer`** `ImageViewer({ locale, images, index, onIndexChange })`; **`job-words`** `JOB_WORDS`, `configurationName(words, kind, identifier)`;
   **`job-read`** `readJobStatesPage`, `readPartyNames`, `readThrough`, `quiet`; **`job-action`**
   `useJobAction`, `useJobSave`, `useJobCall`.
 - Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's

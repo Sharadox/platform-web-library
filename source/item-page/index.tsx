@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { ItemDetail } from "@sharadox/platform-web-library/item-detail";
 import { ItemLabel } from "@sharadox/platform-web-library/item-label";
@@ -90,20 +89,18 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
           mayWrite={may("item", "write")}
         />
       </Section>
-      <Suspense fallback={null}>
-        <MayShow allowed={may("price", "read")}>
-          <Section locale={locale} id="price">
-            <ItemPrice
-              locale={locale}
-              perform={perform}
-              currency={currency}
-              item={item}
-              totals={totals}
-              mayWrite={may("price", "write")}
-            />
-          </Section>
-        </MayShow>
-      </Suspense>
+      <MayShow allowed={may("price", "read")} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+        <Section locale={locale} id="price">
+          <ItemPrice
+            locale={locale}
+            perform={perform}
+            currency={currency}
+            item={item}
+            totals={totals}
+            mayWrite={may("price", "write")}
+          />
+        </Section>
+      </MayShow>
       <Section locale={locale} id="tasks" fallback={<JobTaskListFallback locale={locale} />}>
         <JobTaskList
           locale={locale}

@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { JobApprovalSection } from "@sharadox/platform-web-library/job-approval-section";
 import { JobInvoiceSection } from "@sharadox/platform-web-library/job-invoice-section";
@@ -96,11 +95,11 @@ function Section({
 }
 
 /** A section only for an account that may. */
-function Gated({ allowed, children }: { allowed: Promise<boolean>; children: ReactNode }) {
+function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; loading: string; children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
-      <MayShow allowed={allowed}>{children}</MayShow>
-    </Suspense>
+    <MayShow allowed={allowed} loading={loading}>
+      {children}
+    </MayShow>
   );
 }
 
@@ -207,7 +206,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
           mayWrite={may("task", "write")}
         />
       </Section>
-      <Gated allowed={may("quotation", "read")}>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("quotation", "read")}>
         <Section screen={screen} id="quotations">
           <JobQuotationSection
             locale={locale}
@@ -223,7 +222,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
           />
         </Section>
       </Gated>
-      <Gated allowed={may("approval", "read")}>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("approval", "read")}>
         <Section screen={screen} id="approvals">
           <JobApprovalSection
             locale={locale}
@@ -235,7 +234,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
           />
         </Section>
       </Gated>
-      <Gated allowed={may("payment-request", "read")}>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("payment-request", "read")}>
         <Section screen={screen} id="payments">
           <JobPaymentSection
             locale={locale}
@@ -249,12 +248,12 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
           />
         </Section>
       </Gated>
-      <Gated allowed={may("invoice", "read")}>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("invoice", "read")}>
         <Section screen={screen} id="invoices">
           <JobInvoiceSection locale={locale} perform={perform} clientPartyId={clientPartyId} invoices={invoices} />
         </Section>
       </Gated>
-      <Gated allowed={may("time-entry", "read")}>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("time-entry", "read")}>
         <Section screen={screen} id="time">
           <JobTimeSection locale={locale} entries={time} tasks={tasks} taskTypes={taskTypes} />
         </Section>
