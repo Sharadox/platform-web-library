@@ -207,6 +207,12 @@ all read it.
   as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
   `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
   `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
+- **`job-commission-adjust`** `adjustJobCommission(database, jobId, flow)`: after a refund, a referred job's
+  commission follows the money that stayed, pending or already earned (referral-web-library's `adjustCommission`);
+  one in a payout, paid or canceled stays as it is. The flow runs it on every `refund-succeeded`, for the jobs whose
+  payment requests the refund gave back; staff can also run referral-web-library's `commission-adjust`
+  (`referral:write`). **`job-commission-base`** `readJobCommissionBase(database, jobId, flow)`: what the commission is
+  computed on, the job's net less the net share of its refunds (`updateJobCommission` uses it too).
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
