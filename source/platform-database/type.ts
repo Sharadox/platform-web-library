@@ -73,6 +73,9 @@ export interface DocumentLinkAppointmentTable extends Row {
   document_link_id: string;
   appointment_id: string;
 }
+export interface TaskBlockedSeenTable extends Row {
+  task_id: string;
+}
 export interface PartyChoiceTable extends Row {
   account_id: string;
 }
@@ -185,6 +188,7 @@ export interface PlatformOwnDatabase {
   document_link_approval: DocumentLinkApprovalTable;
   document_link_appointment: DocumentLinkAppointmentTable;
   party_choice: PartyChoiceTable;
+  task_blocked_seen: TaskBlockedSeenTable;
   party_choice_party: PartyChoicePartyTable;
   job_payment_request: JobPaymentRequestTable;
   job_invoice: JobInvoiceTable;

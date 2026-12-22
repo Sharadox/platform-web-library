@@ -6,6 +6,9 @@ import { createTestQuotation } from "@sharadox/work-web-library/test-quotation";
 import { createTestQuotationJob } from "@sharadox/work-web-library/test-quotation-job";
 import { createPlatformOptions } from "@sharadox/platform-web-library/platform-options";
 import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
+import { recordPayment } from "@sharadox/payment-web-library/payment-record";
+import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payment-request-list";
+import { acceptTestJob, createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
 import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
 import type { TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
 
@@ -49,11 +52,18 @@ test("expires quotations past their last day, retries draft invoices and sends t
     dueAt: new Date("2027-03-09T10:00:00Z"),
   });
   const send = vi.fn(async () => undefined);
+  const message = vi.fn(async () => undefined);
 
   clock = SUNDAY;
-  const quiet = await runPlatformHourly(platformServer, { send });
+  const quiet = await runPlatformHourly(platformServer, { send, message });
   expect(quiet.reminders.quiet).toBe(true);
   expect(quiet.expiredQuotations).toEqual([quotationId]);
+  // The client hears it expired.
+  expect(message).toHaveBeenCalledWith(
+    { identifier: "quotation-expired", audience: "client", subjectId: quotationId, jobId: quotedJobId },
+    expect.anything(),
+  );
+  expect(quiet.readyTasks).toEqual([]);
 
   clock = NOON;
   const run = await runPlatformHourly(platformServer, { send });
@@ -68,4 +78,33 @@ test("uses the real clock unless told", async () => {
   const run = await runPlatformHourly(fresh.server, { send: async () => undefined });
   expect(run.expiredQuotations).toEqual([]);
   await fresh.close();
+});
+
+test("tells staff of the tasks that became ready since the last look, with `message`", async () => {
+  const test_ = await createTestPlatformFlow({ now: () => NOON });
+  const job = await acceptTestJob(test_, [{ itemType: "curtain", quantity: 1, unitAmount: 10_000 }]);
+  const [deposit] = await listJobPaymentRequests(test_.server.database, job.jobId, test_.flow.options.payment);
+  const unpaid = await runPlatformHourly(test_.server, { send: async () => undefined, message: async () => undefined });
+  expect(unpaid.readyTasks).toEqual([]);
+  // Paid where the flow doesn't hear it (a bank transfer recorded elsewhere): the hourly run finds the task ready.
+  await recordPayment(
+    test_.server.database,
+    {
+      payerPartyId: job.clientPartyId,
+      amount: deposit!.request.owed,
+      method: "cash",
+      reference: "R-1",
+      paymentRequestIds: [deposit!.request.id],
+    },
+    { ...test_.flow.options.payment, onEvent: undefined },
+  );
+  const message = vi.fn(async () => undefined);
+  expect((await runPlatformHourly(test_.server, { send: async () => undefined })).readyTasks).toEqual([]);
+  const run = await runPlatformHourly(test_.server, { send: async () => undefined, message });
+  expect(run.readyTasks).toEqual([job.taskIds[0]]);
+  expect(message).toHaveBeenCalledWith(
+    { identifier: "task-ready", audience: "staff", subjectId: job.taskIds[0], jobId: job.jobId },
+    expect.anything(),
+  );
+  await test_.close();
 });

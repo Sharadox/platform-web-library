@@ -8,4 +8,6 @@ export interface PlatformHourly {
   invoices: { issued: number; failed: number };
   /** The reminders sent, canceled, failed and unknown, or that the run fell in the quiet time (`sendDueReminders`). */
   reminders: ReminderSendSummary;
+  /** The tasks staff were told became ready (none without `message`). */
+  readyTasks: string[];
 }
