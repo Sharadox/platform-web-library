@@ -18,6 +18,7 @@ import { readOutsideDates } from "@sharadox/platform-web-library/outside-date-re
 import { planPaymentInvoices } from "@sharadox/platform-web-library/payment-invoice-plan";
 import { readPaymentRequestJob } from "@sharadox/platform-web-library/payment-request-job-read";
 import { planRequestInvoice } from "@sharadox/platform-web-library/request-invoice-plan";
+import { tellReadyTasks } from "@sharadox/platform-web-library/task-ready-tell";
 import { readTaskPlaces } from "@sharadox/platform-web-library/task-job-read";
 import { readPlatformWorkers } from "@sharadox/platform-web-library/worker-read";
 import type { PlatformFlow } from "@sharadox/platform-web-library/platform-flow/type";
@@ -40,7 +41,7 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  *
  * - `onAccepted`: the chosen optional job tasks, the quotation's follow-up and expiry reminders canceled, the payment
  *   schedule (the deposit sent), the referral's commission, `quotation-accepted` to the client and `job-accepted` to
- *   staff.
+ *   staff; its blocked tasks are noted, so staff hear when each becomes ready (`tellReadyTasks`).
  * - `onApplied`: the payment requests follow the change order's difference, the commission is recomputed, and a job
  *   the change left complete goes on (`advanceJob`).
  * - payments: a request sent says `payment-requested`, plans its reminders (`reminders.paymentDays` after its due
@@ -84,6 +85,7 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       await createJobCommission(database, jobId, flow);
       await send({ identifier: "quotation-accepted", audience: "client", subjectId: quotationId, jobId }, database);
       await send({ identifier: "job-accepted", audience: "staff", subjectId: jobId, jobId }, database);
+      await tellReadyTasks(database, flow, jobId);
     },
     onApplied: async (transaction, { changeOrderId, jobId }) => {
       const database = platform(transaction);

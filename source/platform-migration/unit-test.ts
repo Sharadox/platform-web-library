@@ -37,6 +37,7 @@ test("refuses names that aren't plain identifiers", () => {
     "0003-outside-key",
     "0004-backup-grant",
     "0005-work-type",
+    "0006-task-blocked",
   ]);
 });
 

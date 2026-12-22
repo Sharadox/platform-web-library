@@ -14,6 +14,7 @@ import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-ty
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
+import { runMessageChange } from "@sharadox/platform-web-library/message-change-run";
 import { runWorkChange } from "@sharadox/platform-web-library/work-change-run";
 import type { PlatformFlow, PlatformFlowInput } from "@sharadox/platform-web-library/platform-flow/type";
 import { indexPlatformOperations } from "@sharadox/platform-web-library/operation-index";
@@ -346,7 +347,9 @@ function platformOperation(
     run: ({ database, input, context }) => {
       const built = onDatabase(database);
       return runWorkChange(database, built.flow, operation.name, input, (transaction) =>
-        paged(built.operation).run(transaction as never, input as never, context),
+        runMessageChange(transaction, built.flow, operation.name, input, (inner) =>
+          paged(built.operation).run(inner as never, input as never, context),
+        ),
       );
     },
   };

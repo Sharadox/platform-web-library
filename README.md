@@ -115,7 +115,7 @@ Each export has its own entry point (`@sharadox/platform-web-library/<name>`), i
 - **`platform-server`** (type) `PlatformServer`: `database` (the platform's search path), `account` (the account
   system's server on the same database, used through `onAccountPath`), `configuration`, `files` (`fileStorage`,
   `branch`), `paymentProvider?`, `invoicingProvider`, `deliverInvoice?`, `siteAddress` (the platform's address on the
-  branch), `now?`.
+  branch), `email?` (`{ sender, from }`: email-web-library's sender and the site's `EMAIL_SENDER_ADDRESS`), `now?`.
 - **`platform-options`** `createPlatformOptions(server, { hooks?, roleIds? })` → `PlatformOptions`: every library's
   options from the server (`work`, `workOperations`, `stock`, `payment`, `invoice`, `referral`, `schedule`,
   `quietTime`, `file`), with the flow's `PlatformHooks` (`onAccepted`, `onApplied`, `readOutsideBlockers`,
@@ -255,9 +255,10 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 - **`platform-maintenance`** `runPlatformMaintenance(server)` → `{ addresses, providerEvents, uploads, orphanFiles,
 documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
   `sweepOrphanFiles`, expired `document_link` rows).
-- **`platform-hourly`** `runPlatformHourly(server, { send })` → `{ expiredQuotations, invoices: { issued, failed },
-reminders }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with the platform's rules
-  and the configuration's quiet time).
+- **`platform-hourly`** `runPlatformHourly(server, { send, message? })` → `{ expiredQuotations, invoices: { issued,
+  failed }, reminders, readyTasks }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with
+  the platform's rules and the configuration's quiet time); with `message`, `quotation-expired` to each client whose
+  quotation expired and `task-ready` for the tasks that became ready since the last look (`tellReadyTasks`).
 - **`platform-reminder-rule`** `createPlatformReminderRules(server, send)` → the `ReminderRule`s by identifier
   (`PLATFORM_REMINDER_IDENTIFIERS`: `quotation-follow-up`, `quotation-expiring`, `approval-reminder`,
   `appointment-reminder`, `review-request`, `payment-reminder`), each checking its subject still needs it before
@@ -265,10 +266,10 @@ reminders }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDue
 
 ### Accounts
 
-- **`account-party-link`** `linkAccountParty(server, accountId)` → party-web-library's `PartySignInLink`: on a
-  signed-in account's requests until it has its client; linked, the Communication
-  `YOUR_WORK_IS_HERE_COMMUNICATION` (`your-work-is-here`); several matches, a `party_choice` for staff (once while
-  open).
+- **`account-party-link`** `linkAccountParty(server, accountId, { send? })` → party-web-library's `PartySignInLink`:
+  on a signed-in account's requests until it has its client; linked, the Communication
+  `YOUR_WORK_IS_HERE_COMMUNICATION` (`your-work-is-here`, and its email with `send`); several matches, a
+  `party_choice` for staff (once while open), and with `send` the staff Communication `party-link-ambiguous`.
 - **`platform-export-contribution`** `platformExportContribution(server)` → an `AccountExportContribution` for
   `exportAccount`: `PlatformExport` (the account's party, jobs, quotations, payment requests, payments, invoices,
   referral codes and the files it may read, without storage keys).
@@ -282,7 +283,8 @@ import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare
 import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
 
 await preparePlatform(server); // after migratePlatform, on every deploy
-await runPlatformHourly(server, { send: sendReminderEmail }); // GET /api/reminder/send
+const send = createPlatformReminderSend(server);
+await runPlatformHourly(server, { send, message: createPlatformMessageSend(server) }); // GET /api/reminder/send
 ````
 
 ### Flow
@@ -606,6 +608,54 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   `useJobAction`, `useJobSave`, `useJobCall`.
 - Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
   Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
+
+### Emails and Communications
+
+Every email in English and Portuguese, in email-web-library's one layout and the company's look
+(`documents.branding`'s logo as inline images), sent from `"<company.name>" <server.email.from>` (the site's
+`EMAIL_SENDER_ADDRESS`, `communications@web.<domain>`) with Reply-To `documents.email`, in the recipient's language,
+its subject in Title Case ending with its number. email-web-library's layout has no button: the action is the last
+row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bell Communications still are.
+
+- **`platform-message-send`** `createPlatformMessageSend(server)` → `PlatformMessageSend`, P1's `send` seam: a client's
+  or referrer's message is written by its reader and emailed (**`client-email-send`** `sendClientEmail`: to the
+  Party's main email; a page with a `link` gets a new `?link=` token valid `DOCUMENT_LINK_DAYS`, 60; an optional
+  email, a reminder or the review request, is not sent when the Party's account turned it off for that Contact); a
+  staff message goes to the bells of the Roles it concerns, and by email where they keep it on
+  (**`staff-communication-send`** `sendStaffCommunication`). Runs in the change's transaction.
+- **`platform-reminder-send`** `createPlatformReminderSend(server)` → the reminder rules' `PlatformReminderSend`.
+- **The readers** (`ClientEmailRead`): **`quotation-email-read`** (`quotation-sent` with its PDF, `-follow-up`,
+  `-expiring`, `-expired`, `-accepted` with its PDF and the terms' PDF), **`payment-request-email-read`**
+  (`payment-requested` with the request's PDF, rendered and kept the first time; `payment-reminder`),
+  **`payment-email-read`** (`payment-received`, `refund-sent`), **`approval-email-read`** (`approval-requested`,
+  `approval-reminder`), **`appointment-email-read`** (`appointment-offered` with its slots, `-confirmed` with the
+  `.ics`, `-reminder`), **`job-email-read`** (`job-ready`, `job-delivered`, `review-request` to
+  `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`), **`party-email-read`**
+  (`your-work-is-here`, `lead-follow-up`).
+- **`message-change-run`** `runMessageChange(database, flow, name, input, run)` (the registry runs every operation
+  through it): `quotation-send` renders, keeps and attaches the quotation's PDF first, plans its follow-ups and expiry
+  warning and sends `quotation-sent`; `approval-send` sends `approval-requested` and plans its reminders;
+  `approval-approve` and `approval-reject` end them and tell staff (`approval-answered`).
+- **`task-ready-tell`** `tellReadyTasks(transaction, flow, jobId?)`: staff hear of each task that became ready since it
+  was seen blocked (`task_blocked_seen`), once; run on acceptance, by `advanceJob` and hourly.
+- **Delivery** plans the review request (`reminders.reviewDaysAfterDelivery`) when there is a review address.
+- **`document-link-create`** `createDocumentLink(transaction, { type, subjectId, expiresAt })` → the token (only its
+  SHA-256 is kept); **`document-link-read`** `readDocumentLink(database, token, now?)` → `{ type, subjectId,
+expiresAt }` or null: what a `?link=` opens.
+- **`email-words`** `PLATFORM_EMAIL_WORDS`, `readEmailWords(locale)`; types `PlatformEmailIdentifier`,
+  `PlatformStaffIdentifier` (together `PlatformMessageIdentifier`). **`platform-email-write`**
+  `writePlatformEmail(configuration, { identifier, locale, values, rows?, address?, optional? })` →
+  `{ subject, html, text, inlineImages }`. **`email-format`** `createEmailFormat(locale, timeZone)`.
+  **`company-locale-pick`** `pickCompanyLocale(locales, chosen?)`. **`website-address-write`**
+  `writeWebsiteAddress(website)`. For tests: **`test-email-sender`** `createTestEmailSender()`.
+
+```ts
+const server: PlatformServer = {
+  ...rest,
+  email: { sender: createAmazonSesSender(ses), from: process.env.EMAIL_SENDER_ADDRESS! },
+};
+const registry = createPlatformRegistry(server, { send: createPlatformMessageSend(server), roleIds });
+```
 
 ## License
 

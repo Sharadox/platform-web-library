@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import type { AccountServer } from "@sharadox/account-web-library/account-server/type";
+import type { EmailSender } from "@sharadox/email-web-library/email-sender/type";
 import type { FileStorage } from "@sharadox/file-web-library/file-storage/type";
 import type { PaymentProvider } from "@sharadox/payment-web-library/payment-provider/type";
 import type { InvoicingProvider } from "@sharadox/invoice-web-library/invoicing-provider/type";
@@ -27,6 +28,12 @@ export interface PlatformServer {
   deliverInvoice?: InvoiceOptions["deliver"];
   /** The platform's own address on this branch (`https://platform.example.com`): labels and links point there. */
   siteAddress: string;
+  /**
+   * Sends the platform's emails (email-web-library's sender: Amazon SES with the site's role in production) from
+   * `from`, the site's `EMAIL_SENDER_ADDRESS` (`communications@web.<domain>`), under the company's name; replies go to
+   * `documents.email`. Without it nothing is emailed (bell Communications still are).
+   */
+  email?: { sender: EmailSender; from: string };
   /** The clock (the real one unless told). */
   now?: () => Date;
 }

@@ -53,7 +53,26 @@ test("takes a job from accepted to closed: the rest asked once done, ready and d
   });
   for (const taskId of job.taskIds) await finishTask(database, { taskId }, test_.flow.options.workOperations);
   const messages = test_.messages.length;
-  const after = await advanceJob(database, { jobId: job.jobId, before }, test_.flow);
+  const { reminders } = test_.server.configuration;
+  const reviewing = {
+    ...test_.flow,
+    server: {
+      ...test_.server,
+      configuration: {
+        ...test_.server.configuration,
+        reminders: { ...reminders, reviewAddress: "https://g.page/r/x" },
+      },
+    },
+  };
+  const after = await advanceJob(database, { jobId: job.jobId, before }, reviewing);
+  // The review request, `reviewDaysAfterDelivery` days later at the start of the working day.
+  expect(
+    await database
+      .selectFrom("reminder")
+      .select(["identifier", "due_at"])
+      .where("subject_id", "=", job.jobId)
+      .execute(),
+  ).toEqual([{ identifier: "review-request", due_at: new Date("2027-01-07T09:00:00Z") }]);
   expect(after).toMatchObject({ ready: true, delivered: true, paid: false, closed: false });
   expect(test_.messages.slice(messages).map((message) => message.identifier)).toEqual([
     "payment-requested",
@@ -74,7 +93,10 @@ test("delivers a complete job the work hasn't delivered yet", async () => {
     await database.insertInto("task_started").values({ task_id: taskId }).execute();
     await database.insertInto("task_finished").values({ task_id: taskId }).execute();
   }
-  expect(await advanceJob(database, { jobId: job.jobId }, test_.flow)).toMatchObject({ delivered: true });
+  const before = await readJobProgress(database, job.jobId, test_.flow);
+  expect(await advanceJob(database, { jobId: job.jobId, before }, test_.flow)).toMatchObject({ delivered: true });
+  // No review address: no review request.
+  expect(await database.selectFrom("reminder").select("id").where("subject_id", "=", job.jobId).execute()).toEqual([]);
 });
 
 test("leaves a job that isn't accepted as it is", async () => {

@@ -91,7 +91,11 @@ test("payments: received, refunded, paid and canceled requests, and requests of 
     },
     options.payment,
   );
-  expect(since(count)).toEqual([["payment-received", "client"]]);
+  // The deposit paid, the cushion's sewing is no longer blocked: its Roles hear it.
+  expect(since(count)).toEqual([
+    ["payment-received", "client"],
+    ["task-ready", "staff"],
+  ]);
   expect((await reminders(deposit!.request.id)).map((reminder) => reminder.state)).toEqual([
     "canceled",
     "canceled",

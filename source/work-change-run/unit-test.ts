@@ -131,6 +131,8 @@ test("accepting asks for the deposit; finishing the last task sends the request 
   const jobId = await acceptJob("Curtains");
   expect(await requestsOf(jobId)).toEqual(["sent", "draft"]);
   expect(messages.map(({ identifier }) => identifier)).toContain("payment-requested");
+  // Sending through the registry tells the client (the flow's `runMessageChange`).
+  expect(messages.map(({ identifier }) => identifier)).toContain("quotation-sent");
   const [deposit] = await requestsOf(jobId, true);
   await api(agent, "/api/payment/record", {
     payerPartyId: evaPartyId,
