@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.24
+
+Client uploads: a client may upload files to their own jobs, their items and approvals (`own-work:write`, `ownWorkUpload`, checked when starting and completing; never a task nor another client's; never kept from them), the bytes passing file-web-library's `checkUpload` at completion like every upload.
+
 ## 0.3.23
 
 `report-invoice-export`: the documents (invoices, invoice-receipts, receipts and credit notes, every state) dated in a span as a CSV file, newest first, with Finance's Download Documents columns in the language asked for, formula cells kept as text (`report:read`, priced).

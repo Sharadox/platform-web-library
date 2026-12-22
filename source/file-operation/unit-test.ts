@@ -147,17 +147,6 @@ test("lets the workshop see an open job's photos and add photos of its own tasks
   });
   expect((await call(stranger, "/api/file/list", { thing: "job", thingId: jobId })).status).toBe(403);
   expect((await call(client, "/api/file/list", { thing: "job", thingId: otherJobId })).status).toBe(403);
-  expect(
-    (
-      await call(client, "/api/file/upload-create", {
-        thing: "job",
-        thingId: jobId,
-        fileName: "a.png",
-        contentType: "image/png",
-        byteSize: 1,
-      })
-    ).status,
-  ).toBe(403);
   // A task's photo the manufacturer took is theirs to delete.
   expect(await call(manufacturer, "/api/file/delete", { fileId })).toEqual({ status: 200, body: { result: null } });
 });
@@ -283,4 +272,70 @@ test("shows the client the photos of their approvals and tasks, the job's own ta
     expect((await call(client, "/api/file/read", { fileId })).status).toBe(200);
     expect((await call(stranger, "/api/file/read", { fileId })).status).toBe(403);
   }
+});
+
+test("lets a client upload to their own job, its items and approvals, checked for real, never kept from them", async () => {
+  const { approvalId } = (
+    await call(manager, "/api/approval/create", { jobId, title: "Colour", kind: "material", itemIds: [itemId] })
+  ).body.result! as { approvalId: string };
+  const photo = await createTestImage("jpeg");
+  for (const [thing, thingId] of [
+    ["job", jobId],
+    ["item", itemId],
+    ["approval", approvalId],
+  ] as const) {
+    // Asking to keep it from staff's client view is ignored: a client's own upload is always theirs to see.
+    const done = await upload(client, { thing, thingId, staffOnly: true }, photo, {
+      fileName: "window.jpg",
+      contentType: "image/jpeg",
+    });
+    expect(done, thing).toMatchObject({
+      status: 200,
+      body: { result: { contentType: "image/jpeg", staffOnly: false } },
+    });
+    const { fileId } = done.body.result! as { fileId: string };
+    expect([...storage().objects.keys()].some((key) => key.endsWith(`/${fileId}.jpg`))).toBe(true);
+    expect((await call(client, "/api/file/list", { thing, thingId })).body.result).toMatchObject({
+      items: expect.arrayContaining([expect.objectContaining({ fileId })]),
+    });
+    expect((await call(manager, "/api/file/read", { fileId })).status).toBe(200);
+    expect((await call(stranger, "/api/file/read", { fileId })).status).toBe(403);
+  }
+  // The type comes from the bytes: a PDF named and declared as a photo is refused, and so is a PDF on an item (photos
+  // only), whatever it is called.
+  const pdf = await createTestPdf();
+  expect(
+    await upload(client, { thing: "job", thingId: jobId }, pdf, { fileName: "window.jpg", contentType: "image/jpeg" }),
+  ).toMatchObject({ status: 409, body: { refused: "upload-mismatch" } });
+  expect(
+    await upload(client, { thing: "item", thingId: itemId }, pdf, {
+      fileName: "window.jpg",
+      contentType: "image/jpeg",
+    }),
+  ).toMatchObject({ status: 409, body: { refused: "upload-type" } });
+  // Never another client's job, nor a task (the workshop's), nor anything without its id or that isn't there.
+  for (const where of [
+    { thing: "job", thingId: otherJobId },
+    { thing: "task", thingId: taskId },
+    { thing: "party", thingId: MISSING },
+    { thing: "item", thingId: MISSING },
+    { thing: "approval", thingId: MISSING },
+    { thing: "job" },
+  ])
+    expect((await upload(client, where, photo)).status, JSON.stringify(where)).toBe(403);
+  expect((await upload(stranger, { thing: "job", thingId: jobId }, photo)).status).toBe(403);
+  // Completing names the thing again: another client's job is refused there too.
+  const started = (
+    await call(client, "/api/file/upload-create", {
+      thing: "job",
+      thingId: jobId,
+      fileName: "a.png",
+      contentType: "image/png",
+      byteSize: 10,
+    })
+  ).body.result! as { uploadId: string };
+  expect(
+    (await call(client, "/api/file/upload-complete", { uploadId: started.uploadId, thing: "job", thingId: otherJobId }))
+      .status,
+  ).toBe(403);
 });
