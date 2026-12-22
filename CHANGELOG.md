@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.20
+## 0.3.21
 
 A new item's usual materials: accepting a quotation or applying a change order puts each new item's item type materials whose SKU the catalogue has on the item's first task (taken from stock, the item's quantity); `copyItemTypeMaterials`.
+
+## 0.3.20
+
+The feed draws each task's materials under it (FeedView's renderMaterials, MaterialLocation): readFeedMaterials reads task-material-list once per job of the feed, all at once, and a job the person may not read whole by each of its feed tasks (assigned-task:read); FeedBoard takes them as materials.
 
 ## 0.3.19
 

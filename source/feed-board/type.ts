@@ -1,4 +1,5 @@
 import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
+import type { FeedMaterials } from "@sharadox/platform-web-library/feed-material-read/type";
 import type { FeedFilterValue } from "@sharadox/platform-web-library/feed-filter/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
@@ -22,6 +23,11 @@ export interface FeedBoardProperties {
   mayTime: Promise<boolean>;
   /** Whether the person may put a task first (`priority:write`); without it, Put First is refused at once. */
   mayPutFirst: Promise<boolean>;
+  /**
+   * Each task's materials by task id (`readFeedMaterials`), on their way: drawn under each task once they come in;
+   * without it, none.
+   */
+  materials?: Promise<FeedMaterials>;
   /** The person's staff member, whose timer Start Timer starts; without it, no Start Timer. */
   staffMemberId?: string;
   /** The filter the page's address holds (`readFeedFilter`). */

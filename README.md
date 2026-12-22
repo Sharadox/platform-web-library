@@ -577,7 +577,7 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
 - **`feed-page`** `FeedPage({ screen, filter, staffMemberId? })`, `/<locale>/feed`, and `FEED_SECTIONS` (Now, Next,
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
-  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
+  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips), `task-material-list` (`readFeedMaterials`: each task's materials under it, one read per job),
   `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
   only with `priority:write`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
