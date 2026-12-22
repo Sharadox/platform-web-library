@@ -8,6 +8,7 @@ import { createOperationContext } from "@sharadox/work-web-library/operation-con
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { asPlatformActor } from "@sharadox/platform-web-library/platform-actor";
+import { deliverPlatformMessages } from "@sharadox/platform-web-library/platform-message-deliver";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
 import type { PlatformAccess, PlatformCaller } from "@sharadox/platform-web-library/platform-operation/type";
 import type { PlatformAnswer, PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
@@ -65,7 +66,8 @@ function refusalOf(error: unknown): PlatformAnswer | undefined {
  * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
  * person, the address and browser; never from the input), runs it as the caller's Application Account
  * (`asPlatformActor`, so the audit columns name them), and hides prices from a caller without
- * `price:read` (unless the work is the caller's own). A refusal answers its reason and status (`PlatformAnswer`):
+ * `price:read` (unless the work is the caller's own). Once the change committed, it sends what the change told
+ * (`deliverPlatformMessages`: the emails and Communications its messages wrote to the outbox). A refusal answers its reason and status (`PlatformAnswer`):
  * the first alternative's, `authentication` when a fresh Authentication would do, or `scope` when the Action is
  * allowed but the thing isn't the caller's.
  *
@@ -123,6 +125,7 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
     if (refusal) return refusal;
     throw error;
   }
+  await deliverPlatformMessages(server);
   if (operation.prices && !OWN_ACTIONS.has(granted.alternative.action)) {
     const prices = await ask(server, access, "price", "read");
     if (!prices.allowed) result = redactPrices(result);
