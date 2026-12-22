@@ -4,7 +4,7 @@ import {
   CONFIGURATION_FIXTURE_WORDS,
   testWorkConfiguration,
 } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
-import { testWarehouses } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
+import { WAREHOUSES } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
 import { testStaff, testTeams, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
 
 /** The Configuration area for the administrator: every section. */
@@ -14,7 +14,7 @@ export default function ConfigurationPageFixture() {
     words: CONFIGURATION_FIXTURE_WORDS,
     results: {
       "configuration-read": testWorkConfiguration(),
-      "warehouse-list": { items: testWarehouses(), nextCursor: null },
+      "warehouse-list": { items: WAREHOUSES, nextCursor: null },
       "staff-list": { items: staff, nextCursor: null },
       "staff-read": (input: unknown) =>
         staff.find(({ id }) => id === (input as { staffMemberId: string }).staffMemberId),

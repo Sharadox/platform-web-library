@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { StaffView } from "@sharadox/platform-web-library/staff-view";
 import { CONFIGURATION_FIXTURE_WORDS } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
-import { testStaff, testTeams, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
+import { testStaff, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
 import type { StaffMemberWithCosts } from "@sharadox/platform-web-library/staff-view/type";
 
 const refresh = vi.fn();
@@ -33,7 +33,6 @@ const draw = async (
           currency="EUR"
           today="2027-01-05"
           staff={Promise.resolve(staff)}
-          teams={Promise.resolve(testTeams())}
           writable={Promise.resolve(writable)}
           workTypes={Promise.resolve(testWorkTypes())}
           linkable={Promise.resolve(linkable)}
@@ -47,12 +46,12 @@ const draw = async (
 
 const card = (name: string) => screen.getAllByText(name)[0]!.closest("li")!;
 
-test("each staff member with whether it is linked and the hourly cost in effect today; the teams", async () => {
+test("each staff member with whether it is linked and the hourly cost in effect today", async () => {
   await draw();
   expect(within(card("Graça Magalhães")).getByText("€13.00 · From 1 January 2027")).toBeTruthy();
   expect(within(card("Seasonal Helper From the Summer Fair")).getByText("Not Set")).toBeTruthy();
   expect(within(card("Seasonal Helper From the Summer Fair")).getByText("Not Linked")).toBeTruthy();
-  expect(screen.getByText("Fitters")).toBeTruthy();
+  expect(screen.queryByText("Fitters")).toBeNull();
   expect(screen.getByText(/set in the account system/)).toBeTruthy();
 });
 
@@ -76,25 +75,8 @@ test("Set Hourly Cost from today, and Add Staff Member, through the staff's oper
   expect(refresh).toHaveBeenCalledTimes(2);
 });
 
-test("Add Team and Edit go through the schedule's operations", async () => {
-  const perform = await draw();
-  fireEvent.click(screen.getByRole("button", { name: "Add Team" }));
-  const identifier = screen.getByRole("textbox", { name: /Identifier/ });
-  fireEvent.change(identifier, { target: { value: "drivers" } });
-  fireEvent.click(screen.getByLabelText("Graça Magalhães"));
-  await act(async () => fireEvent.submit(identifier.closest("form")!));
-  expect(perform).toHaveBeenCalledWith("team-create", {
-    identifier: "drivers",
-    memberIds: [testStaff()[1]!.accountId],
-  });
-  fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
-  const edited = screen.getByRole("textbox", { name: /Identifier/ });
-  await act(async () => fireEvent.submit(edited.closest("form")!));
-  expect(perform).toHaveBeenCalledWith("team-update", expect.objectContaining({ teamId: testTeams()[0]!.id }));
-});
-
-test("teams change through the schedule's operations; a refusal asks to confirm it's you", async () => {
-  const perform = await draw(
+test("a refusal asks to confirm it's you, and isn't read again", async () => {
+  await draw(
     testStaff(),
     true,
     vi.fn(async (): Promise<Answer> => ({ reason: "authentication" })),
@@ -103,9 +85,6 @@ test("teams change through the schedule's operations; a refusal asks to confirm 
   fireEvent.click(within(helper).getByRole("button", { name: "Set Hourly Cost" }));
   await act(async () => fireEvent.click(within(helper).getByRole("button", { name: "Save" })));
   expect(screen.getAllByText("Please confirm it's you first, then try again.").length).toBeGreaterThan(0);
-  const deleteTeam = screen.getAllByRole("button", { name: /Delete/ })[0]!;
-  await act(async () => fireEvent.click(deleteTeam));
-  expect(perform).toHaveBeenCalledWith("team-delete", { teamId: testTeams()[0]!.id });
   expect(refresh).not.toHaveBeenCalled();
 });
 

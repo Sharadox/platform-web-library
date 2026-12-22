@@ -8,6 +8,10 @@ import { StaffView } from "@sharadox/platform-web-library/staff-view";
 import { TaskTemplateView } from "@sharadox/platform-web-library/task-template-view";
 import { TaskTypeView } from "@sharadox/platform-web-library/task-type-view";
 import { TaxRateView } from "@sharadox/platform-web-library/tax-rate-view";
+import { AllowedContent } from "@sharadox/platform-web-library/allowed-content";
+import { scheduleResources } from "@sharadox/platform-web-library/schedule-resource";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
+import { TeamView } from "@sharadox/platform-web-library/team-view";
 import { WarehouseView } from "@sharadox/platform-web-library/warehouse-view";
 import styles from "./index.module.scss";
 import type { ReactNode } from "react";
@@ -70,29 +74,44 @@ export function ConfigurationPage({ screen, currency, timeZone, now = new Date()
       <p className={styles.notice}>{text}</p>
     </Card>
   );
+  const resources = Promise.all([teams, staff]).then(([teamList, members]) =>
+    scheduleResources({ words, teams: teamList, staff: members ?? [], vehicles: [] }),
+  );
   const contents: Record<string, ReactNode> = {
     "item-types": <ItemTypeView {...work} currency={currency} />,
     "task-types": <TaskTypeView {...work} />,
     "task-templates": <TaskTemplateView {...work} />,
     "payment-schedule": notice(say(CONFIGURATION_WORDS.notice.paymentSchedule, locale)),
     warehouses: (
-      <WarehouseView locale={locale} words={words} allowed={stock} warehouses={warehouses} perform={perform} />
+      <AllowedContent allowed={stock} notice={say(PLATFORM_WORDS.common.unreadable, locale)}>
+        <WarehouseView
+          locale={locale}
+          words={words}
+          warehouses={warehouses}
+          mayDelete={screen.may("stock", "delete")}
+          perform={perform}
+        />
+      </AllowedContent>
     ),
     "tax-rates": <TaxRateView {...work} />,
     "terms-versions": notice(say(CONFIGURATION_WORDS.notice.termsVersions, locale)),
     staff: (
-      <StaffView
-        locale={locale}
-        words={words}
-        currency={currency}
-        today={zonedParts(now, timeZone).date}
-        staff={staff}
-        teams={teams}
-        workTypes={workTypes}
-        writable={screen.may("staff", "write")}
-        linkable={screen.may("staff-access", "write")}
-        perform={perform}
-      />
+      <>
+        <StaffView
+          locale={locale}
+          words={words}
+          currency={currency}
+          today={zonedParts(now, timeZone).date}
+          staff={staff}
+          workTypes={workTypes}
+          writable={screen.may("staff", "write")}
+          linkable={screen.may("staff-access", "write")}
+          perform={perform}
+        />
+        <MayShow allowed={screen.may("staff", "read")} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+          <TeamView locale={locale} words={words} teams={teams} resources={resources} perform={perform} />
+        </MayShow>
+      </>
     ),
   };
   return CONFIGURATION_SECTIONS.map((section) => (

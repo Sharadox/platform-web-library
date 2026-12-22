@@ -30,7 +30,7 @@ function TemplateCards({ locale, words, configuration, writable, perform }: Task
   const nothing = say(CONFIGURATION_WORDS.field.nothing, locale);
   const waitsFor = say(CONFIGURATION_WORDS.field.after, locale);
   const taskName = (type: ItemTypeConfiguration, key: string) =>
-    configurationWord(words, "task_type", type.tasks.find((task) => task.key === key)?.taskType ?? key);
+    configurationWord(words, "task_type")(type.tasks.find((task) => task.key === key)?.taskType ?? key);
   const tasksOf = (type: ItemTypeConfiguration) => (
     <ol className={styles.tasks}>
       {type.tasks.map((task) => (
@@ -47,7 +47,7 @@ function TemplateCards({ locale, words, configuration, writable, perform }: Task
     <ul className={styles.list}>
       {itemTypes.map((type) => (
         <li key={type.identifier} className={styles.item}>
-          <Card title={configurationWord(words, "item_type", type.identifier)}>
+          <Card title={configurationWord(words, "item_type")(type.identifier)}>
             {type.tasks.length === 0 ? (
               <p className={styles.notice}>{say(CONFIGURATION_WORDS.notice.noTasks, locale)}</p>
             ) : (

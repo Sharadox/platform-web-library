@@ -40,7 +40,7 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
   const rateName = (type: ItemTypeConfiguration) => {
     const rate = taxRates.find((one) => one.identifier === chosenRate(type));
     return rate
-      ? `${configurationWord(words, "tax_rate", rate.identifier)} (${writeRate(rate.basisPoints, locale)})`
+      ? `${configurationWord(words, "tax_rate")(rate.identifier)} (${writeRate(rate.basisPoints, locale)})`
       : "";
   };
   return (
@@ -48,7 +48,7 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
       {itemTypes.map((type) => (
         <li key={type.identifier} className={styles.item}>
           <Card
-            title={configurationWord(words, "item_type", type.identifier)}
+            title={configurationWord(words, "item_type")(type.identifier)}
             description={[
               say(CONFIGURATION_WORDS.unit[type.unit ?? "unit"], locale),
               say(CONFIGURATION_WORDS.withdrawal[type.withdrawal], locale),
@@ -76,7 +76,7 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
                     defaultValue={chosenRate(type) ?? ""}
                     options={taxRates.map((rate) => ({
                       value: rate.identifier,
-                      label: `${configurationWord(words, "tax_rate", rate.identifier)} (${writeRate(rate.basisPoints, locale)})`,
+                      label: `${configurationWord(words, "tax_rate")(rate.identifier)} (${writeRate(rate.basisPoints, locale)})`,
                     }))}
                   />
                 </div>

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { ConfigurationPage } from "@sharadox/platform-web-library/configuration-page";
@@ -8,7 +8,7 @@ import {
   CONFIGURATION_FIXTURE_WORDS,
   testWorkConfiguration,
 } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
-import { testWarehouses } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
+import { WAREHOUSES } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
 import { testStaff, testTeams, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -18,7 +18,7 @@ afterEach(cleanup);
 const staff = testStaff();
 const results = {
   "configuration-read": vi.fn(() => testWorkConfiguration()),
-  "warehouse-list": vi.fn(() => ({ items: testWarehouses(), nextCursor: null })),
+  "warehouse-list": vi.fn(() => ({ items: WAREHOUSES, nextCursor: null })),
   "staff-list": vi.fn(() => ({
     items: staff.map(({ id, name, accountId, createdAt }) => ({ id, name, accountId, createdAt })),
     nextCursor: null,
@@ -60,15 +60,19 @@ test("the eight sections, the work's configuration read once, each staff member 
   expect(results["configuration-read"]).toHaveBeenCalledTimes(1);
   expect(results["staff-read"]).toHaveBeenCalledTimes(staff.length);
   expect(screen.getByRole("region", { name: "Warehouses" }).textContent).toContain("Showroom and Office");
+  expect(screen.getByRole("region", { name: "Staff" }).textContent).toContain("Fitters");
   expect(screen.getByRole("region", { name: "Payment Schedule" }).textContent).toContain("company's configuration");
   expect(screen.getByRole("region", { name: "Staff" }).textContent).toContain("Graça Magalhães");
   expect(screen.getByRole("region", { name: "Staff" }).textContent).toContain("Carpentry, Upholstery");
   expect(screen.getAllByRole("button", { name: "Unlink" }).length).toBe(3);
 });
 
-test("a manager (without `staff-access:write`) doesn't link staff to Accounts", async () => {
-  await draw(["staff-access:write"]);
+test("a manager (without `staff-access:write`) doesn't link staff to Accounts; without `stock:delete`, no Delete", async () => {
+  await draw(["staff-access:write", "stock:delete"]);
   expect(screen.queryByRole("button", { name: /Unlink|Link Account/ })).toBeNull();
+  expect(
+    within(screen.getByRole("region", { name: "Warehouses" })).queryByRole("button", { name: /Delete/ }),
+  ).toBeNull();
 });
 
 test("what the account may not read isn't read", async () => {

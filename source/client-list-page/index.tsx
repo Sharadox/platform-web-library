@@ -4,6 +4,7 @@ import { ClientSearch } from "@sharadox/platform-web-library/client-search";
 import { CLIENT_LIST_SECTIONS } from "@sharadox/platform-web-library/client-words";
 import { PartyListView } from "@sharadox/platform-web-library/party-list-view";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
+import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
@@ -31,9 +32,9 @@ const NO_PAGE: Page<PartySummary> = { items: [], nextCursor: null };
  */
 export function ClientListPage({ screen, search }: ClientListPageProperties) {
   const { locale, perform } = screen;
-  const adding = Promise.all(LISTS.map(({ action }) => screen.may(action, "create"))).then((ways) =>
-    ways.some(Boolean),
-  );
+  const adding = readScreenWays(screen, {
+    add: LISTS.map(({ action }) => ({ action, way: "create" as const })),
+  }).then(({ add }) => add);
   const label = (key: string) => say(CLIENT_LIST_SECTIONS.find((section) => section.key === key)!.label, locale);
   return (
     <>

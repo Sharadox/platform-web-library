@@ -11,7 +11,6 @@ import { useScreenAction } from "@sharadox/interface-web-library/screen-action";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { MoneyField } from "@sharadox/money-web-library/money-field";
-import { TeamSection } from "@sharadox/schedule-web-library/team-section";
 import { localeTag, writeDay, writeMoney } from "@sharadox/work-web-library/work-words";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
@@ -35,7 +34,6 @@ function StaffCards({
   currency,
   today,
   staff,
-  teams,
   workTypes,
   writable,
   linkable,
@@ -67,12 +65,7 @@ function StaffCards({
     if (error === null) router.refresh();
     return error;
   };
-  const change = async (name: string, input: unknown) => {
-    const answer = await toScreenAnswer(perform(name, input));
-    if (answer === null) router.refresh();
-    return answer;
-  };
-  const typeName = (identifier: string) => configurationWord(words, "work_type", identifier);
+  const typeName = (identifier: string) => configurationWord(words, "work_type")(identifier);
   const typesOf = (memberId: string) => types.filter((type) => type.staffMemberIds.includes(memberId));
   const unlink = async (memberId: string) => {
     if (await run(() => toScreenAnswer(perform("staff-unlink", { staffMemberId: memberId })))) router.refresh();
@@ -205,15 +198,6 @@ function StaffCards({
           ))}
         </ul>
       )}
-      <TeamSection
-        locale={locale}
-        teams={teams}
-        people={members.flatMap((member) => (member.accountId ? [{ id: member.accountId, label: member.name }] : []))}
-        teamLabel={(identifier) => configurationWord(words, "team", identifier)}
-        onCreate={(team) => change("team-create", team)}
-        onUpdate={(team) => change("team-update", team)}
-        onDelete={(teamId) => change("team-delete", { teamId })}
-      />
     </div>
   );
 }
@@ -221,12 +205,12 @@ function StaffCards({
 /**
  * The Configuration area's Staff: who has which Role is the account system's (said here), Add Staff Member
  * (`staff-create`), one card per staff member (linked to an Account or not) with the hourly cost in effect today
- * read-only, Set Hourly Cost from today (`staff-hourly-cost-set`), and the teams (schedule-web-library's
- * `TeamSection`, its members ticked from the linked staff). Changing the staff needs a fresh Authentication: a
+ * read-only, Set Hourly Cost from today (`staff-hourly-cost-set`). The teams are the configuration page's
+ * (`TeamView`). Changing the staff needs a fresh Authentication: a
  * refusal asks to confirm it's you.
  *
  * @example
- * <StaffView locale="en" words={screen.words} currency="EUR" today="2027-01-05" staff={staff} teams={teams} writable={writable} perform={perform} />
+ * <StaffView locale="en" words={screen.words} currency="EUR" today="2027-01-05" staff={staff} writable={writable} perform={perform} />
  */
 export function StaffView(properties: StaffViewProperties) {
   return (

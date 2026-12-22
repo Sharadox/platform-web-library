@@ -34,7 +34,7 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
   const { taskTypes } = read;
   if (taskTypes.length === 0) return <EmptyState compact title={say(CONFIGURATION_WORDS.notice.noTaskTypes, locale)} />;
   const roles = [...new Set(taskTypes.flatMap((type) => type.roles))].sort();
-  const roleName = (role: string) => configurationWord(words, "role", role);
+  const roleName = (role: string) => configurationWord(words, "role")(role);
   const minutes = (type: TaskTypeConfiguration) =>
     type.durationMinutes === undefined
       ? []
@@ -43,7 +43,7 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
     <ul className={styles.list}>
       {taskTypes.map((type) => (
         <li key={type.identifier} className={styles.item}>
-          <Card title={configurationWord(words, "task_type", type.identifier)}>
+          <Card title={configurationWord(words, "task_type")(type.identifier)}>
             {FLAGS.some((flag) => type[flag]) && (
               <div className={styles.badges}>
                 {FLAGS.filter((flag) => type[flag]).map((flag) => (

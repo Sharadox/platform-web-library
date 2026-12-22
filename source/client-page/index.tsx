@@ -6,6 +6,7 @@ import { ClientNoteView } from "@sharadox/platform-web-library/client-note-view"
 import { ClientPaymentView } from "@sharadox/platform-web-library/client-payment-view";
 import { CLIENT_SECTIONS } from "@sharadox/platform-web-library/client-words";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
+import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import type { ReactNode } from "react";
 import type { Page } from "@sharadox/interface-web-library/page/type";
@@ -32,9 +33,9 @@ export function ClientPage({ screen, partyId, timeZone, currency, now = new Date
     const allowed = screen.may(action, "read");
     return { allowed, data: allowed.then((may) => (may ? read() : otherwise)) };
   };
-  const writable = Promise.all(["client", "supplier", "referral"].map((action) => screen.may(action, "write"))).then(
-    (ways) => ways.some(Boolean),
-  );
+  const writable = readScreenWays(screen, {
+    write: ["client", "supplier", "referral"].map((action) => ({ action, way: "write" as const })),
+  }).then(({ write }) => write);
   const empty = { items: [], nextCursor: null };
   const jobs = gated("job", () => screen.read<Page<JobSummary>>("job-list", { clientPartyId: partyId }), empty);
   const requests = gated(

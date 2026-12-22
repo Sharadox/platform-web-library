@@ -1,6 +1,6 @@
 import { ClientPage } from "@sharadox/platform-web-library/client-page";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
-import { testJobs } from "@sharadox/platform-web-library/test-fixture/job-fixture";
+import { testClientJobs } from "@sharadox/platform-web-library/test-fixture/client-job-fixture";
 import { testParty } from "@sharadox/platform-web-library/test-fixture/party-fixture";
 import { testPayment, testPaymentRequest } from "@sharadox/platform-web-library/test-fixture/payment-fixture";
 
@@ -9,7 +9,7 @@ export default function ClientPageFixture() {
   const screen = createFixtureScreen({
     results: {
       "party-read": testParty({ name: "Maria Fernandes Albuquerque de Sousa Coutinho" }),
-      "job-list": { items: testJobs(), nextCursor: null },
+      "job-list": { items: testClientJobs(), nextCursor: null },
       "payment-request-list": {
         items: [
           testPaymentRequest({

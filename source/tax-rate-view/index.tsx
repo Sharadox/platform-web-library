@@ -95,7 +95,7 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
           {taxRates.map((rate) => (
             <li key={rate.identifier} className={styles.item}>
               <Card
-                title={configurationWord(words, "tax_rate", rate.identifier)}
+                title={configurationWord(words, "tax_rate")(rate.identifier)}
                 {...(rate.identifier === defaultTaxRate
                   ? {
                       description: (
