@@ -17,6 +17,8 @@ import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
+import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
+import { clientReferralArrival, staffReferralArrival } from "@sharadox/platform-web-library/referral-arrival-scope";
 import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
@@ -313,6 +315,17 @@ const ACCESS: Record<string, Access[]> = {
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "staff-role-list": [on("staff-access", "read")],
+  "job-referral-set": [
+    on("referral", "write", staffReferralArrival()),
+    on("job", "write", staffReferralArrival()),
+    on("own-work", "write", clientReferralArrival()),
+  ],
+  "job-referral-delete": [
+    on("referral", "write"),
+    on("job", "write"),
+    on("own-work", "write", ownThing("job", "jobId")),
+  ],
+  "referral-code-request": [on("referral", "create"), on("own-referral", "create", ownParty("referrerPartyId"))],
   "file-list": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
   "file-read": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
   "file-upload-create": [
@@ -338,6 +351,7 @@ const ACCESS: Record<string, Access[]> = {
 /** The operations whose output holds prices: shown only with `price:read`, or to the client whose work it is. */
 const PRICED = new Set([
   "job-read",
+  "job-referral-set",
   "job-payment-request-list",
   "job-invoice-list",
   "job-referral-read",
@@ -393,6 +407,7 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
   (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
+  (_options: PlatformOptions, _server: PlatformServer, flow: PlatformFlow) => createJobReferralOperations(flow),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;
