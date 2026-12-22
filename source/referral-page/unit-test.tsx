@@ -1,10 +1,19 @@
 // @vitest-environment happy-dom
+import PageFixture from "./test-fixture";
+import { settlePage, settleTree } from "../test-fixture/page-settle";
+import { createRealScreens } from "../test-fixture/real-screen";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { REFERRAL_SECTIONS, ReferralPage } from "@sharadox/platform-web-library/referral-page";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import { CODES, COMMISSIONS, PAYOUTS, REFERRERS } from "@sharadox/platform-web-library/test-fixture/referral-data";
+
+// The fixture draws the platform's shell, which reads the address.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => "/en",
+}));
 
 afterEach(cleanup);
 
@@ -67,4 +76,28 @@ test("the company's defaults for a new code; payouts in both kinds unless told",
   );
   expect(screen.queryByRole("button", { name: "Add Code" })).toBeNull();
   expect(screen.getAllByRole("button", { name: "Delete Payout" }).length).toBeGreaterThan(0);
+});
+
+// The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
+// response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
+test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
+  expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+// On the platform's real registry, for an account with every way but no Party of its own and no staff member (the
+// company's owner signed in): its response ends, every promise settled.
+test("on the real registry, for an owner without a Party or a staff member, its response ends", async () => {
+  const real = await createRealScreens();
+  try {
+    const tree = ReferralPage({
+      screen: await real.screenFor("office"),
+      currency: "EUR",
+      today: "2026-12-21",
+      linkHome: "https://luispiresdecor.com/en",
+      payoutKinds: ["cash", "credit"],
+    });
+    expect(await settleTree(tree)).toEqual({ promises: "settled", stream: "ended" });
+  } finally {
+    await real.close();
+  }
 });

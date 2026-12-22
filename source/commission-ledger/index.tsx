@@ -5,7 +5,6 @@ import { REFERRAL_WORDS } from "@sharadox/referral-web-library/referral-words";
 import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import type { CommissionLedgerProperties } from "@sharadox/platform-web-library/commission-ledger/type";
 
-const NEVER = new Promise<never>(() => {});
 const NONE = Promise.resolve({ payout: false, cancel: false });
 
 /** The section once the commissions, the referrers and the ways are there. */
@@ -50,7 +49,7 @@ function LoadedLedger({ locale, commissions, perform, payoutKinds, ...properties
  */
 export function CommissionLedger(properties: CommissionLedgerProperties) {
   return (
-    <Suspense fallback={<CommissionSection locale={properties.locale} commissions={NEVER} />}>
+    <Suspense fallback={<CommissionSection locale={properties.locale} commissions={properties.commissions} />}>
       <LoadedLedger {...properties} />
     </Suspense>
   );

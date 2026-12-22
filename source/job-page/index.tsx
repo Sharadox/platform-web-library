@@ -11,7 +11,7 @@ import { JobTimeSection } from "@sharadox/platform-web-library/job-time-section"
 import { CommissionLedger } from "@sharadox/platform-web-library/commission-ledger";
 import { writeVisitEntries } from "@sharadox/platform-web-library/visit-entry-write";
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
-import { configurationName, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
+import { configurationName, JOB_SECTIONS, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
 import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
@@ -31,24 +31,13 @@ import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list
 import type { TaskSummary } from "@sharadox/work-web-library/task/type";
 import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
 import type { JobApprovalEntry } from "@sharadox/platform-web-library/job-approval-section/type";
-import type { JobPageProperties, JobPageSection } from "@sharadox/platform-web-library/job-page/type";
+import type { JobPageProperties } from "@sharadox/platform-web-library/job-page/type";
 import type { JobRead } from "@sharadox/platform-web-library/job-read/type";
 import type { JobClient } from "@sharadox/platform-web-library/job-summary/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
 
-/** A job's page's sections, in order, with the way each needs (for the side menu, through `readPlatformWays`). */
-export const JOB_SECTIONS: readonly JobPageSection[] = [
-  { key: "summary", label: JOB_WORDS.section.summary },
-  { key: "items", label: JOB_WORDS.section.items },
-  { key: "job-tasks", label: JOB_WORDS.section.jobTasks },
-  { key: "quotations", label: JOB_WORDS.section.quotations, requires: { action: "quotation", way: "read" } },
-  { key: "approvals", label: JOB_WORDS.section.approvals, requires: { action: "approval", way: "read" } },
-  { key: "payments", label: JOB_WORDS.section.payments, requires: { action: "payment-request", way: "read" } },
-  { key: "invoices", label: JOB_WORDS.section.invoices, requires: { action: "invoice", way: "read" } },
-  { key: "visits", label: JOB_WORDS.section.visits, requires: { action: "appointment", way: "read" } },
-  { key: "referral", label: JOB_WORDS.section.referral, requires: { action: "referral", way: "read" } },
-  { key: "time", label: JOB_WORDS.section.time, requires: { action: "time-entry", way: "read" } },
-];
+/** A job's page's sections, in order, with the way each needs (`JOB_SECTIONS` of `job-words`, the shell's too). */
+export { JOB_SECTIONS };
 
 /** What every part of the job's and an item's pages read about the job, each on its way. */
 export function readJobParts(screen: PlatformScreen, id: string) {
@@ -162,8 +151,8 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
   );
   const requests = quiet(
     jobId
-      .then((id) => read<{ request: PaymentRequest }[]>("job-payment-request-list", { jobId: id }))
-      .then((list) => list.map(({ request }) => request)),
+      .then((id) => read<Page<{ request: PaymentRequest }>>("job-payment-request-list", { jobId: id }))
+      .then((page) => page.items.map(({ request }) => request)),
   );
   // Who may pay the job, for Record Payment: its client first, then its requests' other payers, each named.
   const payers = quiet(
@@ -190,15 +179,12 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
   );
   const invoices = quiet(
     jobId
-      .then((id) => read<Invoice[]>("job-invoice-list", { jobId: id }))
-      .then((list) => ({
-        items: list, // an invoice is its summary and its lines
-        nextCursor: null,
-      })),
+      // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
+      .then((id) => read<Page<Invoice>>("job-invoice-list", { jobId: id })),
   );
   const visits = quiet(
     Promise.all([
-      jobId.then((id) => read<JobVisit[]>("job-appointment-list", { jobId: id })),
+      jobId.then((id) => read<Page<JobVisit>>("job-appointment-list", { jobId: id })).then((page) => page.items),
       tasks.catch(() => null),
       taskTypes,
     ]).then(([list, jobTasks, names]) =>

@@ -648,9 +648,15 @@ export function jobResults(): Record<string, unknown | ((input: unknown) => unkn
     "payment-list": { items: PAYMENTS, nextCursor: null },
     "invoice-list": { items: INVOICES, nextCursor: null },
     "time-entry-list": { items: TIME, nextCursor: null },
-    "job-payment-request-list": PAYMENT_REQUESTS.map((request) => ({ request, moment: null })),
-    "job-invoice-list": INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
-    "job-appointment-list": APPOINTMENTS,
+    "job-payment-request-list": {
+      items: PAYMENT_REQUESTS.map((request) => ({ request, moment: null })),
+      nextCursor: null,
+    },
+    "job-invoice-list": {
+      items: INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
+      nextCursor: null,
+    },
+    "job-appointment-list": { items: APPOINTMENTS, nextCursor: null },
     "job-referral-read": REFERRAL,
   };
 }

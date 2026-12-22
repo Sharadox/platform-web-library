@@ -38,8 +38,6 @@ function settled<Value>(value: Value): Promise<Value> {
   return Object.assign(Promise.resolve(value), { status: "fulfilled", value });
 }
 
-/** Never there: the feed's own skeleton. */
-const PENDING: Promise<never> = new Promise(() => {});
 const NOTHING = async (): Promise<ScreenAnswer> => null;
 
 /** The date range's words. */
@@ -355,14 +353,32 @@ export function FeedBoard({
   );
 }
 
+/** Each `feed-read`'s feed, one promise per answer: a browser's `use` never settles a promise made anew at each render. */
+const FEEDS = new WeakMap<Promise<PlatformFeed>, Promise<Feed>>();
+
 /**
- * The feed while it is on its way: its filters, accepting nothing, and the work library's feed skeleton (the
- * section's fallback).
+ * The feed of a `feed-read` answer, the same promise every time it is asked for.
  *
  * @example
- * <PlatformSection id="feed" fallback={<FeedBoardFallback locale="en" />} …><FeedBoard … /></PlatformSection>
+ * feedOf(feed) === feedOf(feed); // true
  */
-export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
+function feedOf(answer: Promise<PlatformFeed>) {
+  const known = FEEDS.get(answer);
+  if (known) return known;
+  const feed = answer.then((read) => read.feed);
+  FEEDS.set(answer, feed);
+  return feed;
+}
+
+/**
+ * The feed while it is on its way: its filters and its cards, accepting nothing, the work library's feed skeleton
+ * until the feed is in (the section's fallback). It waits on the page's own `feed-read`, never on a promise that
+ * doesn't settle, which would keep the server's HTML stream open forever.
+ *
+ * @example
+ * <PlatformSection id="feed" fallback={<FeedBoardFallback locale="en" feed={feed} />} …><FeedBoard … /></PlatformSection>
+ */
+export function FeedBoardFallback({ locale, feed }: { locale: PlatformLocale; feed: Promise<PlatformFeed> }) {
   return (
     <div className={styles.board}>
       <fieldset disabled className={styles.filters}>
@@ -376,15 +392,17 @@ export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
           disabled
         />
       </fieldset>
-      <FeedView
-        locale={locale}
-        feed={PENDING}
-        names={{ taskTypes: {}, items: {} }}
-        onStart={NOTHING}
-        onFinish={NOTHING}
-        onHold={NOTHING}
-        onResume={NOTHING}
-      />
+      <fieldset disabled className={styles.filters}>
+        <FeedView
+          locale={locale}
+          feed={feedOf(feed)}
+          names={{ taskTypes: {}, items: {} }}
+          onStart={NOTHING}
+          onFinish={NOTHING}
+          onHold={NOTHING}
+          onResume={NOTHING}
+        />
+      </fieldset>
     </div>
   );
 }

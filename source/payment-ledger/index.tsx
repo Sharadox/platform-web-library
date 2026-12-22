@@ -8,8 +8,6 @@ import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answe
 import type { PaymentLedgerProperties } from "@sharadox/platform-web-library/payment-ledger/type";
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
 
-const NEVER = new Promise<never>(() => {});
-
 /** The ledger once the open requests, the names and the ways are there (the payments stream into it). */
 function LoadedLedger({ locale, currency, perform, payments, requests, names, allowed }: PaymentLedgerProperties) {
   const open = use(requests);
@@ -80,7 +78,11 @@ function LoadedLedger({ locale, currency, perform, payments, requests, names, al
  */
 export function PaymentLedger(properties: PaymentLedgerProperties) {
   return (
-    <Suspense fallback={<PaymentSection locale={properties.locale} currency={properties.currency} payments={NEVER} />}>
+    <Suspense
+      fallback={
+        <PaymentSection locale={properties.locale} currency={properties.currency} payments={properties.payments} />
+      }
+    >
       <LoadedLedger {...properties} />
     </Suspense>
   );

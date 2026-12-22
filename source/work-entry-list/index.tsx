@@ -5,6 +5,7 @@ import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
+import { FileLink, isFileAddress } from "@sharadox/platform-web-library/file-link";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words";
 import styles from "./index.module.scss";
@@ -36,7 +37,11 @@ function LoadedList({ locale, entries, label, empty }: WorkEntryListProperties) 
                 {entry.amount !== undefined && <p className={styles.amount}>{entry.amount}</p>}
               </div>
               {entry.href && (
-                <Button href={entry.href} look={entry.primary ? "primary" : "secondary"}>
+                <Button
+                  href={entry.href}
+                  look={entry.primary ? "primary" : "secondary"}
+                  {...(isFileAddress(entry.href) ? { link: FileLink } : {})}
+                >
                   {entry.action ?? say(WORK_AREA_WORDS.entry.open, locale)}
                 </Button>
               )}

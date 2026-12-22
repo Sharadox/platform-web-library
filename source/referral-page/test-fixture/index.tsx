@@ -7,7 +7,7 @@ import { CODES, COMMISSIONS, PAYOUTS, REFERRERS } from "@sharadox/platform-web-l
 const screen = createFixtureScreen({
   results: {
     "referral-code-list": { items: CODES, nextCursor: null },
-    "commission-list": (input) => ({
+    "commission-list": (input: unknown) => ({
       items: COMMISSIONS.filter((commission) => commission.state === (input as { state: string }).state),
       nextCursor: null,
     }),

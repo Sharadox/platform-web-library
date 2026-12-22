@@ -2,6 +2,8 @@
 export interface CalendarWindow {
   /** `yyyy-mm`. */
   month: string;
-  from: Date;
-  to: Date;
+  /** Its start, as ISO text (what `appointment-list` takes: a `Date` is refused as input). */
+  from: string;
+  /** Its end, as ISO text. */
+  to: string;
 }

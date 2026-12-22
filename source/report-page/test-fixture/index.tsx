@@ -7,7 +7,8 @@ import { PROFITS } from "@sharadox/platform-web-library/test-fixture/report-data
 const screen = createFixtureScreen({
   results: {
     "job-list": { items: PROFITS.map((profit) => ({ id: profit.jobId })), nextCursor: null },
-    "report-profit-read": (input) => PROFITS.find((profit) => profit.jobId === (input as { jobId: string }).jobId),
+    "report-profit-read": (input: unknown) =>
+      PROFITS.find((profit) => profit.jobId === (input as { jobId: string }).jobId),
   },
 });
 

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { readFeedMaterials } from "@sharadox/platform-web-library/feed-material-read";
+import { pageOf } from "@sharadox/platform-web-library/test-fixture/operation-answer";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { TaskMaterial } from "@sharadox/platform-web-library/task-material-read/type";
@@ -48,7 +49,7 @@ test("one task-material-list per job of the feed, each task's materials as Mater
       "task-material-list": (input: { jobId?: string }) => {
         reads.push(input);
         if (input.jobId === "job-1")
-          return [
+          return pageOf("task-material-list", [
             material({
               places: [
                 { ...PLACE, code: "F-03" },
@@ -66,16 +67,16 @@ test("one task-material-list per job of the feed, each task's materials as Mater
               expectedOn: "2027-01-20",
             }),
             material({ id: "material-3", taskId: "task-9", name: "Not in the feed" }),
-          ];
+          ]);
         if (input.jobId === "job-2")
-          return [
+          return pageOf("task-material-list", [
             material({
               id: "material-4",
               taskId: "task-3",
               places: [{ ...PLACE, warehouseIdentifier: "shop", code: "A-01" }],
             }),
-          ];
-        return [];
+          ]);
+        return pageOf("task-material-list", []);
       },
     },
   });
@@ -115,7 +116,7 @@ test("a job the person may not read whole: each of its tasks read by itself (the
         reads.push(input);
         if (input.jobId) throw new Error("refused");
         if (input.taskId === "task-2") throw new Error("refused");
-        return [material({ taskId: input.taskId! })];
+        return pageOf("task-material-list", [material({ taskId: input.taskId! })]);
       },
     },
   });

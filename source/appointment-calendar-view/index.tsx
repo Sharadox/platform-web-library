@@ -12,8 +12,6 @@ import type { ScheduleResources } from "@sharadox/platform-web-library/schedule-
 import type { AppointmentCalendarViewProperties } from "@sharadox/platform-web-library/appointment-calendar-view/type";
 import styles from "./index.module.scss";
 
-const NEVER = new Promise<never>(() => {});
-
 /** An appointment as an answer may carry it (its times as ISO text once sent as JSON), with its times as `Date`s. */
 const withTimes = (appointment: Appointment): Appointment => ({
   ...appointment,
@@ -22,7 +20,8 @@ const withTimes = (appointment: Appointment): Appointment => ({
 });
 
 type ViewProperties = Omit<AppointmentCalendarViewProperties, "appointments" | "titles" | "resources"> & {
-  appointments?: readonly Appointment[];
+  /** The visits, or (the fallback) the promise of them, for the calendar's own skeleton until they are in. */
+  appointments: readonly Appointment[] | Promise<readonly Appointment[]>;
   titles: Readonly<Record<string, string>>;
   resources?: ScheduleResources;
 };
@@ -42,7 +41,9 @@ function View({
   const [month, setMonth] = useState<{ month: string; appointments: readonly Appointment[] }>();
   const [chosen, setChosen] = useState<string>();
   const appointments = month?.appointments ?? given;
-  const shown = new Map((appointments ?? []).map((appointment) => [appointment.id, appointment]));
+  const shown = new Map(
+    (appointments instanceof Promise ? [] : appointments).map((appointment) => [appointment.id, appointment]),
+  );
   const visit = chosen ? shown.get(chosen) : undefined;
   const titleOf = (appointment: Appointment) =>
     titles[appointment.id] ?? say(SCHEDULE_AREA_WORDS.calendar.visit, locale);
@@ -59,7 +60,7 @@ function View({
         <AppointmentCalendar
           locale={locale}
           timeZone={timeZone}
-          appointments={appointments ?? NEVER}
+          appointments={appointments}
           titleOf={titleOf}
           onSelect={setChosen}
           {...(resources && { teams: resources.teams, people: resources.people, vehicles: resources.vehicles })}
@@ -106,7 +107,11 @@ function LoadedView({ appointments, titles, resources, ...properties }: Appointm
  */
 export function AppointmentCalendarView(properties: AppointmentCalendarViewProperties) {
   return (
-    <Suspense fallback={<View {...properties} appointments={undefined} titles={{}} resources={undefined} />}>
+    // The fallback's calendar waits on the same visits (never a promise that doesn't settle: the server's HTML stream
+    // would stay open with it).
+    <Suspense
+      fallback={<View {...properties} appointments={properties.appointments} titles={{}} resources={undefined} />}
+    >
       <LoadedView {...properties} />
     </Suspense>
   );

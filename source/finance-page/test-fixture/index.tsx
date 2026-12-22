@@ -20,13 +20,16 @@ const BY_STATE: Record<string, unknown[]> = {
 
 const screen = createFixtureScreen({
   results: {
-    "payment-request-list": (input) => ({ items: BY_STATE[(input as { state: string }).state], nextCursor: null }),
+    "payment-request-list": (input: unknown) => ({
+      items: BY_STATE[(input as { state: string }).state],
+      nextCursor: null,
+    }),
     "payment-list": { items: PAYMENTS, nextCursor: null },
-    "invoice-list": (input) => ({
+    "invoice-list": (input: unknown) => ({
       items: (input as { states?: string[] }).states ? DRAFT_INVOICES : INVOICES,
       nextCursor: null,
     }),
-    "party-read": (input) => ({ name: PARTY_NAMES[(input as { partyId: string }).partyId] }),
+    "party-read": (input: unknown) => ({ name: PARTY_NAMES[(input as { partyId: string }).partyId] }),
   },
 });
 

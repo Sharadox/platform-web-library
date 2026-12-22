@@ -24,8 +24,11 @@ export interface PaymentRequestCardAllowed {
 
 export interface PaymentRequestCardProperties {
   locale: PlatformLocale;
-  /** The request, or its promise (`payment-request-read`): the card shows at once, its values streaming in. */
-  request: Promise<ShownPaymentRequest> | ShownPaymentRequest;
+  /**
+   * The request, or its promise (`payment-request-read`): the card shows at once, its values streaming in. Absent,
+   * the card's skeletons (a list's fallback while its requests are on their way).
+   */
+  request?: Promise<ShownPaymentRequest> | ShownPaymentRequest;
   /** The site's server action. */
   perform: PlatformPerform;
   /** `staff` (Mark Sent, Cancel Request, as `allowed` says) or `client` (Pay, for the request's payer). */

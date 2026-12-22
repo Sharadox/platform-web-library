@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import PageFixture from "./test-fixture";
+import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
@@ -7,6 +9,12 @@ import { REPORT_SECTIONS, ReportPage } from "@sharadox/platform-web-library/repo
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import { PROFITS } from "@sharadox/platform-web-library/test-fixture/report-data";
 import type { FixtureResults } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
+
+// The fixture draws the platform's shell, which reads the address.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => "/en/report",
+}));
 
 afterEach(cleanup);
 
@@ -64,4 +72,10 @@ test("the profits refused: that section says so, the exports stay (without the p
   expect(screen.getByRole("button", { name: "Download Payments" })).toBeTruthy();
   expect((screen.getByRole("button", { name: "Download Profit" }) as HTMLButtonElement).disabled).toBe(true);
   vi.restoreAllMocks();
+});
+
+// The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
+// response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
+test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
+  expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });

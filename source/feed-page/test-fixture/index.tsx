@@ -15,15 +15,18 @@ import {
 } from "@sharadox/platform-web-library/test-fixture/feed-data";
 import { TimerBar } from "@sharadox/platform-web-library/timer-bar";
 
-const screen = createFixtureScreen({
+/** The feed page's screen: its reads answered as the operations answer them (a unit test checks they are). */
+export const FEED_PAGE_SCREEN = createFixtureScreen({
   results: {
     "feed-read": FIXTURE_FEED,
     "party-read": (input: unknown) => ({ name: FIXTURE_CLIENTS[(input as { partyId: string }).partyId] }),
     "time-entry-running-read": FIXTURE_RUNNING_ENTRY,
-    "work-type-list": FIXTURE_WORK_TYPE_LIST,
+    "work-type-list": { items: FIXTURE_WORK_TYPE_LIST, nextCursor: null },
     "staff-list": FIXTURE_STAFF,
-    "task-material-list": (input: unknown) =>
-      FIXTURE_TASK_MATERIALS.filter(({ jobId }) => jobId === (input as { jobId: string }).jobId),
+    "task-material-list": (input: unknown) => ({
+      items: FIXTURE_TASK_MATERIALS.filter(({ jobId }) => jobId === (input as { jobId: string }).jobId),
+      nextCursor: null,
+    }),
   },
   words: { "platform.warehouse.workshop": "Workshop" },
   // A manufacturer (Nilson): no priority:write, so Put First is refused.
@@ -44,14 +47,14 @@ export default function FeedPageFixture() {
       top={
         <TimerBar
           locale="en"
-          timer={readRunningTimer(screen)}
-          perform={screen.perform}
+          timer={readRunningTimer(FEED_PAGE_SCREEN)}
+          perform={FEED_PAGE_SCREEN.perform}
           jobHref="/en/job/"
           now={fixtureNow}
         />
       }
     >
-      <FeedPage screen={screen} filter={EMPTY_FEED_FILTER} staffMemberId="staff-nilson" />
+      <FeedPage screen={FEED_PAGE_SCREEN} filter={EMPTY_FEED_FILTER} staffMemberId="staff-nilson" />
     </PlatformShell>
   );
 }

@@ -9,8 +9,6 @@ import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answe
 import type { ReferralCode } from "@sharadox/referral-web-library/referral/type";
 import type { ReferralCodeLedgerProperties } from "@sharadox/platform-web-library/referral-code-ledger/type";
 
-const NEVER = new Promise<never>(() => {});
-
 /** The section once the referrers and the ways are there (the codes stream into it). */
 function LoadedLedger(properties: ReferralCodeLedgerProperties) {
   const { locale, currency, today, perform, codes, linkHome, defaults } = properties;
@@ -76,7 +74,7 @@ export function ReferralCodeLedger(properties: ReferralCodeLedgerProperties) {
           locale={properties.locale}
           currency={properties.currency}
           today={properties.today}
-          codes={NEVER}
+          codes={properties.codes}
         />
       }
     >

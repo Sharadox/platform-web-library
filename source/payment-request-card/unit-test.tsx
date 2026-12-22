@@ -181,3 +181,11 @@ test("client: its title, and the provider's page opened in this window unless to
   expect(assign).toHaveBeenCalledWith("https://checkout.example/2");
   vi.restoreAllMocks();
 });
+
+test("without a request yet: the card's skeletons and no actions, waiting on nothing", async () => {
+  const perform = vi.fn<PlatformPerform>();
+  await draw(<PaymentRequestCard locale="en" mode="staff" perform={perform} title="2027-0001 · Maria" />);
+  expect(screen.getByText("2027-0001 · Maria")).toBeTruthy();
+  expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button")).toBeNull();
+});

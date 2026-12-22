@@ -361,7 +361,7 @@ test("no Start Timer without the person's staff member or the way to record time
 });
 
 test("while the feed is on its way: the filters, accepting nothing, and the feed's own skeleton", async () => {
-  await act(async () => render(<FeedBoardFallback locale="pt" />));
+  await act(async () => render(<FeedBoardFallback locale="pt" feed={new Promise(() => {})} />));
   expect(screen.getByRole("button", { name: "Prazo" })).toHaveProperty("disabled", true);
   expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
   expect(view.last!.locale).toBe("pt");
@@ -370,6 +370,15 @@ test("while the feed is on its way: the filters, accepting nothing, and the feed
   expect(await view.last!.onHold("t", "")).toBeNull();
   expect(await view.last!.onResume("t")).toBeNull();
   expect(view.last!.onPutFirst).toBeUndefined();
+});
+
+test("the feed's skeleton waits on one promise, the same at every render (a new one each time never settles in a browser)", async () => {
+  const feed = Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: OWN });
+  const { rerender } = await act(async () => render(<FeedBoardFallback locale="en" feed={feed} />));
+  const first = view.last!.feed;
+  await act(async () => rerender(<FeedBoardFallback locale="en" feed={feed} />));
+  expect(view.last!.feed).toBe(first);
+  expect(await first).toBe(FEED);
 });
 
 test("each task's materials under it (renderMaterials), once they come in; a task without any shows none", async () => {

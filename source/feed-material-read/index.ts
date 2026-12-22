@@ -37,7 +37,7 @@ export async function readFeedMaterials(screen: PlatformScreen, feed: Promise<Pl
   for (const { task } of Object.values(answer.feed).flat() as FeedEntry[])
     tasks.set(task.jobId, [...(tasks.get(task.jobId) ?? []), task.id]);
   const read = (input: { jobId: string } | { taskId: string }) =>
-    screen.read<TaskMaterial[]>("task-material-list", input);
+    screen.read<{ items: TaskMaterial[] }>("task-material-list", input).then((page) => page.items);
   const found = await Promise.all(
     [...tasks].map(([jobId, taskIds]) =>
       read({ jobId }).catch(async () =>
