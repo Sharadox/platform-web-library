@@ -50,6 +50,15 @@ export interface PlatformWarehouse {
 }
 
 /**
+ * A vehicle of the company's fleet (schedule-web-library's, booked for collections, deliveries and installations),
+ * known by its plate (`02-TU-81`), with the name staff see (`Ford Transit 340 L2 2.0 H2`).
+ */
+export interface PlatformVehicle {
+  plate: string;
+  name: string;
+}
+
+/**
  * A company's look on its documents and emails: its logo, its fonts and the colors of the documents' bars and stripes.
  * Nothing in the platform names a company: a client library brings its own (Luis Pires Decor's black bars on light
  * gray stripes, set in Geist).
@@ -159,6 +168,8 @@ export interface PlatformConfiguration {
   /** Job-level tasks: collection, delivery, installation, measuring. */
   jobTasks: JobTaskConfiguration[];
   warehouses: PlatformWarehouse[];
+  /** The fleet: each vehicle by its plate. Left out: none (staff may still add vehicles in the Schedule area). */
+  vehicles?: PlatformVehicle[];
   /** What share of a job's total is asked when, and what its payment unblocks; the shares add up to 10,000. */
   paymentSchedule: PaymentScheduleStep[];
   /** The online methods offered for an amount and a payer (payment-web-library's `selectPaymentMethods`). */

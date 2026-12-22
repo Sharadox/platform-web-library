@@ -3,7 +3,7 @@ import type { PlatformConfiguration } from "@sharadox/platform-web-library/platf
 
 /**
  * A small configuration for tests and examples: a workshop making curtains and cushions, with a sales and a workshop
- * Role, an installer, one warehouse, a 50/50 payment schedule (the deposit unblocking the start, the rest the
+ * Role, an installer, one warehouse, one van, a 50/50 payment schedule (the deposit unblocking the start, the rest the
  * delivery) and Lisbon's clock. Companies write their own in their client library.
  */
 export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
@@ -83,6 +83,7 @@ export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
   ],
   jobTasks: [{ key: "installation", taskType: "installation", after: "items-done", optional: true }],
   warehouses: [{ identifier: "workshop", locations: ["A-01", "A-02", "F-01"] }],
+  vehicles: [{ plate: "AA-00-BB", name: "Big Van" }],
   paymentSchedule: [
     { key: "deposit", basisPoints: 5000, when: "acceptance", gate: "start" },
     { key: "remaining", basisPoints: 5000, when: "before-delivery", gate: "delivery" },

@@ -3,6 +3,7 @@ import { sql, type Kysely } from "kysely";
 import { listAccountRoles, listApplicationRoles } from "@sharadox/account-web-library/role";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
+import { createVehicle } from "@sharadox/schedule-web-library/vehicle-create";
 import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare";
 import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
 import type { TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
@@ -74,7 +75,7 @@ test("sets the platform up in the account system: its Application, Actions, Role
   expect(Object.fromEntries(links.map((link) => [link.identifier, link.role_id]))).toEqual(prepared.roleIds);
 });
 
-test("writes the company's configuration: work, work types, warehouses, the payment schedule and the terms", async () => {
+test("writes the company's configuration: work, work types, warehouses, vehicles, the payment schedule and the terms", async () => {
   const { database } = subject.platform;
   const workTypes = await database
     .selectFrom("work_type")
@@ -98,6 +99,9 @@ test("writes the company's configuration: work, work types, warehouses, the paym
     { code: "A-01" },
     { code: "A-02" },
     { code: "F-01" },
+  ]);
+  expect(await database.selectFrom("vehicle").select(["plate", "name"]).orderBy("plate").execute()).toEqual([
+    { plate: "AA-00-BB", name: "Big Van" },
   ]);
   expect(await database.selectFrom("payment_schedule_step").select("key").orderBy("position").execute()).toEqual([
     { key: "deposit" },
@@ -161,8 +165,15 @@ test("on production, makes no preview account and no seed", async () => {
   const platformServer = {
     ...production.server,
     account: { ...production.server.account, application: { identifier: "example", branch: "index" } },
-    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, previewAccounts: undefined, workTypes: undefined },
+    configuration: {
+      ...EXAMPLE_PLATFORM_CONFIGURATION,
+      previewAccounts: undefined,
+      workTypes: undefined,
+      vehicles: undefined,
+    },
   };
+  // A fleet the configuration doesn't declare is staff's own: preparing never touches it.
+  await createVehicle(production.platform.database, { name: "Small Van", plate: "CC-11-DD" });
   const prepared = await preparePlatform(platformServer);
   expect(prepared.seeded).toBe(false);
   expect(await production.platform.database.selectFrom("party").select("id").execute()).toEqual([]);
@@ -171,5 +182,10 @@ test("on production, makes no preview account and no seed", async () => {
       database.selectFrom("email").select("address").where("address", "like", "administration+%").execute(),
     ),
   ).toEqual([]);
+  // The example's van (from the test server's own preparing) and staff's are both kept.
+  expect(await production.platform.database.selectFrom("vehicle").select("plate").orderBy("plate").execute()).toEqual([
+    { plate: "AA-00-BB" },
+    { plate: "CC-11-DD" },
+  ]);
   await production.close();
 });

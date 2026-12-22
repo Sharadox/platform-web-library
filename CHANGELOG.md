@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.3
+
+Vehicles in the configuration: `vehicles` (each by its plate, with its name), kept in step with schedule-web-library's fleet by `preparePlatform` through the new `writeVehicles` (`vehicle-configuration-write`: made, renamed or brought back; one left out deleted, or retired when an appointment booked it; staff's edits kept), checked by `checkPlatformConfiguration` and kept by a reset. Left out, the fleet is staff's alone.
+
 ## 0.2.2
 
 - The feed's filters follow the owner's Roles: work types (the person's own by default, or Every Work Type, and a line saying which the feed shows), task type, job, client, person, urgency and Higher Priority go to `feed-read` (`operationFeedInput`, replacing `operationFeedFilter`); only the deadline and Lower Priority are narrowed in the page; never a Role. Put First is refused at once without `priority:write`.

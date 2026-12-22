@@ -28,7 +28,14 @@ async function storeFile(thing: string) {
 }
 const count = async (
   table:
-    "party" | "job" | "file" | "task_type" | "storage_location" | "payment_schedule_step" | "configuration_retired",
+    | "party"
+    | "job"
+    | "file"
+    | "task_type"
+    | "storage_location"
+    | "payment_schedule_step"
+    | "configuration_retired"
+    | "vehicle",
 ) => (await subject.platform.database.selectFrom(table).select("id").execute()).length;
 
 beforeAll(async () => {
@@ -87,6 +94,7 @@ test("deletes every file but the configuration's, objects first, then every row 
     await count("task_type"),
     await count("storage_location"),
     await count("payment_schedule_step"),
+    await count("vehicle"),
   ];
 
   expect(await resetPlatform(platformServer)).toEqual({ reset: true, files: 2 });
@@ -100,9 +108,13 @@ test("deletes every file but the configuration's, objects first, then every row 
     kept.map((row) => row.file_id).sort(),
   );
   expect(await database.selectFrom("payment_request").select("id").execute()).toEqual([]);
-  expect([await count("task_type"), await count("storage_location"), await count("payment_schedule_step")]).toEqual(
-    configuration,
-  );
+  expect([
+    await count("task_type"),
+    await count("storage_location"),
+    await count("payment_schedule_step"),
+    await count("vehicle"),
+  ]).toEqual(configuration);
+  expect(configuration[3]).toBe(1);
   expect(await count("configuration_retired")).toBe(1);
   expect(await count("party")).toBe(3);
   expect(await database.selectFrom("job").select("id").where("id", "=", job!.id).execute()).toEqual([]);

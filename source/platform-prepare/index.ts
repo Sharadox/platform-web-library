@@ -10,6 +10,7 @@ import { seedPlatform } from "@sharadox/platform-web-library/platform-seed";
 import { writePlatformWorkConfiguration } from "@sharadox/platform-web-library/platform-work-configuration-write";
 import { writeRoleLinks } from "@sharadox/platform-web-library/role-link-write";
 import { writeWarehouses } from "@sharadox/platform-web-library/warehouse-configuration-write";
+import { writeVehicles } from "@sharadox/platform-web-library/vehicle-configuration-write";
 import { writeWorkTypes } from "@sharadox/platform-web-library/work-type-configuration-write";
 import type { SubApplicationRole } from "@sharadox/account-web-library/sub-application-set-up/type";
 import type { PlatformRole } from "@sharadox/platform-web-library/platform-configuration/type";
@@ -39,7 +40,7 @@ const subApplicationRole = (role: PlatformRole): SubApplicationRole => ({
  * - links the Roles' identifiers to their ids (`role_link`);
  * - writes the work's configuration (`writePlatformWorkConfiguration`), the work types (`writeWorkTypes`), the
  *   warehouses and storage locations
- *   (`writeWarehouses`) and the payment schedule (`writePaymentSchedule`), leaving what staff edited
+ *   (`writeWarehouses`), the vehicles when it declares them (`writeVehicles`) and the payment schedule (`writePaymentSchedule`), leaving what staff edited
  *   (`configuration_edited`) as it is and marking retired (`configuration_retired`) what is left out but still used;
  * - records the current terms in each language with their PDF (`prepareTermsVersions`), once per version;
  * - off production (the account server's branch not `index`), writes the development seed once (`seedPlatform`).
@@ -87,6 +88,7 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
     await writePlatformWorkConfiguration(database, configuration, prepared.roleIds);
     await writeWorkTypes(database, configuration.workTypes ?? []);
     await writeWarehouses(database, configuration.warehouses);
+    if (configuration.vehicles) await writeVehicles(database, configuration.vehicles);
     await writePaymentSchedule(database, configuration.paymentSchedule);
     await prepareTermsVersions({ ...server, database });
     const seeded = server.account.application.branch !== "index" && (await seedPlatform({ ...server, database }));
