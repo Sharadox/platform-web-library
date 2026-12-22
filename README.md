@@ -170,6 +170,12 @@ all read it.
   platform's own (`work-type-operation`). `feed-read` answers `{ feed, names, workTypeIds }` (`readPlatformFeed`, with
   `locale?`, `workTypeIds?`, `everyWorkType?`, `assigneeIds?`, `minimumPriority?`, `urgent?`). Every list
   answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
+- **`job-link-operation`** `createJobLinkOperations(options)`: one job's things the platform links, for staff and
+  the job's client (`own-work`, scoped to the job): `job-payment-request-list` (`payment-request:read`; each request
+  with its schedule step's `moment`), `job-invoice-list` (`invoice:read`), `job-appointment-list`
+  (`appointment:read`; each appointment with the job's tasks it is for), and `job-referral-read` (`referral:read`
+  only: the code, how it `arrived` (`link`, `coupon`, `manual`) and its commission, or null). Prices hidden without
+  `price:read`, except to the client.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;

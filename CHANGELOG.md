@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.5
+
+One job's linked things as operations: `job-payment-request-list`, `job-invoice-list` and `job-appointment-list` (staff's Action, or the job's client through `own-work`) and `job-referral-read` (`referral:read`: the code, how it arrived and its commission), from the new `job-link-operation`; the amounts hidden without `price:read`.
+
 ## 0.2.4
 
 Preview staff: `previewStaff` (each test account's Email, work types and hourly cost) made off production by the new `seedPreviewStaff` (`preview-staff-seed`), which `seedPlatform` runs every time, so preparing and the test-data reset bring the team back; checked by `checkPlatformConfiguration`. And running counts that carry on from the company's own: `quotation.continueFrom` (`{ quotation: 53 }` makes the next quotation 54), written once by `writeNumberingStart` (`numbering-start-write`) on preparing and after a reset.
