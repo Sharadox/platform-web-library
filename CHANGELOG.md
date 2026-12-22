@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.20
+
+The feed draws each task's materials under it (FeedView's renderMaterials, MaterialLocation): readFeedMaterials reads task-material-list once per job of the feed, all at once, and a job the person may not read whole by each of its feed tasks (assigned-task:read); FeedBoard takes them as materials.
+
 ## 0.3.19
 
 The welcome page's points take the interface's text color, so they read at WCAG AA on its raised cards whatever color the page around sets (dark text on black cards before); a contrast test measures each point in every look.

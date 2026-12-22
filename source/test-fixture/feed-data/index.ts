@@ -1,6 +1,7 @@
 import type { Blocker, OpenTaskState } from "@sharadox/work-web-library/task-state/type";
 import type { FeedEntry, FeedTask } from "@sharadox/work-web-library/feed-order/type";
 import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
+import type { TaskMaterial } from "@sharadox/platform-web-library/task-material-read/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 
 /** A workshop's task types, by id. */
@@ -152,6 +153,48 @@ export const FIXTURE_FEED: PlatformFeed = {
   // Nilson's own work types: Upholstery and Carpentry.
   workTypeIds: [FIXTURE_WORK_TYPES.upholstery, FIXTURE_WORK_TYPES.carpentry],
 };
+
+/** The feed's tasks' materials (`task-material-list`): linen in the workshop for the sofa, velvet still on its way. */
+export const FIXTURE_TASK_MATERIALS: TaskMaterial[] = [
+  {
+    id: "material-linen",
+    taskId: "task-upholstery",
+    itemId: "item-sofa",
+    jobId: JOBS.hotel.id,
+    stockItemId: "stock-linen",
+    name: "Belgian Linen, Natural",
+    sku: "LIN-NAT-280",
+    unit: "meter",
+    quantity: 14.5,
+    supplierOrderLineId: null,
+    state: "in-stock",
+    expectedOn: null,
+    places: [
+      {
+        storageLocationId: "location-f-03",
+        warehouseId: "warehouse-workshop",
+        warehouseIdentifier: "workshop",
+        code: "F-03",
+        quantity: 42,
+      },
+    ],
+  },
+  {
+    id: "material-velvet",
+    taskId: "task-cushions",
+    itemId: "item-armchair",
+    jobId: JOBS.home.id,
+    stockItemId: "stock-velvet",
+    name: "Velvet, Emerald",
+    sku: "VEL-EME-140",
+    unit: "meter",
+    quantity: 6,
+    supplierOrderLineId: "line-1",
+    state: "pending",
+    expectedOn: "2027-01-12",
+    places: [],
+  },
+];
 
 /** `work-type-list`'s answer for the workshop. */
 export const FIXTURE_WORK_TYPE_LIST = Object.entries(FIXTURE_WORK_TYPES).map(([identifier, id]) => ({

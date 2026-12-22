@@ -1,4 +1,5 @@
 import { FeedBoard, FeedBoardFallback } from "@sharadox/platform-web-library/feed-board";
+import { readFeedMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { readFeedClientNames } from "@sharadox/platform-web-library/feed-client-read";
 import { operationFeedInput } from "@sharadox/platform-web-library/feed-filter-apply";
 import { WORK_WORDS } from "@sharadox/work-web-library/work-words";
@@ -23,7 +24,7 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
  * or Every Work Type), task type, job, client, person, urgency, priority and deadline; never Role. It reads
  * `feed-read` with every filter it takes (the deadline and Lower Priority are narrowed in the page),
  * `work-type-list` and `staff-list` for the chips (refused: the feed's own work types, no people), `party-read` for
- * the clients' names, `time-entry-running-read`, whether the person may record time and whether they may put a task
+ * the clients' names, `task-material-list` for each task's materials (one read per job, `readFeedMaterials`), `time-entry-running-read`, whether the person may record time and whether they may put a task
  * first (`priority:write`); it does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
  * `time-entry-start`. On the server,
  * awaiting nothing: the feed fills in inside its own section.
@@ -67,6 +68,7 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
         perform={screen.perform}
         feed={feed}
         clients={readFeedClientNames(screen, feed)}
+        materials={readFeedMaterials(screen, feed)}
         workTypes={workTypes}
         people={people}
         timer={timer}

@@ -1,12 +1,13 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { use, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Suspense, use, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DateRange } from "@sharadox/interface-web-library/date-range";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { FilterBar } from "@sharadox/interface-web-library/filter-bar";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { FeedView } from "@sharadox/work-web-library/feed-view";
 import { localeTag, WORK_WORDS } from "@sharadox/work-web-library/work-words";
+import { MaterialLocation } from "@sharadox/platform-web-library/material-location";
 import { applyFeedFilter } from "@sharadox/platform-web-library/feed-filter-apply";
 import { writeFeedFilter } from "@sharadox/platform-web-library/feed-filter-write";
 import { FEED_WORDS, fillText } from "@sharadox/platform-web-library/feed-words";
@@ -18,6 +19,8 @@ import type { FilterChip } from "@sharadox/interface-web-library/filter-bar/type
 import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action/type";
 import type { Feed } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedBoardProperties } from "@sharadox/platform-web-library/feed-board/type";
+import type { FeedMaterials } from "@sharadox/platform-web-library/feed-material-read/type";
+import type { FeedTask } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedFilterValue, FeedPriority } from "@sharadox/platform-web-library/feed-filter/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformLocale, PlatformText } from "@sharadox/platform-web-library/platform-words/type";
@@ -146,6 +149,27 @@ function useSectionIds(locale: PlatformLocale) {
   return board;
 }
 
+/** A task's materials, once they come in (nothing meanwhile, nor for a task without any). */
+function TaskMaterials({
+  locale,
+  materials,
+  taskId,
+}: {
+  locale: PlatformLocale;
+  materials: Promise<FeedMaterials>;
+  taskId: string;
+}) {
+  const list = use(materials)[taskId] ?? [];
+  if (list.length === 0) return null;
+  return (
+    <div role="group" aria-label={FEED_WORDS.task.materials[locale]} className={styles.materials}>
+      {list.map((material, index) => (
+        <MaterialLocation key={`${material.name}-${index}`} locale={locale} {...material} />
+      ))}
+    </div>
+  );
+}
+
 /**
  * The person's feed with its filters, in the browser: the work types (by default the person's own, chosen ones or
  * Every Work Type, and a line saying which the feed shows), then one filter bar (task types, the jobs and named
@@ -153,7 +177,8 @@ function useSectionIds(locale: PlatformLocale) {
  * address (`router.replace`, so the page reads `feed-read` again with them; the feed shows busy meanwhile); the
  * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
  * with every change through the registry by name (`task-start`, `task-finish`, `task-hold`, `task-resume`,
- * `task-first-put`, `time-entry-start`), the page's data read again once each is done. Its sections are the side
+ * `task-first-put`, `time-entry-start`), the page's data read again once each is done, and each task's materials
+ * under it (`materials`, as they come in). Its sections are the side
  * menu's Now, Next, On Hold and Assigned to Others. Never a Role filter.
  *
  * @example
@@ -170,6 +195,7 @@ export function FeedBoard({
   mayTime,
   mayPutFirst,
   staffMemberId,
+  materials,
   filter: given,
   jobHref,
 }: FeedBoardProperties) {
@@ -307,6 +333,15 @@ export function FeedBoard({
             names={answer.names}
             timer={timer}
             {...(jobHref ? { jobHref } : {})}
+            {...(materials
+              ? {
+                  renderMaterials: (task: FeedTask) => (
+                    <Suspense fallback={null}>
+                      <TaskMaterials locale={locale} materials={materials} taskId={task.id} />
+                    </Suspense>
+                  ),
+                }
+              : {})}
             onStart={(taskId) => run("task-start", { taskId })}
             onFinish={(taskId) => run("task-finish", { taskId })}
             onHold={(taskId, reason) => run("task-hold", { taskId, reason })}
