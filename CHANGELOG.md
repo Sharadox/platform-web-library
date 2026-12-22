@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.27
+
+Uploads follow the plan's Files section (`PLATFORM_UPLOAD_LIMITS`) instead of file-web-library's defaults: images up to 25 MiB and 12,000 px a side, PDFs up to 20 MiB, at most 50 files per thing (`file-limit`), checked when an upload starts and again when it completes. SVG is refused for every thing, items and tasks included.
+
 ## 0.3.26
 
 interface-web-library 0.5.3: one copy.

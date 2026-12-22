@@ -4,14 +4,15 @@ import type { FileTypeIdentifier } from "@sharadox/file-web-library/file-type/ty
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
 import type { FileThing, FileThingDefinition, FileUse } from "@sharadox/platform-web-library/file-thing/type";
 
-const PICTURES: readonly FileTypeIdentifier[] = [...IMAGE_FILE_TYPES, "heic"];
+/** The pictures a browser shows and iPhones' HEIC, never SVG (the Files section: SVG is refused for every thing). */
+const PICTURES: readonly FileTypeIdentifier[] = [...IMAGE_FILE_TYPES.filter((type) => type !== "svg"), "heic"];
 const DOCUMENTS: readonly FileTypeIdentifier[] = [...PICTURES, "pdf"];
 
 /**
  * What a platform file may belong to, each with its link table (none for the documents another operation takes by
  * id: an invoice recorded from elsewhere, a referrer's payout document), the thing its objects are kept under
  * (`<branch>/platform/<key>/…`) and the types it may be: photos (pictures, HEIC included) for items and tasks,
- * documents (pictures and PDFs) for the rest.
+ * documents (pictures and PDFs) for the rest. SVG is never one of them.
  *
  * @example
  * FILE_THINGS.item; // { table: "file_item", column: "item_id", key: "item-photo", types: [...] }
