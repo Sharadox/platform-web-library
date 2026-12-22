@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.26
+
+interface-web-library 0.5.3: one copy.
+
 ## 0.3.25
 
 The client's Payments section on one job says it lists this job's payments (both languages).
