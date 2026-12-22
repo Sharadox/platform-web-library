@@ -48,3 +48,34 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
     outline-offset: 2px;
   }
 }
+
+/** An export card's body: its fields and buttons stacked at the start, none reaching past the card. */
+@mixin export-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  > * {
+    max-width: 100%;
+  }
+}
+
+/** Buttons side by side, each breaking its words on a narrow phone rather than reaching past its card. */
+@mixin button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  > * {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    text-align: center;
+  }
+  > * :global(span) {
+    white-space: normal;
+  }
+}

@@ -226,7 +226,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
       name: "report-profit-export",
       way: "read" as const,
       description:
-        "Exports the Profit of up to 100 jobs as a CSV file (one row per job, in the order given: its number, title, net, labor, materials, cost, profit, margin in percent, uncosted minutes and material lines, currency), its headers in `locale`.",
+        "Exports the Profit of up to 100 jobs as a CSV file (one row per job, in the order given: its number, title, net, labor, materials, cost, profit, margin in percent, uncosted minutes and material lines, currency), its headers in `locale`. Refused without `price:read`: the file holds prices.",
       input: z.object({ jobIds: z.array(id).min(1).max(100), locale }),
       output: file,
       run: async (database: Database, input: { jobIds: string[]; locale?: PlatformLocale }) => {
@@ -269,7 +269,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
       name: "report-time-export",
       way: "read" as const,
       description:
-        "Exports the Time per Person report of the days from and to (inclusive) as a CSV file: each staff member's minutes, labor minutes, cost and uncosted minutes, its headers in `locale`.",
+        "Exports the Time per Person report of the days from and to (inclusive) as a CSV file: each staff member's minutes, labor minutes, cost and uncosted minutes, its headers in `locale`. Refused without `price:read`: the file holds prices.",
       input: z.object({ from: day, to: day, locale }),
       output: file,
       run: async (database: Database, input: { from: string; to: string; locale?: PlatformLocale }) => {
@@ -304,7 +304,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
       name: "report-ledger-export",
       way: "read" as const,
       description:
-        "Exports the payments received on the days from and to (inclusive, by the day they were received) as a CSV file, the earliest first: the day, the payer, the method, the amount, what refunds gave back, the reference and the currency, its headers in `locale` (as Finance's export).",
+        "Exports the payments received on the days from and to (inclusive, by the day they were received) as a CSV file, the earliest first: the day, the payer, the method, the amount, what refunds gave back, the reference and the currency, its headers in `locale` (as Finance's export). Refused without `price:read`: the file holds prices.",
       input: z.object({ from: day, to: day, locale }),
       output: file,
       run: async (database: Database, input: { from: string; to: string; locale?: PlatformLocale }) => {
@@ -351,7 +351,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
       name: "report-invoice-export",
       way: "read" as const,
       description:
-        "Exports the documents (invoices, invoice-receipts, receipts and credit notes, drafts and canceled ones too) dated on the days from and to (inclusive) as a CSV file, the newest first: the number, the ATCUD, the type, the state, the date, the client, the total, the VAT and the currency, its headers and words in `locale` (as Finance's Download Documents).",
+        "Exports the documents (invoices, invoice-receipts, receipts and credit notes, drafts and canceled ones too) dated on the days from and to (inclusive) as a CSV file, the newest first: the number, the ATCUD, the type, the state, the date, the client, the total, the VAT and the currency, its headers and words in `locale` (as Finance's Download Documents). Refused without `price:read`: the file holds prices.",
       input: z.object({ from: day, to: day, locale }),
       output: file,
       run: async (database: Database, input: { from: string; to: string; locale?: PlatformLocale }) => {

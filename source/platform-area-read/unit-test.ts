@@ -51,6 +51,7 @@ test("staff see the areas their Roles may read, in the menu's order", async () =
     "schedule",
     "stock",
     "finance",
+    "report",
     "referral",
     "configuration",
   ]);

@@ -24,6 +24,7 @@ export const PLATFORM_WORDS = {
     schedule: { en: "Schedule", pt: "Agenda" },
     stock: { en: "Stock", pt: "Stock" },
     finance: { en: "Finance", pt: "Finanças" },
+    report: { en: "Reports", pt: "Relatórios" },
     referral: { en: "Referrals", pt: "Recomendações" },
     configuration: { en: "Configuration", pt: "Configuração" },
     work: { en: "Your Work", pt: "O Seu Trabalho" },
