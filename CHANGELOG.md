@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.13
+
+The Clients, Leads and Configuration screens: `ClientListPage`, `ClientPage`, `LeadPage` (Make a Quotation makes the client and a draft job) and `ConfigurationPage` (staff work types, and Account links for `staff-access:write`); staff edits marked `configuration_edited`; a way that only needs a fresh Authentication counts as the account's on screens.
+
 ## 0.3.12
 
 Scheduling visits through the registry: `task-visit-list` (Schedule's To Schedule: the open visit tasks of open jobs, titled "<task type> · <job number>" in the reader's language, with the client, the day it can be done and the standing appointment) and `task-appointment-create` (a visit task's appointment through `appointment-create`, at the job's address unless another is given, once while it stands), from the new `visit-operation`; `isOpenJob` is exported from `platform-scope`.
