@@ -577,6 +577,36 @@ const rendered = await renderQuotationPdf(server, quotationId, transaction); // 
 const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing: "quotation", ...rendered! });
 ```
 
+#### Jobs
+
+- **`job-list-page`** `JobListPage({ screen })` (`/<locale>/job`): Drafts, Quoted, Accepted and Booked, In Progress,
+  Delivered, Closed and Canceled, each a paged list (`job-list` by state, `party-read` for the clients' names), with a
+  search by number, title or client (`party-list` of clients) and filters by deadline and priority; Add Job
+  (`job-add`: choose a client, type a title, `job-create`, then open it). An account that reads only open jobs
+  (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
+  state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
+- **`job-page`** `JobPage({ screen, jobId, currency, validityDays })` (`/<locale>/job/<jobId>`, showing the number): Summary
+  (`job-summary`: client, state, address, progress; dates and priority editable with `priority:write`, the estimate
+  with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
+  `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
+  and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
+  (`job-payment-section`, the client's requests and payments), Invoices (`job-invoice-section`, the client's) and
+  Time (`job-time-section`); the last five only with their read way. `JOB_SECTIONS` lists them with the way each
+  needs, for the side menu (`readPlatformWays`); `readJobParts(screen, jobId)` is what the job's pages share.
+- **`item-page`** `ItemPage({ screen, jobId, itemId, currency, siteAddress })` (`/<locale>/job/<jobId>/item/<itemId>`):
+  Details (`item-detail`, description and quantity editable), Price and Discounts (`item-price`: the item's line,
+  unit price with Reset to Base Price, discounts; only with `price:read`), Tasks (what each waits for, editable) and
+  Label (`item-label`, printable). `ITEM_SECTIONS`.
+- Pieces: **`money-summary`** `MoneySummary({ locale, caption, lines?, discounts?, taxes?, totals, empty? })` (an
+  amount that is null, hidden from the account, draws nothing), **`approval-card`** `ApprovalCard({ locale, approval,
+changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteAddress, labels, title? })` and
+  `itemLabelAddress(siteAddress, code)`, **`file-list`** `FileList({ locale, caption, files, actions?, empty? })` and
+  `writeByteSize`, **`image-viewer`** `ImageViewer({ locale, images, index, onIndexChange })`; **`job-words`** `JOB_WORDS`, `configurationName(words, kind, identifier)`;
+  **`job-read`** `readJobStatesPage`, `readPartyNames`, `readThrough`, `quiet`; **`job-action`**
+  `useJobAction`, `useJobSave`, `useJobCall`.
+- Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
+  Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
+
 ## License
 
 Licença de Código Aberto Sharadox (Sharadox Open Source License), versão 0.3.0. See [LICENSE.md](LICENSE.md): the

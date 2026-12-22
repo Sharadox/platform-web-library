@@ -1,0 +1,36 @@
+import type { Job } from "@sharadox/work-web-library/job-select/type";
+import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
+import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+
+/** An address as `party-read` gives it. */
+export interface JobAddress {
+  id: string;
+  line1: string;
+  line2?: string;
+  postalCode: string;
+  locality: string;
+  countryCode: string;
+}
+
+/** The job's client as the summary shows it (`party-read`). */
+export interface JobClient {
+  id: string;
+  name: string;
+  addresses: readonly JobAddress[];
+}
+
+export interface JobSummaryProperties {
+  locale: PlatformLocale;
+  perform: PlatformPerform;
+  job: Promise<Job>;
+  /** Its client (`party-read`); its name and the job's address. */
+  client: Promise<JobClient>;
+  /** Whether the account may plan (`priority:write`: start, deadline, priority). */
+  mayPlan: Promise<boolean>;
+  /** Whether it may change the job (`job:write`: the estimated finish). */
+  mayWrite: Promise<boolean>;
+}
+
+export interface JobSummaryFallbackProperties {
+  locale: PlatformLocale;
+}

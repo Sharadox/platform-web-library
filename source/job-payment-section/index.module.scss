@@ -1,0 +1,15 @@
+@use "style/platform" as *;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.note {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  text-align: start;
+}

@@ -1,0 +1,68 @@
+@use "style/platform" as *;
+
+.price,
+.discounts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+  width: 100%;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.discount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid $line;
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+.words {
+  flex: 1 1 160px;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.value {
+  font-variant-numeric: tabular-nums;
+}
+.soft {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  text-align: start;
+}
+.reset {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: -8px;
+}
+.top {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}

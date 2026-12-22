@@ -1,0 +1,33 @@
+@use "style/platform" as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.clients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-height: 240px;
+  overflow-y: auto;
+  @include scrollbar;
+  > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+.soft {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

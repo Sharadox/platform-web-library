@@ -1,0 +1,129 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { JobSummary, JobSummaryFallback } from "@sharadox/platform-web-library/job-summary";
+import { renderJob } from "../test-fixture/job-render";
+import { JOB_DETAIL, PARTIES, ANA } from "../test-fixture/job-fixture";
+import type { Job } from "@sharadox/work-web-library/job-select/type";
+import type { JobClient } from "@sharadox/platform-web-library/job-summary/type";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+afterEach(() => {
+  cleanup();
+  refresh.mockClear();
+});
+const JOB = JOB_DETAIL as unknown as Job;
+const CLIENT = PARTIES[ANA] as JobClient;
+
+const open = (
+  {
+    job = JOB,
+    client = CLIENT,
+    plan = true,
+    write = true,
+  }: { job?: Job; client?: JobClient; plan?: boolean; write?: boolean } = {},
+  perform = vi.fn<(name: string, input?: unknown) => Promise<{ result: unknown } | { reason: string }>>(async () => ({
+    result: null,
+  })),
+) => {
+  const done = renderJob(
+    <JobSummary
+      locale="en"
+      perform={perform}
+      job={Promise.resolve(job)}
+      client={Promise.resolve(client)}
+      mayPlan={Promise.resolve(plan)}
+      mayWrite={Promise.resolve(write)}
+    />,
+  );
+  return done.then(() => perform);
+};
+
+test("shows the job as the page's heading, its client, state, address, progress, dates and priority", async () => {
+  await open();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`2027-0012 · ${JOB.title}`);
+  expect(screen.getByText("Ana Margarida Ferreira dos Santos")).toBeTruthy();
+  expect(screen.getByText("In Progress")).toBeTruthy();
+  expect(screen.getByText("Rua das Amendoeiras, 14, 8135-107 Almancil")).toBeTruthy();
+  expect(screen.getByText("3 of 10")).toBeTruthy();
+  expect(screen.getByText("4 January 2027")).toBeTruthy();
+  expect(screen.getByText("15 February 2027")).toBeTruthy();
+  expect(screen.getByText("10 February 2027")).toBeTruthy();
+  expect(screen.getByText("2")).toBeTruthy();
+});
+
+test("a job without dates, address or tasks says so, and a canceled one says why", async () => {
+  await open({
+    job: {
+      ...JOB,
+      startOn: null,
+      deadlineOn: null,
+      finishEstimateOn: null,
+      priority: null,
+      addressId: null,
+      canceledReason: "The client moved abroad.",
+      counts: { items: 0, tasks: 0, openTasks: 0, quotations: 0 },
+    },
+  });
+  expect(screen.getAllByText("Not Set")).toHaveLength(4);
+  expect(screen.getByText("No Address")).toBeTruthy();
+  expect(screen.getByText("The client moved abroad.")).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+test("Edit sends only what changed, then reads the page again", async () => {
+  const perform = await open();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const form = document.querySelector("form")!;
+  (form.querySelector('input[name="deadline"]') as HTMLInputElement).value = "2027-02-20";
+  (form.querySelector('input[name="estimate"]') as HTMLInputElement).value = "";
+  (form.querySelector('input[name="priority"]') as HTMLInputElement).value = "";
+  fireEvent.submit(form);
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(perform.mock.calls).toEqual([
+    ["job-deadline-set", { jobId: JOB.id, deadlineOn: "2027-02-20" }],
+    ["job-estimate-set", { jobId: JOB.id, finishOn: null }],
+    ["job-priority-set", { jobId: JOB.id, priority: null }],
+  ]);
+});
+
+test("a refused change shows why; without job:write the estimate stays; without planning Edit is disabled", async () => {
+  const perform = await open(
+    { write: false },
+    vi.fn(async () => ({ reason: "scope" })),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const form = document.querySelector("form")!;
+  (form.querySelector('input[name="start"]') as HTMLInputElement).value = "2027-01-11";
+  (form.querySelector('input[name="estimate"]') as HTMLInputElement).value = "";
+  (form.querySelector('input[name="priority"]') as HTMLInputElement).value = "2";
+  fireEvent.submit(form);
+  expect(await screen.findByText("This isn't yours to change.")).toBeTruthy();
+  expect(perform).toHaveBeenCalledTimes(1);
+  expect(perform).toHaveBeenCalledWith("job-start-set", { jobId: JOB.id, startOn: "2027-01-11" });
+  cleanup();
+  const thrown = await open(
+    { plan: true },
+    vi.fn(async () => Promise.reject(new Error("offline"))),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  (document.querySelector('input[name="priority"]') as HTMLInputElement).value = "5";
+  fireEvent.submit(document.querySelector("form")!);
+  expect(await screen.findByText("That didn't work. Please try again.")).toBeTruthy();
+  expect(thrown).toHaveBeenCalledWith("job-priority-set", { jobId: JOB.id, priority: 5 });
+  cleanup();
+  await open({ plan: false });
+  expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("the fallback is the real cards without data, accepting nothing", () => {
+  render(<JobSummaryFallback locale="pt" />);
+  expect(
+    within(screen.getByText("Datas e Prioridade").closest("section,div")!.parentElement!).getByRole("button", {
+      name: "Editar",
+    }),
+  ).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Editar" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText("Cliente")).toBeTruthy();
+});
