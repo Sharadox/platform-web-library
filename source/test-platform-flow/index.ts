@@ -12,6 +12,7 @@ import { createJobTasks } from "@sharadox/work-web-library/job-task-create";
 import { createReferralCode } from "@sharadox/referral-web-library/referral-code-create";
 import type { ReferralValue } from "@sharadox/referral-web-library/referral/type";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
+import { writeWorkTypes } from "@sharadox/platform-web-library/work-type-configuration-write";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { createTestPlatform } from "@sharadox/platform-web-library/test-platform";
@@ -27,7 +28,7 @@ import type {
 
 /**
  * A platform for the flow's tests: `createTestPlatform` with the configuration's Application (owned by an account),
- * its Roles (in the account system and `role_link`) and its work configuration written, a server on memory providers,
+ * its Roles (in the account system and `role_link`), its work configuration and work types written, a server on memory providers,
  * and its flow, keeping every message it sends.
  *
  * @example
@@ -60,6 +61,7 @@ export async function createTestPlatformFlow({
     { taxRates, defaultTaxRate: company.defaultTaxRate, taskTypes, itemTypes, jobTasks },
     { roleIds },
   );
+  await writeWorkTypes(database, configuration.workTypes ?? []);
   const server: PlatformServer = {
     database,
     account: platform.server,

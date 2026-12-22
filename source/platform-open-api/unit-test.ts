@@ -54,7 +54,7 @@ test("says who may call, where prices hide, and a GET's query fields", () => {
   expect(document).not.toHaveProperty("servers");
   expect(document.info).not.toHaveProperty("description");
   const read = document.paths["/api/job/read"]!;
-  expect(read.post!["x-platform-access"]).toEqual(["job:read", "own-work:read (own)"]);
+  expect(read.post!["x-platform-access"]).toEqual(["job:read", "own-work:read (own)", "open-job:read (open-job)"]);
   expect(read.post!["x-platform-prices"]).toBe(true);
   expect(read.post!.description).toMatch(/price:read/);
   expect(read.get!.parameters).toEqual([expect.objectContaining({ name: "jobId", in: "query", required: true })]);

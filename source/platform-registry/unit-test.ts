@@ -8,6 +8,7 @@ import { createScheduleOperations } from "@sharadox/schedule-web-library/schedul
 import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation";
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
+import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -42,6 +43,7 @@ test("holds every operation of every domain library, once each", () => {
     createLeadOperations(),
     createReminderOperations(),
     createPartyOperations(),
+    createWorkTypeOperations(),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
@@ -62,7 +64,32 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("job-read")).toEqual([
     ["job", "read", undefined],
     ["own-work", "read", "own"],
+    ["open-job", "read", "open-job"],
   ]);
+  expect(access("task-read")).toEqual([
+    ["task", "read", undefined],
+    ["assigned-task", "read", "assigned"],
+    ["open-job", "read", "open-job"],
+  ]);
+  expect(access("item-label-read")).toEqual([
+    ["item", "read", undefined],
+    ["open-job", "read", "open-job"],
+  ]);
+  // The owner's manufacturer receives goods, nothing else of stock or supplier orders; staff access is apart.
+  expect(access("supplier-order-arrival-record")).toEqual([
+    ["supplier-order", "write", undefined],
+    ["stock-arrival", "create", undefined],
+  ]);
+  expect(access("supplier-order-read")).toEqual([
+    ["supplier-order", "read", undefined],
+    ["stock-arrival", "read", undefined],
+  ]);
+  expect(registry.byName.get("supplier-order-read")?.prices).toBe(true);
+  expect(access("staff-link")).toEqual([["staff-access", "write", undefined]]);
+  expect(access("task-first-put")).toEqual([["priority", "write", undefined]]);
+  expect(access("work-type-list")).toEqual([["configuration", "read", undefined]]);
+  expect(access("staff-work-type-set")).toEqual([["staff", "write", undefined]]);
+  expect(registry.byName.get("work-type-list")?.path).toBe("/api/work-type/list");
   expect(access("task-start")).toEqual([
     ["task", "write", undefined],
     ["assigned-task", "write", "assigned"],
@@ -89,7 +116,7 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("invoice-credit")).toEqual([["invoice", "delete", undefined]]);
   expect(access("stock-movement-create")).toEqual([
     ["stock", "write", undefined],
-    ["assigned-task", "write", "assigned"],
+    ["stock-use", "write", "assigned"],
   ]);
   expect(registry.byName.get("feed-read")?.description).toMatch(/locale/);
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);

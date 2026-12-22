@@ -10,6 +10,7 @@ import { createScheduleOperations } from "@sharadox/schedule-web-library/schedul
 import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation";
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
+import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -23,6 +24,7 @@ import {
   everyScope,
   ownParty,
   ownStaffMember,
+  openJob,
   ownThing,
   ownTimeEntry,
   partyRole,
@@ -81,6 +83,7 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   lead: "lead",
   reminder: "job",
   party: "client",
+  "work-type": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -94,6 +97,8 @@ const ownReferral = (staffWay: Way, way: Way, scope: Access["scope"]): Access[] 
   on("referral", staffWay),
   on("own-referral", way, scope),
 ];
+/** An open job's thing (`open-job`, the workshop's view), with the staff's Action first. */
+const open = (staff: Access): Access[] => [staff, on("open-job", "read", openJob())];
 /** A task the caller works on (`assigned-task`), with the staff's Action first. */
 const assigned = (staff: Access, way: Way): Access[] => [staff, on("assigned-task", way, assignedTask())];
 /** The caller's own time (`assigned-task`), with the staff's `time-entry` first. */
@@ -108,13 +113,20 @@ const ownTime = (way: Way, ownWay: Way, scope: Access["scope"]): Access[] => [
  * and the Actions whose ways differ from the libraries' (`invoice` has no `write`, `staff` no `create` or `delete`).
  */
 const ACCESS: Record<string, Access[]> = {
-  "job-list": ownWork(on("job", "read"), "read", ownParty("clientPartyId")),
-  "job-read": ownWork(on("job", "read"), "read", ownThing("job", "jobId")),
+  // The open jobs before one's own work as a client: that narrows a list instead of refusing it.
+  "job-list": [
+    on("job", "read"),
+    on("open-job", "read", openJob()),
+    ...ownWork(on("job", "read"), "read", ownParty("clientPartyId")).slice(1),
+  ],
+  "job-read": [...ownWork(on("job", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
   "job-priority-set": [on("priority", "write")],
   "job-start-set": [on("priority", "write")],
   "job-deadline-set": [on("priority", "write")],
   "job-labor-read": [on("report", "read")],
-  "item-list": ownWork(on("item", "read"), "read", ownThing("job", "jobId")),
+  "item-list": [...ownWork(on("item", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
+  "item-read": open(on("item", "read")),
+  "item-label-read": open(on("item", "read")),
   "item-price-set": [on("price", "write")],
   "discount-create": [on("price", "write")],
   "discount-update": [on("price", "write")],
@@ -129,14 +141,14 @@ const ACCESS: Record<string, Access[]> = {
   "quotation-accept": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-decline": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-view-record": ownWork(on("quotation", "read"), "read", ownThing("quotation", "quotationId")),
-  "task-list": [on("task", "read"), on("assigned-task", "read")],
-  "task-read": assigned(on("task", "read"), "read"),
+  "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
+  "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
   "task-start": assigned(on("task", "write"), "write"),
   "task-finish": assigned(on("task", "write"), "write"),
   "task-hold": assigned(on("task", "write"), "write"),
   "task-resume": assigned(on("task", "write"), "write"),
-  "task-first-put": assigned(on("priority", "write"), "write"),
+  "task-first-put": [on("priority", "write")],
   "task-assign": [on("priority", "write")],
   "task-unassign": [on("priority", "write")],
   "task-priority-set": [on("priority", "write")],
@@ -195,7 +207,13 @@ const ACCESS: Record<string, Access[]> = {
   "referrer-summary-read": ownReferral("read", "read", ownParty("referrerPartyId")),
   "appointment-read": ownWork(on("appointment", "read"), "read", ownThing("appointment", "appointmentId")),
   "appointment-slot-choose": ownWork(on("appointment", "write"), "write", ownThing("appointment", "appointmentId")),
-  "stock-movement-create": [on("stock", "write"), on("assigned-task", "write", assignedMaterial())],
+  "stock-movement-create": [on("stock", "write"), on("stock-use", "write", assignedMaterial())],
+  "supplier-order-list": [on("supplier-order", "read"), on("stock-arrival", "read")],
+  "supplier-order-read": [on("supplier-order", "read"), on("stock-arrival", "read")],
+  "supplier-order-line-list": [on("supplier-order", "read"), on("stock-arrival", "read")],
+  "supplier-order-arrival-record": [on("supplier-order", "write"), on("stock-arrival", "create")],
+  "staff-link": [on("staff-access", "write")],
+  "staff-unlink": [on("staff-access", "write")],
   "team-create": [on("staff", "write")],
   "team-delete": [on("staff", "write")],
   "absence-create": [on("staff", "write")],
@@ -213,6 +231,10 @@ const PRICED = new Set([
   "configuration-read",
   "quotation-list",
   "quotation-read",
+  "supplier-order-list",
+  "supplier-order-read",
+  "supplier-order-line-list",
+  "supplier-order-arrival-record",
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
@@ -226,6 +248,7 @@ const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>
   () => createLeadOperations(),
   () => createReminderOperations(),
   () => createPartyOperations(),
+  () => createWorkTypeOperations(),
 ] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
 
 /** A party operation's alternatives: the client's, the supplier's or the referrer's Action, by the Party's roles. */
@@ -264,11 +287,23 @@ function paged(operation: LibraryOperation): Pick<LibraryOperation, "output" | "
 function namedFeed(operation: LibraryOperation, server: PlatformServer): LibraryOperation {
   return {
     ...operation,
-    description: `${operation.description} With the names its cards show: each task type's words in \`locale\` (the company's first language unless given) and each item's description.`,
-    input: (operation.input as z.ZodObject).extend({ locale: z.string().optional() }),
+    description: `${operation.description} Narrowed by work type (by default the caller's own; \`everyWorkType\` for all, or \`workTypeIds\`), assignees, a minimum priority and urgency. With the names its cards show: each task type's and work type's words in \`locale\` (the company's first language unless given) and each item's description, and the work types it shows (null: not narrowed).`,
+    input: (operation.input as z.ZodObject).extend({
+      locale: z.string().optional(),
+      workTypeIds: z.array(z.uuid()).max(100).optional(),
+      everyWorkType: z.boolean().optional(),
+      assigneeIds: z.array(z.uuid()).max(100).optional(),
+      minimumPriority: z.number().int().optional(),
+      urgent: z.boolean().optional(),
+    }),
     output: z.object({
       feed: operation.output,
-      names: z.object({ taskTypes: z.record(z.string(), z.string()), items: z.record(z.string(), z.string()) }),
+      names: z.object({
+        taskTypes: z.record(z.string(), z.string()),
+        workTypes: z.record(z.string(), z.string()),
+        items: z.record(z.string(), z.string()),
+      }),
+      workTypeIds: z.array(z.uuid()).nullable(),
     }),
     run: (database, input, context) =>
       readPlatformFeed({ ...server, database: database as PlatformServer["database"] }, context, input as never),

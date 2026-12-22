@@ -2,7 +2,7 @@ import { setUpSubApplication } from "@sharadox/account-web-library/sub-applicati
 import { findOrCreateRole } from "@sharadox/account-web-library/role";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
-import { PLATFORM_ACTIONS, PLATFORM_INDEX_ROLE } from "@sharadox/platform-web-library/platform-action";
+import { PLATFORM_ACTIONS, platformIndexRole } from "@sharadox/platform-web-library/platform-action";
 import { checkPlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration-check";
 import { prepareTermsVersions } from "@sharadox/platform-web-library/terms-version-prepare";
 import { writePaymentSchedule } from "@sharadox/platform-web-library/payment-schedule-write";
@@ -10,6 +10,7 @@ import { seedPlatform } from "@sharadox/platform-web-library/platform-seed";
 import { writePlatformWorkConfiguration } from "@sharadox/platform-web-library/platform-work-configuration-write";
 import { writeRoleLinks } from "@sharadox/platform-web-library/role-link-write";
 import { writeWarehouses } from "@sharadox/platform-web-library/warehouse-configuration-write";
+import { writeWorkTypes } from "@sharadox/platform-web-library/work-type-configuration-write";
 import type { SubApplicationRole } from "@sharadox/account-web-library/sub-application-set-up/type";
 import type { PlatformRole } from "@sharadox/platform-web-library/platform-configuration/type";
 import type { PlatformPrepared } from "@sharadox/platform-web-library/platform-prepare/type";
@@ -32,10 +33,12 @@ const subApplicationRole = (role: PlatformRole): SubApplicationRole => ({
  * configuration first (`checkPlatformConfiguration`), then:
  *
  * - sets the platform up in the account system (`setUpSubApplication`, through `onAccountPath`): its Application under
- *   its parent, `PLATFORM_ACTIONS`, the configuration's Roles and `PLATFORM_INDEX_ROLE`, its languages and, off
+ *   its parent, `PLATFORM_ACTIONS`, the configuration's Roles and its Index Role (`platformIndexRole`,
+ *   `<rolePrefix>-index`; its Ban Role is `<rolePrefix>-ban`), its languages and, off
  *   production, the `previewAccounts` with their Roles; and gives the Application's owner the `ownerRoles`;
  * - links the Roles' identifiers to their ids (`role_link`);
- * - writes the work's configuration (`writePlatformWorkConfiguration`), the warehouses and storage locations
+ * - writes the work's configuration (`writePlatformWorkConfiguration`), the work types (`writeWorkTypes`), the
+ *   warehouses and storage locations
  *   (`writeWarehouses`) and the payment schedule (`writePaymentSchedule`), leaving what staff edited
  *   (`configuration_edited`) as it is and marking retired (`configuration_retired`) what is left out but still used;
  * - records the current terms in each language with their PDF (`prepareTermsVersions`), once per version;
@@ -50,13 +53,14 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
   const { configuration } = server;
   checkPlatformConfiguration(configuration);
   return inTransaction(server.database, async (database) => {
-    const roles = [PLATFORM_INDEX_ROLE, ...configuration.roles];
+    const roles = [platformIndexRole(configuration), ...configuration.roles];
     const prepared = await onAccountPath(database, async (account) => {
       const { applicationId } = await setUpSubApplication(
         { ...server.account, database: account },
         {
           identifier: configuration.application.identifier,
           parentIdentifier: configuration.application.parentIdentifier,
+          rolePrefix: configuration.application.rolePrefix,
           actions: PLATFORM_ACTIONS,
           roles: roles.map(subApplicationRole),
           languages: configuration.company.locales.filter((locale) => locale !== ENGLISH),
@@ -81,6 +85,7 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
     });
     await writeRoleLinks(database, prepared.roleIds);
     await writePlatformWorkConfiguration(database, configuration, prepared.roleIds);
+    await writeWorkTypes(database, configuration.workTypes ?? []);
     await writeWarehouses(database, configuration.warehouses);
     await writePaymentSchedule(database, configuration.paymentSchedule);
     await prepareTermsVersions({ ...server, database });

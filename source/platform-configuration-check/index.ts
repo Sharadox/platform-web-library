@@ -1,5 +1,5 @@
 import { WAYS } from "@sharadox/account-web-library/way";
-import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
+import { PLATFORM_ACTIONS, platformBanRole, platformIndexRole } from "@sharadox/platform-web-library/platform-action";
 import type { PlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration/type";
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -49,8 +49,17 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
   if (!taxRates.includes(company.defaultTaxRate))
     problems.push(`company.defaultTaxRate "${company.defaultTaxRate}" is not a declared tax rate`);
   const roles = new Set(configuration.roles.map((role) => role.identifier));
+  const index = platformIndexRole(configuration).identifier;
+  const ban = platformBanRole(configuration);
+  for (const identifier of repeated(configuration.roles.map((role) => role.identifier)))
+    problems.push(`roles declares "${identifier}" twice`);
   for (const role of configuration.roles) {
-    if (role.identifier === "ban") problems.push('roles declares "ban", which the account system sets up itself');
+    if (role.identifier === ban) problems.push(`roles declares "${ban}", which the account system sets up itself`);
+    if (role.identifier === index)
+      problems.push(`roles declares "${index}", the Index Role, whose Actions are the platform's own`);
+    // The account site's Application has these: a Role's identifier is unique across every Application.
+    if (role.identifier === "index" || role.identifier === "ban")
+      problems.push(`roles declares "${role.identifier}", which the account site's Application has`);
     for (const [action, ways] of Object.entries(role.actions))
       for (const way of ways ?? [])
         if (!DECLARED_WAYS.has(`${action}:${way}`))
@@ -58,12 +67,22 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
   }
   const named = (where: string, list: readonly string[]) => {
     for (const role of list)
-      if (!roles.has(role) && role !== "index") problems.push(`${where} names "${role}", which is not a declared Role`);
+      if (!roles.has(role) && role !== index) problems.push(`${where} names "${role}", which is not a declared Role`);
   };
   named("ownerRoles", configuration.ownerRoles);
   for (const taskType of configuration.taskTypes) named(`taskTypes."${taskType.identifier}"`, taskType.roles);
   for (const account of configuration.previewAccounts ?? [])
     named(`previewAccounts."${account.identifier}"`, account.roles);
+  const taskTypes = new Set(configuration.taskTypes.map((taskType) => taskType.identifier));
+  const workTypes = configuration.workTypes ?? [];
+  for (const identifier of repeated(workTypes.map((workType) => workType.identifier)))
+    problems.push(`workTypes declares "${identifier}" twice`);
+  for (const workType of workTypes) {
+    if (!KEBAB.test(workType.identifier)) problems.push(`workTypes."${workType.identifier}" is not kebab-case`);
+    for (const taskType of workType.taskTypes)
+      if (!taskTypes.has(taskType))
+        problems.push(`workTypes."${workType.identifier}" names "${taskType}", which is not a declared task type`);
+  }
   for (const identifier of repeated(configuration.warehouses.map((warehouse) => warehouse.identifier)))
     problems.push(`warehouses declares "${identifier}" twice`);
   for (const warehouse of configuration.warehouses)
