@@ -13,6 +13,28 @@ export const FIXTURE_TASK_TYPES = {
   delivery: "0190aa00-0000-7000-8000-0000000000a6",
 } as const;
 
+/** The workshop's work types (what staff make), by id. */
+export const FIXTURE_WORK_TYPES = {
+  upholstery: "0190aa00-0000-7000-8000-0000000000e1",
+  sewing: "0190aa00-0000-7000-8000-0000000000e2",
+  carpentry: "0190aa00-0000-7000-8000-0000000000e3",
+} as const;
+
+/** The staff with an Account, as `staff-list` answers them. */
+export const FIXTURE_STAFF = {
+  items: [
+    ["Luís Pires", "0190aa00-0000-7000-8000-0000000000f0"],
+    ["Nilson Tavares", "0190aa00-0000-7000-8000-0000000000f1"],
+    ["Gelson Tavares", "0190aa00-0000-7000-8000-0000000000f2"],
+    ["Graça Magalhães", "0190aa00-0000-7000-8000-0000000000f3"],
+  ].map(([name, accountId], index) => ({
+    id: `staff-${index}`,
+    name: name!,
+    accountId: accountId!,
+    createdAt: new Date("2026-12-01T10:00:00Z"),
+  })),
+};
+
 const JOBS = {
   hotel: {
     id: "0190aa00-0000-7000-8000-0000000000b1",
@@ -114,6 +136,11 @@ export const FIXTURE_FEED: PlatformFeed = {
       [FIXTURE_TASK_TYPES.measuring]: "Measuring Visit",
       [FIXTURE_TASK_TYPES.delivery]: "Delivery and Installation",
     },
+    workTypes: {
+      [FIXTURE_WORK_TYPES.upholstery]: "Upholstery",
+      [FIXTURE_WORK_TYPES.sewing]: "Sewing",
+      [FIXTURE_WORK_TYPES.carpentry]: "Carpentry",
+    },
     items: {
       "item-sofa": "Three-seat sofa reupholstered in natural Belgian linen with contrast piping",
       "item-curtains": "Pair of lined curtains for the living room, floor to ceiling",
@@ -122,7 +149,17 @@ export const FIXTURE_FEED: PlatformFeed = {
       "item-cushions": "Six scatter cushions with zips",
     },
   },
+  // Nilson's own work types: Upholstery and Carpentry.
+  workTypeIds: [FIXTURE_WORK_TYPES.upholstery, FIXTURE_WORK_TYPES.carpentry],
 };
+
+/** `work-type-list`'s answer for the workshop. */
+export const FIXTURE_WORK_TYPE_LIST = Object.entries(FIXTURE_WORK_TYPES).map(([identifier, id]) => ({
+  id,
+  identifier,
+  taskTypes: [identifier],
+  staffMemberIds: [],
+}));
 
 /** When the running timer started, and a fixed moment after it (1:42:13), so pictures never change. */
 export const FIXTURE_TIMER_STARTED = new Date("2027-01-04T09:00:00Z");

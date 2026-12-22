@@ -430,15 +430,19 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
 
 - **`feed-page`** `FeedPage({ screen, filter, staffMemberId? })`, `/<locale>/feed`, and `FEED_SECTIONS` (Now, Next,
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
-  Reads `feed-read` (narrowed by work type), `party-read` (`readFeedClientNames`, the clients' chips),
-  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
-  `time-entry-start` (only with `staffMemberId`: no operation answers the caller's own staff member yet).
-  **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser half.
+  Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
+  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (refused
+  at once without `priority:write`, as `FeedView` always offers it) and `time-entry-start` (only with
+  `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
+  (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
+  half.
 - **Filters**, kept in the address: **`feed-filter-read`** `readFeedFilter(searchParams)` and `EMPTY_FEED_FILTER`,
-  **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type`, `job`, `client`, `deadline-start`, `deadline-end`,
-  `priority=urgent,higher,lower`, `person=mine|others`), **`feed-filter-apply`** `applyFeedFilter(feed, filter)` and
-  `operationFeedFilter(filter)` (the work types go to `feed-read`; job, client, deadline, priority and person are
-  narrowed in the page; never Roles); type `FeedFilterValue` in `feed-filter/type`.
+  **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type` or `every-work-type=true`, `task-type`, `job`,
+  `client`, `deadline-start`, `deadline-end`, `person` (Account ids), `urgent=true`, `priority=higher|lower`),
+  **`feed-filter-apply`** `operationFeedInput(filter, locale)` (`feed-read`'s input: work types, task types, jobs,
+  clients, `assigneeIds`, `urgent`, `minimumPriority`; never Roles) and `applyFeedFilter(feed, filter)` (what the
+  operation lacks: the deadline range and Lower Priority); type `FeedFilterValue` in `feed-filter/type`.
 - **`timer-bar`** `TimerBar({ locale, timer, perform, jobHref?, now? })`, for `PlatformShell`'s `top`: the running
   timer's task, item and job, ticking, Stop Timer (`time-entry-stop`); nothing when none runs.
   **`running-timer-read`** `readRunningTimer(screen)` gives its `timer`; **`timer-announce`** `announceTimer(timer)`

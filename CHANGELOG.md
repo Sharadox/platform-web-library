@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.2
+
+- The feed's filters follow the owner's Roles: work types (the person's own by default, or Every Work Type, and a line saying which the feed shows), task type, job, client, person, urgency and Higher Priority go to `feed-read` (`operationFeedInput`, replacing `operationFeedFilter`); only the deadline and Lower Priority are narrowed in the page; never a Role. Put First is refused at once without `priority:write`.
+
 ## 0.2.1
 
 - The screens: the jobs area opens on `open-job:read`, the scanner and stock on `stock-arrival`; receiving goods reads the shelves, the stock items (costs hidden) and the suppliers' names; the visual harness measures sideways overflow against the set width (a phone's browser widens its layout to hide it) and bundles every fixture's dependencies before the first page.

@@ -1,45 +1,51 @@
 import type { Feed, FeedEntry, FeedFilter } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedFilterValue } from "@sharadox/platform-web-library/feed-filter/type";
-
-/** Whether a list is empty (everything) or holds the value. */
-const allows = (list: readonly string[], value: string) => list.length === 0 || list.includes(value);
+import type { PlatformFeedReadInput } from "@sharadox/platform-web-library/platform-feed-read/type";
 
 /**
- * A feed narrowed by every filter (`feed-read` narrows the work types itself; the job, client, deadline, priority
- * and person are narrowed here, as the operation has no such filters, or only Roles', which the screens never use).
- * Each section keeps its order; "mine" leaves out Assigned to Others, "others" keeps only it.
+ * A feed narrowed by what `feed-read` can't narrow itself: the deadline range (its window is when a task could be
+ * worked on, not when it is due) and Lower Priority (it takes a minimum, not a maximum). Each section keeps its order.
  *
  * @example
- * applyFeedFilter(feed, { ...EMPTY_FEED_FILTER, priorities: ["urgent"] });
+ * applyFeedFilter(feed, { ...EMPTY_FEED_FILTER, priority: "lower" });
  */
 export function applyFeedFilter(feed: Feed, filter: FeedFilterValue): Feed {
   const { start, end } = filter.deadline;
-  const keeps = ({ task, deadline, urgent, priority }: FeedEntry) =>
-    allows(filter.workTypeIds, task.taskTypeId) &&
-    allows(filter.jobIds, task.jobId) &&
-    allows(filter.clientIds, task.clientId) &&
+  const keeps = ({ deadline, priority }: FeedEntry) =>
     (!(start || end) || (deadline !== null && (!start || deadline >= start) && (!end || deadline <= end))) &&
-    (filter.priorities.length === 0 ||
-      filter.priorities.some((chosen) =>
-        chosen === "urgent" ? urgent : chosen === "higher" ? priority > 0 : priority < 0,
-      ));
-  const own = filter.person !== "others";
-  const others = filter.person !== "mine";
+    (filter.priority !== "lower" || priority < 0);
   return {
-    now: own ? feed.now.filter(keeps) : [],
-    next: own ? feed.next.filter(keeps) : [],
-    onHold: own ? feed.onHold.filter(keeps) : [],
-    assignedToOthers: others ? feed.assignedToOthers.filter(keeps) : [],
+    now: feed.now.filter(keeps),
+    next: feed.next.filter(keeps),
+    onHold: feed.onHold.filter(keeps),
+    assignedToOthers: feed.assignedToOthers.filter(keeps),
   };
 }
 
 /**
- * What `feed-read`'s own filter takes from the screen's: the work types (never Roles: the owner's feed is filtered
- * by work type, not by Role), or nothing.
+ * `feed-read`'s input for the screen's filter: the work types (none: the person's own; or every one), task types,
+ * jobs, clients, assignees, urgency and Higher Priority (a minimum of 1), in the locale; never Roles (the owner's
+ * feed is filtered by work type, not by Role).
  *
  * @example
- * screen.read("feed-read", { filter: operationFeedFilter(filter), locale });
+ * screen.read("feed-read", operationFeedInput(filter, locale));
  */
-export function operationFeedFilter(filter: FeedFilterValue): FeedFilter | undefined {
-  return filter.workTypeIds.length > 0 ? { taskTypeIds: filter.workTypeIds } : undefined;
+export function operationFeedInput(filter: FeedFilterValue, locale: string): PlatformFeedReadInput {
+  const own: FeedFilter = {
+    ...(filter.taskTypeIds.length > 0 ? { taskTypeIds: filter.taskTypeIds } : {}),
+    ...(filter.jobIds.length > 0 ? { jobIds: filter.jobIds } : {}),
+    ...(filter.clientIds.length > 0 ? { clientIds: filter.clientIds } : {}),
+  };
+  return {
+    locale,
+    ...(Object.keys(own).length > 0 ? { filter: own } : {}),
+    ...(filter.everyWorkType
+      ? { everyWorkType: true }
+      : filter.workTypeIds.length > 0
+        ? { workTypeIds: filter.workTypeIds }
+        : {}),
+    ...(filter.assigneeIds.length > 0 ? { assigneeIds: filter.assigneeIds } : {}),
+    ...(filter.urgent ? { urgent: true } : {}),
+    ...(filter.priority === "higher" ? { minimumPriority: 1 } : {}),
+  };
 }
