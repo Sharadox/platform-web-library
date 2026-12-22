@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.2.7
+## 0.2.8
 
 Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.
+
+## 0.2.7
+
+People operations: `party-choice-list` and `party-choice-resolve` (staff choose an account's client), `account-list` (an account by its exact Identifier or verified Email, for linking staff), `staff-role-list`, `staff-role-add` and `staff-role-remove` (the configured platform Roles, system administration only); `announceLinkedParty`; the registry's libraries take `(options, server, flow)`.
 
 ## 0.2.6
 

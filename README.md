@@ -185,6 +185,15 @@ all read it.
   (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
   identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
   `administrator`, `manager` and `manufacturer` Roles, for tests.
+- **`people-operation`** `createPeopleOperations(server, { send? })`: `party-choice-list` (accounts whose verified
+  Emails match several clients, with their Name, Identifier, Emails and the clients; `client:read`),
+  `party-choice-resolve` (staff choose: the account linked, the choice closed, `your-work-is-here` sent through
+  **`party-link-announce`**'s `announceLinkedParty`; refused `party-choice-missing`, `party-choice-party-unknown`;
+  `client:write`), `account-list` (the account with an exact Identifier or verified Email, never a partial match:
+  id, Name, Identifier and its staff member; `staff-access:read`), `staff-role-list`, `staff-role-add` and
+  `staff-role-remove` (an account's platform Roles among the configuration's, never the Index or Ban Role, given as
+  the Application's owner; refused `role-unknown`, `account-missing`; `staff-access`, writing with a fresh
+  Authentication). The registry's libraries now take `(options, server, flow)`.
 - **`payment-link-operation`** `createPaymentLinkOperations(options)`: `payment-method-read` (the online methods a
   request's checkout offers now, for what it owes and its payer's kind: `{ owed, payerKind, methods }`;
   `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or

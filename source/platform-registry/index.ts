@@ -13,6 +13,7 @@ import { createPartyOperations } from "@sharadox/party-web-library/party-operati
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
@@ -91,6 +92,8 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "work-type": "configuration",
   "payment-schedule": "configuration",
   "terms-version": "configuration",
+  "party-choice": "client",
+  account: "staff-access",
 };
 
 type Access = PlatformAccess;
@@ -249,6 +252,9 @@ const ACCESS: Record<string, Access[]> = {
   "party-read": [...partyAccess("read"), on("stock-arrival", "read", partyRole("supplier"))],
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
+  "staff-role-list": [on("staff-access", "read")],
+  "staff-role-add": [on("staff-access", "write")],
+  "staff-role-remove": [on("staff-access", "write")],
   "team-create": [on("staff", "write")],
   "team-delete": [on("staff", "write")],
   "absence-create": [on("staff", "write")],
@@ -280,7 +286,12 @@ const PRICED = new Set([
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
-const LIBRARIES: ((options: PlatformOptions, server: PlatformServer) => Record<string, LibraryOperation>)[] = [
+type Library = (
+  options: PlatformOptions,
+  server: PlatformServer,
+  flow: PlatformFlow,
+) => Record<string, LibraryOperation>;
+const LIBRARIES: Library[] = [
   (options: PlatformOptions) => createWorkOperations(options.workOperations),
   (options: PlatformOptions) => createStockOperations(options.stock),
   (options: PlatformOptions) => createPaymentOperations(options.payment),
@@ -293,8 +304,10 @@ const LIBRARIES: ((options: PlatformOptions, server: PlatformServer) => Record<s
   () => createWorkTypeOperations(),
   (options: PlatformOptions) => createJobLinkOperations(options),
   (_options: PlatformOptions, server: PlatformServer) => createConfigurationOperations(server),
+  (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
+    createPeopleOperations(server, { send: flow.send }),
   (options: PlatformOptions) => createPaymentLinkOperations(options),
-] as unknown as ((options: PlatformOptions, server: PlatformServer) => Record<string, LibraryOperation>)[];
+] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;
 
@@ -430,7 +443,8 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
           ? configurationWithIds(operation)
           : operation;
     for (const library of LIBRARIES)
-      for (const operation of Object.values(library(flow.options, on))) operations.set(operation.name, wrap(operation));
+      for (const operation of Object.values(library(flow.options, on, flow)))
+        operations.set(operation.name, wrap(operation));
     return { flow, operations };
   };
   const built = new WeakMap<object, ReturnType<typeof build>>();

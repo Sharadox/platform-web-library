@@ -11,6 +11,7 @@ import { createPartyOperations } from "@sharadox/party-web-library/party-operati
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
@@ -49,6 +50,7 @@ test("holds every operation of every domain library, once each", () => {
     createWorkTypeOperations(),
     createJobLinkOperations(options),
     createConfigurationOperations(server),
+    createPeopleOperations(server),
     createPaymentLinkOperations(options),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
@@ -124,6 +126,9 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(registry.byName.get("work-type-list")?.path).toBe("/api/work-type/list");
   expect(access("payment-schedule-update")).toEqual([["configuration", "write", undefined]]);
   expect(access("terms-version-list")).toEqual([["configuration", "read", undefined]]);
+  expect(access("party-choice-resolve")).toEqual([["client", "write", undefined]]);
+  expect(access("account-list")).toEqual([["staff-access", "read", undefined]]);
+  expect(access("staff-role-add")).toEqual([["staff-access", "write", undefined]]);
   expect(access("task-start")).toEqual([
     ["task", "write", undefined],
     ["assigned-task", "write", "assigned"],
