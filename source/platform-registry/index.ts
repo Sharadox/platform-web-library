@@ -11,6 +11,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
@@ -53,6 +54,8 @@ interface LibraryOperation {
   input: z.ZodType;
   output: z.ZodType;
   run: (database: never, input: never, context: OperationContext) => Promise<unknown>;
+  /** Opened by an email's link instead of an Access (`document-link-operation`). */
+  link?: true;
 }
 
 type PlatformObject = (typeof PLATFORM_OBJECTS)[number];
@@ -95,6 +98,8 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "terms-version": "configuration",
   "party-choice": "client",
   account: "staff-access",
+  // Opened by an email's link: no Action (see `link`).
+  "document-link": "own-work",
 };
 
 type Access = PlatformAccess;
@@ -315,6 +320,7 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions) => createPaymentLinkOperations(options),
   (options: PlatformOptions, server: PlatformServer) =>
     createReportOperations(options, server.configuration.company.locales),
+  (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;
@@ -409,10 +415,12 @@ function platformOperation(
     description: operation.description,
     input: operation.input,
     output,
-    access:
-      ACCESS[operation.name] ??
-      (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)]),
+    access: operation.link
+      ? []
+      : (ACCESS[operation.name] ??
+        (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)])),
     prices: PRICED.has(operation.name),
+    ...(operation.link ? { link: true as const } : {}),
     run: ({ database, input, context }) => {
       const built = onDatabase(database);
       return runWorkChange(database, built.flow, operation.name, input, (transaction) =>

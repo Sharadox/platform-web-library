@@ -6,6 +6,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
 
+## 0.3.3
+
+An email's link opens its one thing without signing in, through the API: `document-link-read` and `document-link-checkout-create` (`document-link-operation`), marked `link` on the operation (no access alternatives, no Access needed, still rate limited per address; the rate limit's `accountId` and `accessId` are null for them), refusing `link-missing` and `return-address-invalid`.
+
 ## 0.3.2
 
 Reports as operations (`report-operation`, `report:read`, amounts hidden without `price:read`): `job-history-read` (every row a job's changes left, newest first, with who did it), `report-profit-read` (the net against labor at hourly cost and materials at cost) and the CSV exports `report-time-export`, `report-profit-export` and `report-ledger-export` in the language asked for; `paymentReference`; the registry's libraries get the server too.

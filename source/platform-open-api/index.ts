@@ -26,7 +26,9 @@ export function createPlatformOpenApi(registry: PlatformRegistry, options: Platf
       tags: [object],
       summary: operation.name,
       description: `${operation.description}${prices}`,
-      "x-platform-access": operation.access.map(describeAccess),
+      "x-platform-access": operation.link ? ["link"] : operation.access.map(describeAccess),
+      // The link in the input is its authority: no Access.
+      ...(operation.link ? { security: [] } : {}),
       "x-platform-prices": operation.prices,
       responses: {
         200: {

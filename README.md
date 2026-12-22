@@ -207,6 +207,15 @@ all read it.
   as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
   `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
   `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
+- **`document-link-operation`** `createDocumentLinkOperations(options, server)`: the operations an email's link opens
+  without signing in (`link: true` on the operation: no access alternatives, served without an Access, rate limited
+  per address, `x-platform-access: ["link"]` and no security in OpenAPI): `document-link-read` (`{ link }` → the
+  quotation, payment request, approval or appointment the token opens, as `{ type, subjectId, expiresAt, document }`)
+  and `document-link-checkout-create` (`{ link, locale, successUrl, cancelUrl, method? }`: a checkout for the payment
+  request it opens, returning only to the platform's own origin). The token, looked up by its SHA-256 while it hasn't
+  expired, is the only authority, and it reaches only its one thing; they run as a system job (no actor). Refusals
+  (`document-link-refusal`, `DocumentLinkRefusal`): `link-missing`, `return-address-invalid`. The rate limit's
+  question has a null `accountId` and `accessId` for them.
 - **`job-commission-adjust`** `adjustJobCommission(database, jobId, flow)`: after a refund, a referred job's
   commission follows the money that stayed, pending or already earned (referral-web-library's `adjustCommission`);
   one in a payout, paid or canceled stays as it is. The flow runs it on every `refund-succeeded`, for the jobs whose
