@@ -19,6 +19,7 @@ import { readOutsideDates } from "@sharadox/platform-web-library/outside-date-re
 import { planPaymentInvoices } from "@sharadox/platform-web-library/payment-invoice-plan";
 import { readPaymentRequestJob } from "@sharadox/platform-web-library/payment-request-job-read";
 import { planRequestInvoice } from "@sharadox/platform-web-library/request-invoice-plan";
+import { planRefundCreditNote } from "@sharadox/platform-web-library/refund-credit-note-plan";
 import { tellReadyTasks } from "@sharadox/platform-web-library/task-ready-tell";
 import { readTaskPlaces } from "@sharadox/platform-web-library/task-job-read";
 import { readPlatformWorkers } from "@sharadox/platform-web-library/worker-read";
@@ -48,7 +49,8 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  * - payments: a request sent says `payment-requested`, plans its reminders (`reminders.paymentDays` after its due
  *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
  *   cancels its reminders, plans its invoice-receipts (`issueOn` `payment`) and advances the job; a request canceled
- *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded `refund-sent` (and its jobs'
+ *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded plans its credit note
+ *   (`planRefundCreditNote`) and says `refund-sent` (its jobs'
  *   commissions follow the money that stayed: `adjustJobCommission`), a dispute
  *   opened `dispute-opened` to staff.
  * - the schedule: slots offered say `appointment-offered`, a slot chosen `slot-chosen` to staff, a confirmation
@@ -108,6 +110,7 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       if (event.name === "payment-recorded" || event.name === "refund-succeeded") {
         const subjectId = (event.name === "payment-recorded" ? event.paymentId : event.refundId)!;
         const identifier = event.name === "payment-recorded" ? "payment-received" : "refund-sent";
+        if (event.name === "refund-succeeded") await planRefundCreditNote(database, { refundId: subjectId }, flow);
         await send({ identifier, audience: "client", subjectId, jobId: null }, database);
         if (event.name === "refund-succeeded") {
           // The money given back no longer earns the referrer a commission.

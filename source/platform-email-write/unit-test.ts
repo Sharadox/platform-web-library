@@ -31,7 +31,7 @@ test("writes an email in the company's look, with its rows, its action row and i
       "Com os melhores cumprimentos,",
       "Example Workshop",
       "",
-      "Example Workshop, Lda. · Rua do Comércio 1, 8135-000 Almancil · NIPC 501964843 · example.com",
+      "Example Workshop, Lda. · Rua do Comércio 1, 8135-000 Almancil · NIPC 501964843 · Registada na Conservatória do Registo Comercial de Loulé · Capital Social 5 000,00 € · example.com",
     ].join("\n"),
   );
 });

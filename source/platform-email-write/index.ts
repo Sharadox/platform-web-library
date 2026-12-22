@@ -36,7 +36,7 @@ export function writePlatformEmail(
   const heading = email.heading(filled);
   const paragraphs = [...email.paragraphs(filled), ...(optional ? [words.disable] : [])];
   const allRows: EmailRow[] = [...rows, ...(address ? [{ label: email.action, value: address, href: address }] : [])];
-  const legal = writeDocumentCompany(configuration, readDocumentWords(locale)).footer.split("\n")[0]!;
+  const legal = writeDocumentCompany(configuration, readDocumentWords(locale)).footer;
   const site = writeWebsiteAddress(documents.website);
   const { logo, wordmark } = documents.branding;
   const html = emailLayout(

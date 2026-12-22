@@ -375,7 +375,8 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
     `request`, plans the invoice (`planRequestInvoice`); `payment-request-paid` cancels the reminders, plans the
     invoice-receipts with `issueOn` `payment` (`planPaymentInvoices`) and advances the job (gates open by themselves:
     `readOutsideBlockers` reads the requests); `payment-request-canceled` cancels the reminders;
-    `payment-recorded` says `payment-received`, `refund-succeeded` `refund-sent`, `dispute-created` `dispute-opened`
+    `payment-recorded` says `payment-received`, `refund-succeeded` plans its credit note (`planRefundCreditNote`) and
+    says `refund-sent`, `dispute-created` `dispute-opened`
     to staff (the Roles recording payments, `payment:create`);
   - `onScheduleEvent`: `appointment-offered` (slots offered), `slot-chosen` to staff, `appointment-confirmed` with the
     reminder `reminders.appointmentHoursBefore` before (planned again when a confirmed visit changes; canceled when it
@@ -416,7 +417,12 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   **`request-invoice-plan`** `planRequestInvoice`: invoice-receipts per payment (or the request's invoice), the job's
   lines in proportion (**`invoice-line-share`** `shareInvoiceLines(totals, amount)`), linked by `payment_invoice` and
   `job_invoice`. Planned in the transaction only: providers are never called inside one, so the drafts are issued
-  after the commit by invoice-web-library's `retryDraftInvoices` (the hourly job) or by the application right after.
+  after the commit: by the outbox, before the email that attaches them (`issueMessageDocuments`), or by
+  invoice-web-library's `retryDraftInvoices` (the hourly job).
+- **`refund-credit-note-plan`** `planRefundCreditNote(transaction, { refundId }, flow)`: a refund that succeeded
+  credits its payment's issued invoice-receipt for the refund's amount (the job's lines in proportion, the refund's
+  reason), linked by `refund_invoice` (migration `0008-refund-invoice`) and `job_invoice`; nothing when the
+  invoice-receipt isn't issued yet (staff make that credit note) or the invoice library refuses it.
 - **`outside-blocker-read`** `readOutsideBlockers(database, taskIds, flow)`: materials (a bought line not fully
   arrived, with its expected day; stock short of the quantity after other items' reservations), payment gates (an
   unpaid start request blocks every item task; a delivery one the task types with `gate: "delivery"`), visits without
@@ -595,6 +601,19 @@ returnAddress?, navigate? })`, shared with the job page and the client's pages: 
 - Not yet: recording a document made elsewhere waits for the platform's file upload;
   the To Invoice list of payments without a document waits for a read of `payment_invoice`.
 
+#### Referrals
+
+- **`referral-page`** `ReferralPage({ screen, currency, today, linkHome, defaults?, payoutKinds? })` and
+  `REFERRAL_SECTIONS`: Codes (Add Code for a referrer from `party-list`, Edit, Disable, Enable), Commissions (earned,
+  then not yet earned; Pay Selected, Cancel) and Payouts (cash with the document and the tax withheld, or credit;
+  Mark Paid, Delete Payout), as `referral:create|write|delete` allow.
+- **`your-referral-page`** `YourReferralPage({ screen, referrerPartyId, linkHome })` and `YOUR_REFERRAL_SECTIONS`:
+  the account's own codes and links (copy buttons where the code allows), totals, commissions and payouts; Ask for a
+  Code makes their code at once where `own-referral:create` allows (self-service).
+- The pieces: `ReferralCodeLedger`, `CommissionLedger`, `PayoutLedger` (staff with `perform` and `allowed`, a
+  referrer's own without), `YourReferralView`; words in `referral-area-words`.
+- Not yet: Set Document on a payout waits for the platform's file upload.
+
 ### Documents
 
 The PDFs a company sends and prints, from pdf-web-library, in its look: `documents.branding` in the configuration
@@ -733,7 +752,11 @@ row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bel
   deliveries never send the same one), sent and marked sent (`message_sent`) together; a failure is kept with its
   reason (`message_send_failed`) and undoes only that attempt. `runPlatformOperation` delivers the messages never
   tried right after each change, `linkAccountParty` after its link, and the hourly run tries again those that failed
-  fewer than `MESSAGE_ATTEMPTS` (5) times. An application that changes things outside them (the payment provider's
+  fewer than `MESSAGE_ATTEMPTS` (5) times. Before a message's transaction, the draft invoices its email attaches are
+  issued at the provider (**`message-document-issue`** `issueMessageDocuments(server, message)`, outside any
+  transaction); a reader whose document isn't ready yet throws **`message-wait`**'s `MessageWait` (kept as
+  `wait: <reason>`, tried again hourly), and on the last attempt (`isLastAttempt(message)`, the message's `attempt`)
+  sends without it. An application that changes things outside them (the payment provider's
   webhook) calls `deliverPlatformMessages(server)` after. Its `sendPlatformMessage(server, transaction, message)`
   sends one: a client's or referrer's message is written by its reader and emailed (**`client-email-send`**
   `sendClientEmail`: to the Party's main email; a page with a `link` gets a new `?link=` token valid
@@ -745,7 +768,8 @@ row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bel
 - **The readers** (`ClientEmailRead`): **`quotation-email-read`** (`quotation-sent` with its PDF, `-follow-up`,
   `-expiring`, `-expired`, `-accepted` with its PDF and the terms' PDF), **`payment-request-email-read`**
   (`payment-requested` with the request's PDF, rendered and kept the first time; `payment-reminder`),
-  **`payment-email-read`** (`payment-received`, `refund-sent`), **`approval-email-read`** (`approval-requested`,
+  **`payment-email-read`** (`payment-received` with its invoice-receipt's PDF, `refund-sent` with its credit note's:
+  **`payment-document-read`** `readPaymentDocument`, `Fatura-Recibo FR 2027-14.pdf`), **`approval-email-read`** (`approval-requested`,
   `approval-reminder`), **`appointment-email-read`** (`appointment-offered` with its slots, `-confirmed` with the
   `.ics`, `-reminder`), **`job-email-read`** (`job-ready`, `job-delivered`, `review-request` to
   `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`, `commission-paid` with the amount

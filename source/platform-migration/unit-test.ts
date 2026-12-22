@@ -39,6 +39,7 @@ test("refuses names that aren't plain identifiers", () => {
     "0005-work-type",
     "0006-task-blocked",
     "0007-message",
+    "0008-refund-invoice",
   ]);
 });
 
