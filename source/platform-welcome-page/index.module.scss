@@ -10,6 +10,9 @@
   min-width: 0;
   margin: 0 auto;
   padding: 24px 0;
+  // The interface's text color, never the page's: the points sit on the interface's raised surface, which a site may
+  // draw dark on a light page (or light on a dark one).
+  color: $text;
   text-align: center;
 }
 :where(.title) {

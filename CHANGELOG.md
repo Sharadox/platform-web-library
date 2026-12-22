@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.19
+## 0.3.20
 
 A new item's usual materials: accepting a quotation or applying a change order puts each new item's item type materials whose SKU the catalogue has on the item's first task (taken from stock, the item's quantity); `copyItemTypeMaterials`.
+
+## 0.3.19
+
+The welcome page's points take the interface's text color, so they read at WCAG AA on its raised cards whatever color the page around sets (dark text on black cards before); a contrast test measures each point in every look.
 
 ## 0.3.18
 
