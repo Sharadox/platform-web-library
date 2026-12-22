@@ -7,8 +7,8 @@ export interface WorkEntry {
   key: string;
   /** Its name in Title Case ("Quotation Q-2027-0001"). */
   title: string;
-  /** Where its button leads (its page, or a PDF). */
-  href: string;
+  /** Where its button leads (its page, or a PDF); none: no button (a visit already settled). */
+  href?: string;
   /** Its state as a badge, in the client's words. */
   state?: { text: string; tone: StatusTone };
   /** Lines under the title ("Valid until 4 January 2027"). */

@@ -4,6 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import {
+  WORK_APPOINTMENTS,
   WORK_APPROVALS,
   WORK_INVOICES,
   WORK_ITEMS,
@@ -29,8 +30,18 @@ const RESULTS = {
   "task-list": page(WORK_TASKS),
   "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
   "approval-list": page(WORK_APPROVALS),
-  "payment-request-list": page(WORK_REQUESTS),
-  "invoice-list": page(WORK_INVOICES),
+  "job-payment-request-list": (input: unknown) => {
+    expect(input).toEqual({ jobId: WORK_JOB.id });
+    return WORK_REQUESTS.map((request) => ({ request, moment: null }));
+  },
+  "job-invoice-list": (input: unknown) => {
+    expect(input).toEqual({ jobId: WORK_JOB.id });
+    return WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] }));
+  },
+  "job-appointment-list": (input: unknown) => {
+    expect(input).toEqual({ jobId: WORK_JOB.id });
+    return WORK_APPOINTMENTS;
+  },
   "quotation-list": page(WORK_QUOTATIONS.slice(1)),
   "quotation-read": (input: unknown) => {
     expect(input).toEqual({ quotationId: WORK_QUOTATIONS[1]!.id });
@@ -47,13 +58,17 @@ const draw = async (results: Record<string, unknown>) => {
 
 test("every section of the client's job, from its own reads", async () => {
   await draw(RESULTS);
-  for (const name of ["Status", "Pieces", "Approvals", "Payments", "Invoices", "Documents"])
+  for (const name of ["Status", "Pieces", "Approvals", "Payments", "Invoices", "Visits", "Documents"])
     expect(screen.getByRole("region", { name })).toBeTruthy();
   expect(screen.getByRole("progressbar")).toBeTruthy();
   expect(screen.getByText("Strip Old Fabric")).toBeTruthy();
   expect(screen.getAllByText("Waiting for Your Approval").length).toBe(2);
   expect(screen.getByText("Terms and Conditions")).toBeTruthy();
   expect(screen.getAllByText(/2027-0004/).length).toBeGreaterThan(0);
+  // This job's own lists: its payment requests, its invoices and its visits (one to choose a time for).
+  const visits = screen.getByRole("region", { name: "Visits" });
+  expect(visits.textContent).toContain("Waiting for a Choice");
+  expect(visits.querySelector(`a[href="/en/appointment/${WORK_APPOINTMENTS[0]!.appointment.id}"]`)).toBeTruthy();
 });
 
 test("without the tasks or their names, the pieces alone; no quotation, no documents", async () => {

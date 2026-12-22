@@ -273,7 +273,11 @@ all read it.
   stock less other items' open reservations doesn't cover it), which `readOutsideBlockers` reads too.
   **`item-type-material-write`** `writeItemTypeMaterials(database, itemTypes)` (by `preparePlatform`),
   **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
-  stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
+  stock item of each SKU, case aside, once the catalogue has it), **`item-type-material-copy`**
+  `copyItemTypeMaterials(database, taskIds)` → the new `task_material` ids (each new item's usual materials whose SKU
+  the catalogue has, the item's quantity of each, taken from stock, on the item's first task; a material without a
+  SKU or not in the catalogue yet is left out; an item whose tasks already have a material gets nothing; run by
+  `onAccepted` and `onApplied`), **`stock-unit-read`** `readStockUnits(database,
 stockItemIds)`.
 - **`visit-operation`** `createVisitOperations(options, server)`, the platform's own scheduling of the work's visits
   (`task_appointment`): `task-visit-list` (`appointment:read`: the open visit tasks of open jobs, each titled "<task
@@ -429,10 +433,12 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   in, `hooks`, `send`, `readOptionalTaskKeys`); type `PlatformFlowInput`. **`flow-hooks`** `createFlowHooks(flow)` and
   `PLATFORM_REMINDERS` (`payment-reminder`, `appointment-reminder`, the quotation's `quotation-follow-up` and
   `quotation-expiring`). What each hook does:
-  - `onAccepted`: the optional job tasks `readOptionalTaskKeys` chooses, the quotation's reminders canceled, the
+  - `onAccepted`: the item types' usual materials on the new items' tasks (`copyItemTypeMaterials`), the optional job
+    tasks `readOptionalTaskKeys` chooses, the quotation's reminders canceled, the
     payment schedule (`createJobPaymentSchedule`: the deposit sent), the commission (`createJobCommission`),
     `quotation-accepted` to the client and `job-accepted` to staff;
-  - `onApplied` (a change order): `adjustJobPayments` with the change order's difference, `updateJobCommission`,
+  - `onApplied` (a change order): the added items' usual materials (`copyItemTypeMaterials` on `createdTaskIds`),
+    `adjustJobPayments` with the change order's difference, `updateJobCommission`,
     `advanceJob`;
   - `onPaymentEvent`: `payment-request-sent` says `payment-requested`, plans the reminders (`reminders.paymentDays`
     after the due day, at the working day's start, moved out of the quiet time) and, with `invoicing.issueOn`
@@ -740,13 +746,15 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   (`job-add`: choose a client, type a title, `job-create`, then open it). An account that reads only open jobs
   (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
   state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
-- **`job-page`** `JobPage({ screen, jobId, currency, validityDays })` (`/<locale>/job/<jobId>`, showing the number): Summary
+- **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone? })` (`/<locale>/job/<jobId>`, showing the number): Summary
   (`job-summary`: client, state, address, progress; dates and priority editable with `priority:write`, the estimate
   with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
   `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
-  (`job-payment-section`, the client's requests and payments), Invoices (`job-invoice-section`, the client's) and
-  Time (`job-time-section`); the last five only with their read way. `JOB_SECTIONS` lists them with the way each
+  (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them),
+  Invoices (`job-invoice-section`, the job's own: `job-invoice-list`), Visits (`job-appointment-list`, on the company's
+  clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`)
+  and Time (`job-time-section`); the last seven only with their read way. `JOB_SECTIONS` lists them with the way each
   needs, for the side menu (`readPlatformWays`); `readJobParts(screen, jobId)` is what the job's pages share.
 - **`item-page`** `ItemPage({ screen, jobId, itemId, currency, siteAddress })` (`/<locale>/job/<jobId>/item/<itemId>`):
   Details (`item-detail`, description and quantity editable), Price and Discounts (`item-price`: the item's line,
@@ -817,13 +825,15 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
   `WorkEntryList`, written by **`work-entry-write`** `writeWorkEntries`). Reads `job-list`, `quotation-list`,
   `payment-request-list`, and `approval-list` (sent) per open job. An account with no linked Party gets empty lists
   that say to ask for the link.
-- **`work-job-page`** `WorkJobPage({ screen, jobId, signInHref?, methods? })` (`/<locale>/work/<jobId>`) and
+- **`work-job-page`** `WorkJobPage({ screen, jobId, signInHref?, methods?, timeZone? })` (`/<locale>/work/<jobId>`) and
   `WORK_JOB_SECTIONS`: Status (**`work-job-status`**: state, start, estimated finish, tasks done over all), Pieces
   (**`work-item-list`**: each with its steps as a `TaskStrip` and what it waits for, `BlockerList` for the client),
-  Approvals, Payments (**`work-payment-list`**, client `PaymentRequestCard`s with Pay), Invoices (`InvoiceLedger`) and
-  Documents (the job's quotations and the terms accepted, **`work-job-entry-write`**). Reads `job-read`, `item-list`,
+  Approvals, Payments (**`work-payment-list`**, client `PaymentRequestCard`s with Pay), Invoices (`InvoiceLedger`),
+  Visits (**`visit-entry-write`** `writeVisitEntries`: each named by its tasks, its state and time, Choose a Time while
+  waiting for a choice) and Documents (the job's quotations and the terms accepted, **`work-job-entry-write`**). Reads `job-read`, `item-list`,
   `task-list` and `feed-read` (names; refused for a client today, so the pieces show alone), `approval-list`,
-  `payment-request-list`, `invoice-list`, `quotation-list`, `quotation-read`.
+  the job's own `job-payment-request-list`, `job-invoice-list` and `job-appointment-list`, `quotation-list`,
+  `quotation-read`.
 - **`quotation-page`** `QuotationPage({ screen, quotationId, signInHref?, termsHref? })` (`/<locale>/quotation/<id>`):
   **`work-quotation-view`** `WorkQuotationView`, work-web-library's `QuotationClientView` with `quotation-accept`
   (typed name, terms, early start) and `quotation-decline`; the PDF and terms at `/file/<id>.pdf`
@@ -837,8 +847,7 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
 signInHref? })`: a client `AppointmentCard` to pick an offered time (`appointment-read`, `appointment-slot-choose`).
 - Words: **`work-area-words`** `WORK_AREA_WORDS`, `WORK_SECTIONS`, `WORK_JOB_SECTIONS` (for `platformAreas({ sections })`), `sectionTitle(sections, key, locale)`.
 - Not yet, as no operation does it: reading or paying by an email's `?link=` without a session (the pages ask to sign
-  in), a client's tasks and task names, a job's own payment requests and invoices (the client's of every job show),
-  the client's visits and files and photos, and setting a referral code before accepting.
+  in), a client's tasks and task names, the client's files and photos, and setting a referral code before accepting.
 
 ### Emails and Communications
 

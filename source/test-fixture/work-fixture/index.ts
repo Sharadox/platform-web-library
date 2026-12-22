@@ -280,3 +280,40 @@ export const WORK_INVOICES: InvoiceSummary[] = INVOICES.slice(0, 2).map((invoice
   ...invoice,
   customerPartyId: CLIENT_PARTY_ID,
 }));
+
+/** The job's visits (`job-appointment-list`): the installation, times offered for the client to choose. */
+export const WORK_APPOINTMENTS = [
+  {
+    taskIds: [id(406)],
+    appointment: {
+      id: id(801),
+      state: "tentative" as const,
+      startsAt: new Date("2027-02-01T09:00:00Z"),
+      endsAt: new Date("2027-02-01T12:00:00Z"),
+      addressId: id(901),
+      teamIds: [],
+      accountIds: [],
+      vehicleIds: [],
+      slots: [
+        {
+          id: id(811),
+          startsAt: new Date("2027-02-01T09:00:00Z"),
+          endsAt: new Date("2027-02-01T12:00:00Z"),
+          chosen: false,
+        },
+        {
+          id: id(812),
+          startsAt: new Date("2027-02-02T14:00:00Z"),
+          endsAt: new Date("2027-02-02T17:00:00Z"),
+          chosen: false,
+        },
+      ],
+      canceledReason: null,
+      createdAt: at("2026-12-20"),
+      confirmedAt: null,
+      doneAt: null,
+      canceledAt: null,
+      sequence: 1,
+    },
+  },
+];

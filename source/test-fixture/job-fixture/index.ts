@@ -451,6 +451,97 @@ export const INVOICES = [
     createdAt: at("2026-12-16T15:00:00Z"),
   },
 ];
+/** The job's visits (`job-appointment-list`): the measuring visit done, the delivery waiting for the client's choice. */
+export const APPOINTMENTS = [
+  {
+    taskIds: [T(9)],
+    appointment: {
+      id: "01940000-0000-7000-8000-0000000ab001",
+      state: "done",
+      startsAt: at("2026-12-09T10:00:00Z"),
+      endsAt: at("2026-12-09T11:00:00Z"),
+      addressId: ADDRESS,
+      teamIds: [],
+      accountIds: [],
+      vehicleIds: [],
+      slots: [],
+      canceledReason: null,
+      createdAt: at("2026-12-05T10:00:00Z"),
+      confirmedAt: at("2026-12-06T10:00:00Z"),
+      doneAt: at("2026-12-09T11:00:00Z"),
+      canceledAt: null,
+      sequence: 2,
+    },
+  },
+  {
+    taskIds: [T(10)],
+    appointment: {
+      id: "01940000-0000-7000-8000-0000000ab002",
+      state: "tentative",
+      startsAt: at("2027-02-01T09:00:00Z"),
+      endsAt: at("2027-02-01T12:00:00Z"),
+      addressId: ADDRESS,
+      teamIds: [],
+      accountIds: [],
+      vehicleIds: [],
+      slots: [
+        {
+          id: "01940000-0000-7000-8000-0000000ab101",
+          startsAt: at("2027-02-01T09:00:00Z"),
+          endsAt: at("2027-02-01T12:00:00Z"),
+          chosen: false,
+        },
+        {
+          id: "01940000-0000-7000-8000-0000000ab102",
+          startsAt: at("2027-02-02T14:00:00Z"),
+          endsAt: at("2027-02-02T17:00:00Z"),
+          chosen: false,
+        },
+      ],
+      canceledReason: null,
+      createdAt: at("2026-12-20T10:00:00Z"),
+      confirmedAt: null,
+      doneAt: null,
+      canceledAt: null,
+      sequence: 1,
+    },
+  },
+];
+
+/** The job's referral (`job-referral-read`): Rui's code, typed as a coupon, and the commission it earns him. */
+export const REFERRAL = {
+  referralCodeId: "01940000-0000-7000-8000-0000000cc001",
+  arrived: "coupon",
+  code: {
+    id: "01940000-0000-7000-8000-0000000cc001",
+    referrerPartyId: RUI,
+    code: "RUI2027",
+    ways: ["link", "coupon"],
+    discount: { basisPoints: 500 },
+    earning: { basisPoints: 500 },
+    expiryDate: null,
+    useLimit: null,
+    state: "active",
+    createdAt: at("2026-11-01T10:00:00Z"),
+    disabledAt: null,
+  },
+  commission: {
+    id: "01940000-0000-7000-8000-0000000cd001",
+    referralCodeId: "01940000-0000-7000-8000-0000000cc001",
+    referrerPartyId: RUI,
+    code: "RUI2027",
+    earning: { basisPoints: 500 },
+    baseAmount: euro(400_000),
+    amount: euro(20_000),
+    state: "pending",
+    commissionPayoutId: null,
+    createdAt: at("2026-12-15T10:00:00Z"),
+    earnedAt: null,
+    canceledAt: null,
+    canceledReason: null,
+  },
+};
+
 const ENTRY = (id: string, taskId: string, name: string, startedAt: string, minutes: number, extra = {}) => ({
   id,
   taskId,
@@ -557,6 +648,10 @@ export function jobResults(): Record<string, unknown | ((input: unknown) => unkn
     "payment-list": { items: PAYMENTS, nextCursor: null },
     "invoice-list": { items: INVOICES, nextCursor: null },
     "time-entry-list": { items: TIME, nextCursor: null },
+    "job-payment-request-list": PAYMENT_REQUESTS.map((request) => ({ request, moment: null })),
+    "job-invoice-list": INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
+    "job-appointment-list": APPOINTMENTS,
+    "job-referral-read": REFERRAL,
   };
 }
 

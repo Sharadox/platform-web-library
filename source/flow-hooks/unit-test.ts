@@ -19,6 +19,7 @@ import { recordArrival } from "@sharadox/stock-web-library/arrival-record";
 import { createParty } from "@sharadox/party-web-library/party-create";
 import { createChangeOrder } from "@sharadox/work-web-library/change-order-create";
 import { cancelJob } from "@sharadox/work-web-library/job-cancel";
+import { writeItemTypeMaterials } from "@sharadox/platform-web-library/item-type-material-write";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { PLATFORM_REMINDERS } from "@sharadox/platform-web-library/flow-hooks";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
@@ -26,6 +27,7 @@ import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payme
 import { readJobProgress } from "@sharadox/platform-web-library/job-progress-read";
 import {
   acceptTestJob,
+  createTestAcceptedJob,
   createTestAddress,
   createTestPlatformFlow,
   createTestReferral,
@@ -72,6 +74,50 @@ test("acceptance asks the deposit, plans its reminders, makes the optional tasks
     .where("job_id", "=", job.jobId)
     .execute();
   expect(installation).toHaveLength(1);
+});
+
+test("acceptance and an applied change order put the item types' usual materials on the new items' tasks", async () => {
+  const { database } = test_.server;
+  const { id: linenId } = await createStockItem(
+    database,
+    { name: "Linen", sku: "LIN-NAT", unit: "meter" },
+    { currency: "EUR" },
+  );
+  await writeItemTypeMaterials(database, [
+    { identifier: "curtain", materials: [{ stockItem: "LIN-NAT", required: true }] },
+  ]);
+  const job = await acceptTestJob(test_, [{ itemType: "curtain", quantity: 3, unitAmount: 10_000 }]);
+  const quantities = async (taskIds: string[]) =>
+    (
+      await database
+        .selectFrom("task_material")
+        .select(["stock_item_id", "quantity"])
+        .where("task_id", "in", taskIds)
+        .execute()
+    ).map((row) => [row.stock_item_id, Number(row.quantity)]);
+  expect(await quantities(job.taskIds)).toEqual([[linenId, 3]]);
+  const { id: itemTypeId } = await database
+    .selectFrom("item_type")
+    .select("id")
+    .where("identifier", "=", "curtain")
+    .executeTakeFirstOrThrow();
+  const { changeOrderId } = await createChangeOrder(database, {
+    jobId: job.jobId,
+    addItems: [{ itemTypeId, description: "Outra cortina", quantity: 1.5, unitAmount: 5000 }],
+  });
+  const added = await createTestAcceptedJob(test_, [{ itemType: "curtain", quantity: 1.5, unitAmount: 5000 }]);
+  await inTransaction(database, (transaction) =>
+    test_.flow.hooks.onApplied!(transaction as never, {
+      changeOrderId,
+      jobId: job.jobId,
+      addedItemIds: added.itemIds,
+      removedItemIds: [],
+      createdTaskIds: added.taskIds,
+      jobDelivered: false,
+    }),
+  );
+  expect(await quantities(added.taskIds)).toEqual([[linenId, 1.5]]);
+  await writeItemTypeMaterials(database, [{ identifier: "curtain" }]);
 });
 
 test("payments: received, refunded, paid and canceled requests, and requests of no job", async () => {
