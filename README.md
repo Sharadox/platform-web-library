@@ -271,7 +271,11 @@ all read it.
   stock less other items' open reservations doesn't cover it), which `readOutsideBlockers` reads too.
   **`item-type-material-write`** `writeItemTypeMaterials(database, itemTypes)` (by `preparePlatform`),
   **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
-  stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
+  stock item of each SKU, case aside, once the catalogue has it), **`item-type-material-copy`**
+  `copyItemTypeMaterials(database, taskIds)` → the new `task_material` ids (each new item's usual materials whose SKU
+  the catalogue has, the item's quantity of each, taken from stock, on the item's first task; a material without a
+  SKU or not in the catalogue yet is left out; an item whose tasks already have a material gets nothing; run by
+  `onAccepted` and `onApplied`), **`stock-unit-read`** `readStockUnits(database,
 stockItemIds)`.
 - **`visit-operation`** `createVisitOperations(options, server)`, the platform's own scheduling of the work's visits
   (`task_appointment`): `task-visit-list` (`appointment:read`: the open visit tasks of open jobs, each titled "<task
@@ -427,10 +431,12 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   in, `hooks`, `send`, `readOptionalTaskKeys`); type `PlatformFlowInput`. **`flow-hooks`** `createFlowHooks(flow)` and
   `PLATFORM_REMINDERS` (`payment-reminder`, `appointment-reminder`, the quotation's `quotation-follow-up` and
   `quotation-expiring`). What each hook does:
-  - `onAccepted`: the optional job tasks `readOptionalTaskKeys` chooses, the quotation's reminders canceled, the
+  - `onAccepted`: the item types' usual materials on the new items' tasks (`copyItemTypeMaterials`), the optional job
+    tasks `readOptionalTaskKeys` chooses, the quotation's reminders canceled, the
     payment schedule (`createJobPaymentSchedule`: the deposit sent), the commission (`createJobCommission`),
     `quotation-accepted` to the client and `job-accepted` to staff;
-  - `onApplied` (a change order): `adjustJobPayments` with the change order's difference, `updateJobCommission`,
+  - `onApplied` (a change order): the added items' usual materials (`copyItemTypeMaterials` on `createdTaskIds`),
+    `adjustJobPayments` with the change order's difference, `updateJobCommission`,
     `advanceJob`;
   - `onPaymentEvent`: `payment-request-sent` says `payment-requested`, plans the reminders (`reminders.paymentDays`
     after the due day, at the working day's start, moved out of the quiet time) and, with `invoicing.issueOn`

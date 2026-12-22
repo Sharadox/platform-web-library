@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.22
+
+A new item's usual materials: accepting a quotation or applying a change order puts each new item's item type materials whose SKU the catalogue has on the item's first task (taken from stock, the item's quantity); `copyItemTypeMaterials`.
+
 ## 0.3.21
 
 The job screens read the job's own lists: the staff job page and the client's /work/<jobId> page take job-payment-request-list and job-invoice-list instead of the client's lists (staff payments kept to the job's requests), and show Visits (job-appointment-list, writeVisitEntries, on the company's clock: timeZone) and, for staff, Referral (job-referral-read: the code, how it arrived, its commission). WorkEntry's href is optional; JobInvoiceSection takes only the job's invoices.
