@@ -315,7 +315,7 @@ stockItemIds)`.
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the
   Parties a job, quotation, approval, change order, payment request, payment, invoice, referral code (by id or text),
   commission, payout or appointment belongs to.
-- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` null and every `discounts` emptied, for a
+- **`price-redact`** `redactPrices(output)`: every `{ amount, currency }` and every `marginBasisPoints` null and every `discounts` emptied, for a
   caller without `price:read` (a client's own work keeps its prices).
 - **`platform-operation-run`** `runPlatformOperation({ server, registry, access, name, input, ipAddress?, userAgent? })`
   → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
