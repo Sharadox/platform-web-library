@@ -98,7 +98,7 @@ async function isAssigned(database: Database, taskId: string, caller: PlatformCa
 
 /**
  * The task the input names (`taskId`) is the caller's to work on: assigned to them, or of a task type one of their
- * Roles performs (`task_type_role`), as their feed shows it.
+ * Roles performs (`task_type_role`), as their feed shows it; an input naming no task (a job's or an item's) is not.
  *
  * @example
  * { action: "assigned-task", way: "write", scope: assignedTask() } // task-start
@@ -106,8 +106,10 @@ async function isAssigned(database: Database, taskId: string, caller: PlatformCa
 export function assignedTask<Input>(): PlatformScope<Input> {
   return {
     name: "assigned",
-    apply: async (database, input, caller) =>
-      (await isAssigned(database, String((input as Fields).taskId), caller)) ? input : null,
+    apply: async (database, input, caller) => {
+      const taskId = text((input as Fields).taskId);
+      return taskId !== undefined && (await isAssigned(database, taskId, caller)) ? input : null;
+    },
   };
 }
 
@@ -247,8 +249,11 @@ export const OPEN_JOB_STATES = ["accepted", "booked", "in-progress", "delivered"
  * Whether a job is open, the workshop's to see: one of its quotations is accepted, and it is neither canceled nor
  * closed (closed once delivered, every job task included, and fully paid), so it still has tasks to finish, money
  * owed, or goods to deliver and install.
+ *
+ * @example
+ * if (await isOpenJob(database, jobId)) …; // what the workshop sees
  */
-async function isOpenJob(database: Database, jobId: string | undefined): Promise<boolean> {
+export async function isOpenJob(database: Database, jobId: string | undefined): Promise<boolean> {
   if (jobId === undefined) return false;
   const { rows } = await sql<{ open: boolean }>`
     select exists (
@@ -317,6 +322,31 @@ export function openJob<Input>(): PlatformScope<Input> {
         (await jobOfTask(database, text(fields.taskId))) ??
         (await jobOfLabel(database, text(fields.code)));
       return (await isOpenJob(database, jobId)) ? input : null;
+    },
+  };
+}
+
+/**
+ * The job the input names, directly (`jobId`) or through its item (`itemId`) or task (`taskId`), belongs to one of the
+ * caller's Parties (`readOwnerParties`); an input naming none, or a thing that isn't there, is not the caller's.
+ *
+ * @example
+ * { action: "own-work", way: "read", scope: ownJob() } // task-list
+ */
+export function ownJob<Input>(): PlatformScope<Input> {
+  return {
+    name: "own",
+    apply: async (database, input, caller) => {
+      const fields = input as Fields;
+      const jobId =
+        text(fields.jobId) ??
+        (await jobOfItem(database, text(fields.itemId))) ??
+        (await jobOfTask(database, text(fields.taskId)));
+      const [owners, parties] = await Promise.all([
+        jobId === undefined ? [] : readOwnerParties(database, "job", jobId),
+        readCallerParties(database, caller.accountId),
+      ]);
+      return owners.some((owner) => parties.includes(owner)) ? input : null;
     },
   };
 }

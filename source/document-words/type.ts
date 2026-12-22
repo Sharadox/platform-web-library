@@ -4,6 +4,10 @@ export interface DocumentWords {
   locale: string;
   quotation: string;
   paymentRequest: string;
+  /** An invoice-receipt's name, for its PDF attached to an email (`Fatura-Recibo`). */
+  invoiceReceipt: string;
+  /** A credit note's name, for its PDF attached to an email (`Nota de Crédito`). */
+  creditNote: string;
   workshopSheet: string;
   labels: string;
   terms: string;

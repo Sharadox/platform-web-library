@@ -39,6 +39,8 @@ test("refuses names that aren't plain identifiers", () => {
     "0005-work-type",
     "0006-task-blocked",
     "0007-message",
+    "0008-refund-invoice",
+    "0009-item-type-material",
   ]);
 });
 
@@ -153,4 +155,52 @@ test("a message is for exactly one audience, its error is kept short, and it is 
     ),
   ).toBe("23514");
   await platform.database.deleteFrom("message").where("id", "=", id).execute();
+});
+
+test("an item type's usual material keeps its place once, and whether it is required and its SKU once each", async () => {
+  const { id: taxRateId } = await platform.database
+    .insertInto("tax_rate")
+    .values({ identifier: "standard", basis_points: 2300 })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const itemTypeId = await inTransaction(platform.database, async (transaction) => {
+    const { id } = await transaction
+      .insertInto("item_type")
+      .values({ identifier: "blind", tax_rate_id: taxRateId })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await transaction.insertInto("item_type_withdrawal_service").values({ item_type_id: id }).execute();
+    await transaction.insertInto("item_type_unit_piece").values({ item_type_id: id }).execute();
+    return id;
+  });
+  const { id } = await platform.database
+    .insertInto("item_type_material")
+    .values({ item_type_id: itemTypeId, position: 0 })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  expect(
+    await refusal(() =>
+      platform.database.insertInto("item_type_material").values({ item_type_id: itemTypeId, position: 0 }).execute(),
+    ),
+  ).toBe("23505");
+  await platform.database.insertInto("item_type_material_required").values({ item_type_material_id: id }).execute();
+  await platform.database
+    .insertInto("item_type_material_stock_item")
+    .values({ item_type_material_id: id, sku: "LIN-NAT" })
+    .execute();
+  expect(
+    await refusal(() =>
+      platform.database
+        .insertInto("item_type_material_stock_item")
+        .values({ item_type_material_id: id, sku: "VEL-EM" })
+        .execute(),
+    ),
+  ).toBe("23505");
+  expect(
+    await refusal(() =>
+      platform.database.insertInto("item_type_material").values({ item_type_id: itemTypeId, position: -1 }).execute(),
+    ),
+  ).toBe("23514");
+  await platform.database.deleteFrom("item_type").where("id", "=", itemTypeId).execute();
+  expect(await platform.database.selectFrom("item_type_material_stock_item").selectAll().execute()).toEqual([]);
 });

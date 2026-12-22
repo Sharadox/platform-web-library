@@ -42,8 +42,8 @@ importers:
         specifier: 0.1.2-development.10
         version: 0.1.2-development.10(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/pdf-web-library':
-        specifier: 0.1.0-development.0
-        version: 0.1.0-development.0(react@19.3.1)
+        specifier: 0.1.1-development.7
+        version: 0.1.1-development.7(react@19.3.1)
       '@sharadox/qr-code-web-library':
         specifier: 0.1.2-development.11
         version: 0.1.2-development.11(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -1243,8 +1243,8 @@ packages:
       react-dom:
         optional: true
 
-  '@sharadox/pdf-web-library@0.1.0-development.0':
-    resolution: {integrity: sha512-FW6XLvgfc/LQwD/9AmIaCfTGFcc2k0U/nkE4uFvKQyBBIpiIXCyTqEXFycgvRiNZfvThin9Ny4EdxRoCrOT6+A==}
+  '@sharadox/pdf-web-library@0.1.1-development.7':
+    resolution: {integrity: sha512-eBjVLkRD6MpP9FKwJPHBpAvnH8EMZ+60kYkulKapO6IpPTiaQzSXTXgb6gHzXnbKnbna3NrYGgdLVZWXVqO+4Q==}
     engines: {node: '>=26'}
     peerDependencies:
       react: '>=19'
@@ -3990,7 +3990,7 @@ snapshots:
       - '@types/node'
       - eslint
 
-  '@sharadox/pdf-web-library@0.1.0-development.0(react@19.3.1)':
+  '@sharadox/pdf-web-library@0.1.1-development.7(react@19.3.1)':
     dependencies:
       '@react-pdf/renderer': 4.9.2(react@19.3.1)
       '@sharadox/web-library': 0.11.1
