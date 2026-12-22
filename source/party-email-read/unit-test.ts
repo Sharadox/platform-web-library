@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { createLead } from "@sharadox/lead-web-library/lead-create";
+import { addLeadFollowUp } from "@sharadox/lead-web-library/lead-follow-up-add";
 import { createParty } from "@sharadox/party-web-library/party-create";
 import { readPartyEmail } from "@sharadox/platform-web-library/party-email-read";
 import { createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
@@ -29,11 +30,16 @@ test("tells a client their work is here, and follows up a lead, leading to the c
     }),
   ).toEqual({ identifier: "your-work-is-here", partyId, locale: "en", values: {}, page: { path: "work" } });
   const lead = await createLead(database, { source: "contact-form", messageText: "Cortinados.", partyId });
+  const followUp = await addLeadFollowUp(database, {
+    leadId: lead.id,
+    dueAt: new Date("2027-01-08T10:00:00Z"),
+    noteText: "Ligar.",
+  });
   expect(
     await readPartyEmail(server, database, {
       identifier: "lead-follow-up",
       audience: "client",
-      subjectId: lead.id,
+      subjectId: followUp.id,
       jobId: null,
     }),
   ).toEqual({
@@ -42,6 +48,7 @@ test("tells a client their work is here, and follows up a lead, leading to the c
     locale: "en",
     values: {},
     page: { address: "https://example.com" },
+    optional: true,
   });
   const linked = {
     ...server,
@@ -54,16 +61,21 @@ test("tells a client their work is here, and follows up a lead, leading to the c
     await readPartyEmail(linked, database, {
       identifier: "lead-follow-up",
       audience: "client",
-      subjectId: lead.id,
+      subjectId: followUp.id,
       jobId: null,
     }),
   ).toMatchObject({ page: { address: "https://example.org" } });
   const anonymous = await createLead(database, { source: "manual", messageText: "Por telefone." });
+  const anonymousFollowUp = await addLeadFollowUp(database, {
+    leadId: anonymous.id,
+    dueAt: new Date("2027-01-08T10:00:00Z"),
+    noteText: "Ligar.",
+  });
   expect(
     await readPartyEmail(server, database, {
       identifier: "lead-follow-up",
       audience: "client",
-      subjectId: anonymous.id,
+      subjectId: anonymousFollowUp.id,
       jobId: null,
     }),
   ).toBeNull();

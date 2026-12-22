@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.5
+
+The missing emails: `referral-code-created` (`referral-code-email-read`) and `commission-paid` (a payout paid, through `commission-email-read`) to the referrer; `dispute-opened` (to the Roles recording payments) and `lead-created` (to those with `lead:write`) to staff; `lead-follow-up` planned by `lead-follow-up-add` through the reminder engine for when the follow-up comes due (its subject is now the follow-up, and it may be turned off). `invoice-failed` now reaches the Roles making invoices (`invoice:create`: the Action has no write). The optional emails (`PLATFORM_OPTIONAL_EMAILS`) are registered by `preparePlatform` as Communications by Email (`registerPlatformCommunications`), so clients can turn them off.
+
 ## 0.3.4
 
 Narrow layouts fixed at their source: interface-web-library 0.5.2-development.50 and every domain library's build on it (one interface copy). The feed-board's Card override and the LabelSheet wrapper are gone; Put First shows only with priority:write (FeedView's onPutFirst is optional); the Stock page's fixture is a manager's again, the location page's has Move Here, the appointment page and card show the client's choice of times; LabelSheet's visual test checks a phone scrolls from the first label.
