@@ -23,7 +23,7 @@ test("makes the lead's Party a client, a draft job for it, and records the lead 
     "job-create": { jobId: JOB, number: "LPD-2027-0007" },
     "lead-quote": {},
   });
-  expect(await makeLeadQuotation(perform, "pt", LEAD)).toEqual({ answer: null, number: "LPD-2027-0007" });
+  expect(await makeLeadQuotation(perform, "pt", LEAD)).toEqual({ answer: null, jobId: JOB });
   expect(perform.mock.calls.map(([name, input]) => [name, input])).toEqual([
     ["lead-read", { leadId: LEAD }],
     ["party-read", { partyId: party.id }],
@@ -40,7 +40,7 @@ test("a Party that is a client already isn't changed", async () => {
     "job-create": { jobId: JOB, number: "LPD-2027-0008" },
     "lead-quote": {},
   });
-  expect((await makeLeadQuotation(perform, "en", LEAD)).number).toBe("LPD-2027-0008");
+  expect((await makeLeadQuotation(perform, "en", LEAD)).jobId).toBe(JOB);
   expect(perform.mock.calls.map(([name]) => name)).not.toContain("party-update");
   expect(perform).toHaveBeenCalledWith("job-create", {
     clientPartyId: testParty().id,

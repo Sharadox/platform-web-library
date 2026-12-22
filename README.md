@@ -729,7 +729,7 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   account may read that role (`client`, `supplier`, `referral`).
 - **`client-page`** `ClientPage({ screen, partyId, timeZone, currency, now? })` (`/<locale>/client/<id>`): Details
   (`party-read`, Edit through `party-update`), Account (linked or not; Unlink through `party-unlink`, Link Account by
-  its Account ID through `party-link`), Jobs (`job-list` of the client, each opening `/<locale>/job/<number>`),
+  its Account ID through `party-link`), Jobs (`job-list` of the client, each opening `/<locale>/job/<id>`),
   Payments (read-only: `payment-request-list` and `payment-list` of the payer) and Notes (`party-note-add`,
   `party-note-delete`). Its pieces: `ClientDetailView`, `ClientAccountView`, `ClientJobList`, `ClientPaymentView`,
   `ClientNoteView`, `PartyListView`, `ClientSearch`, `ClientAdd`, `AllowedContent` (its children, or a note when the
@@ -737,7 +737,7 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
 - **`lead-page`** `LeadPage({ screen, timeZone, now? })` (`/<locale>/lead`): Add Lead (`lead-create`), then New,
   Following Up, Quoted and Lost (`lead-list` by state, named by `party-read`), with lead-web-library's buttons:
   Make a Quotation (`makeLeadQuotation(perform, locale, leadId)`: `lead-read`, the party made a client
-  (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<number>`), Follow Up
+  (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<id>`), Follow Up
   (`lead-follow-up-add`, the date in the company's time zone), Follow-Up Done and Mark as Lost (`lead-lose`). Pieces:
   `LeadListView`, `LeadAddView`, `nameLeads`.
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item

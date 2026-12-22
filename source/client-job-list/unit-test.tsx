@@ -53,7 +53,9 @@ test("each job a card leading to its page, with its state and deadline; the next
   expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
   await act(async () => give());
   expect(perform).toHaveBeenCalledWith("job-list", { clientPartyId: CLIENT, cursor: "next" });
-  expect(screen.getAllByRole("link", { name: /Open Job/ })[0]!.getAttribute("href")).toBe("/en/job/LPD-2027-0001");
+  expect(screen.getAllByRole("link", { name: /Open Job/ })[0]!.getAttribute("href")).toBe(
+    "/en/job/0193f0a0-0000-7000-8000-000000000001",
+  );
   expect(screen.getAllByText("In Progress")).toHaveLength(2);
   expect(screen.getAllByText(/Deadline: 15 February 2027/)).toHaveLength(1);
   expect(screen.getByText("LPD-2027-0002")).toBeTruthy();

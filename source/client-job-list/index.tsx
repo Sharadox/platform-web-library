@@ -39,7 +39,7 @@ function JobCards({ locale, clientPartyId, jobs, perform }: Omit<ClientJobListPr
           <Card
             title={job.number}
             action={
-              <Button href={`/${locale}/job/${job.number}`} look="secondary">
+              <Button href={`/${locale}/job/${job.id}`} look="secondary">
                 {say(CLIENT_WORDS.job.open, locale)}
               </Button>
             }
@@ -68,7 +68,7 @@ function JobCards({ locale, clientPartyId, jobs, perform }: Omit<ClientJobListPr
 
 /**
  * A client's Jobs on its page: one card per job (its number, title, state and deadline) with Open Job, leading to
- * `/<locale>/job/<number>`, newest first, a page at a time (`job-list` of the client); a note in its place when the
+ * `/<locale>/job/<id>`, newest first, a page at a time (`job-list` of the client); a note in its place when the
  * account may not read jobs.
  *
  * @example

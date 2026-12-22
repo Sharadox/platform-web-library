@@ -32,8 +32,8 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
         ...(mayQuote
           ? {
               quote: async (leadId) => {
-                const { answer, number } = await makeLeadQuotation(perform, locale, leadId);
-                if (answer === null) router.push(`/${locale}/job/${number}`);
+                const { answer, jobId } = await makeLeadQuotation(perform, locale, leadId);
+                if (answer === null) router.push(`/${locale}/job/${jobId}`);
                 return answer;
               },
             }

@@ -17,7 +17,7 @@ import type { ClientPageProperties } from "@sharadox/platform-web-library/client
 /**
  * One party's page body (`/<locale>/client/<id>`): Details (party-web-library's details card: name, tax number,
  * emails, telephones, addresses; Edit, then Save and Cancel), Account (linked or not; Link by the Account's ID and
- * Unlink), Jobs (each leading to `/<locale>/job/<number>`), Payments (its requests and payments, read-only) and
+ * Unlink), Jobs (each leading to `/<locale>/job/<id>`), Payments (its requests and payments, read-only) and
  * Notes (`CLIENT_SECTIONS`). The party is read once (`party-read`) for the three sections that show it; every other
  * section reads only what the account may read (`job-list`, `payment-request-list`, `payment-list` of the party).
  *

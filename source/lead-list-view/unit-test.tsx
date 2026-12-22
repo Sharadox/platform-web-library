@@ -75,7 +75,7 @@ test("Make a Quotation makes the client and the draft job, then opens the job's 
     leadId: lead.id,
     jobId: "0193f0a0-0000-7000-8000-000000000201",
   });
-  expect(push).toHaveBeenCalledWith("/en/job/LPD-2027-0007");
+  expect(push).toHaveBeenCalledWith("/en/job/0193f0a0-0000-7000-8000-000000000201");
 });
 
 test("a lead without a client says what to do, and stays", async () => {

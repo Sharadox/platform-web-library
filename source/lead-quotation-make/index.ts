@@ -9,13 +9,13 @@ import type { PlatformLocale } from "@sharadox/platform-web-library/platform-wor
 /**
  * Make a Quotation on a lead, through the site's action: the lead's Party becomes a client (`party-update` with the
  * `client` role, when it isn't one yet), a draft job is made for it (`job-create`, titled "Quotation for <Name>"),
- * and the lead is recorded as quoted with that job (`lead-quote`). It answers the job's number, or the first refusal
+ * and the lead is recorded as quoted with that job (`lead-quote`). It answers the job's id, or the first refusal
  * (`lead-party-missing` for a lead without a Party yet). Each step is its own operation: a refusal after the job is
  * made leaves the draft job.
  *
  * @example
- * const { answer, number } = await makeLeadQuotation(perform, "en", lead.id);
- * if (answer === null) router.push(`/en/job/${number}`);
+ * const { answer, jobId } = await makeLeadQuotation(perform, "en", lead.id);
+ * if (answer === null) router.push(`/en/job/${jobId}`);
  */
 export async function makeLeadQuotation(
   perform: PlatformPerform,
@@ -37,8 +37,8 @@ export async function makeLeadQuotation(
   const title = LEAD_AREA_WORDS.quotation.title[locale].replace("{name}", party.name);
   const jobAnswer = await perform("job-create", { clientPartyId: partyId, title });
   if (isRefusal(jobAnswer)) return refused(Promise.resolve(jobAnswer));
-  const { jobId, number } = jobAnswer.result as { jobId: string; number: string };
+  const { jobId } = jobAnswer.result as { jobId: string };
   const quoted = await perform("lead-quote", { leadId, jobId });
   if (isRefusal(quoted)) return refused(Promise.resolve(quoted));
-  return { answer: null, number };
+  return { answer: null, jobId };
 }
