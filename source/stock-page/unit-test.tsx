@@ -45,13 +45,23 @@ test("a manager sees Items, Supplier Orders, Arrivals, and Warehouses and Locati
   expect(reads).toContain('party-list {"role":"supplier","limit":100}');
 });
 
-test("an account that only receives goods sees only Arrivals, and reads nothing it may not", async () => {
-  const reads = await draw(["stock:read", "stock:write", "stock:delete", "supplier-order:create"], {
-    ...STOCK_RESULTS,
-    "stock-item-list": () => Promise.reject(new Error("refused")),
-    "party-list": () => Promise.reject(new Error("refused")),
-    "storage-location-list": () => Promise.reject(new Error("refused")),
-  });
+test("the manufacturer (stock-arrival alone) sees only Arrivals, and reads nothing it may not", async () => {
+  const reads = await draw(
+    [
+      "stock:read",
+      "stock:write",
+      "stock:delete",
+      "supplier-order:create",
+      "supplier-order:read",
+      "supplier-order:write",
+    ],
+    {
+      ...STOCK_RESULTS,
+      "stock-item-list": () => Promise.reject(new Error("refused")),
+      "party-list": () => Promise.reject(new Error("refused")),
+      "storage-location-list": () => Promise.reject(new Error("refused")),
+    },
+  );
   expect(sections()).toEqual(["arrival"]);
   expect(reads.some((read) => read.startsWith("warehouse-list"))).toBe(false);
   expect(reads.some((read) => read.startsWith("supplier-order-list {}"))).toBe(false);
