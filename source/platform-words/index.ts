@@ -58,6 +58,14 @@ export const PLATFORM_WORDS = {
       pt: "Confirme primeiro que é você e tente novamente.",
     },
     scope: { en: "This isn't yours to change.", pt: "Isto não é seu para alterar." },
+    "link-missing": {
+      en: "This link has expired. Please sign in to see it.",
+      pt: "Esta ligação expirou. Inicie sessão para a ver.",
+    },
+    "return-address-invalid": {
+      en: "That address isn't one of ours.",
+      pt: "Esse endereço não é nosso.",
+    },
     "rate-limit": { en: "Too many tries. Please wait a moment.", pt: "Demasiadas tentativas. Aguarde um momento." },
   },
 } as const satisfies Record<string, Record<string, PlatformText>>;
