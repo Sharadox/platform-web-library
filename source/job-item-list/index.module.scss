@@ -41,29 +41,6 @@
     color: $text;
   }
 }
-.tasks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.task {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid $line;
-  border-radius: $small-radius;
-}
-.name {
-  font-size: 14px;
-  font-weight: 600;
-}
 .soft {
   margin: 0;
   color: $soft;

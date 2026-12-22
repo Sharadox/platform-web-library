@@ -14,53 +14,13 @@ import {
 } from "@sharadox/work-web-library/work-words";
 import { configurationName, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
+import { TaskStrip } from "@sharadox/platform-web-library/task-strip";
 import styles from "./index.module.scss";
-import type { TaskSummary } from "@sharadox/work-web-library/task/type";
 import type { JobItemListProperties } from "@sharadox/platform-web-library/job-item-list/type";
-import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
-
-/**
- * An item's tasks in their order, as small chips: each one's name and state, with what it waits for, from the work
- * library's words and badges.
- */
-function TaskChips({
-  locale,
-  tasks,
-  all,
-  taskTypes,
-}: {
-  locale: PlatformLocale;
-  tasks: TaskSummary[];
-  all: TaskSummary[];
-  taskTypes: Readonly<Record<string, string>>;
-}) {
-  const name = (task: TaskSummary) => taskTypes[task.taskTypeId] ?? say(JOB_WORDS.task.task, locale);
-  if (tasks.length === 0) return <p className={styles.soft}>{say(JOB_WORDS.item.noTasks, locale)}</p>;
-  return (
-    <ol className={styles.tasks} aria-label={say(JOB_WORDS.section.tasks, locale)}>
-      {tasks.map((task) => {
-        const waits = all.filter((other) => task.requiredTaskIds.includes(other.id)).map(name);
-        return (
-          <li key={task.id} className={styles.task}>
-            <span className={styles.name}>{name(task)}</span>
-            <StatusBadge tone={STATE_TONES.task[task.state]}>
-              {sayWork(WORK_WORDS.taskState[task.state], locale)}
-            </StatusBadge>
-            {waits.length > 0 && (
-              <span className={styles.soft}>
-                {sayWork(WORK_WORDS.feed.waitsFor, locale)}: {waits.join(", ")}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 /**
  * A job's items, one card each: its description leading to its page, its type, quantity and state (from its tasks,
- * `readItemState`), its tasks as small chips in their order with what each waits for, and its price (unit price and
+ * `readItemState`), its tasks as a `TaskStrip` (columns by what each comes after), and its price (unit price and
  * the line's total after discounts) when the account may see prices (amounts are null otherwise, drawn as nothing).
  *
  * @example
@@ -115,7 +75,20 @@ export function JobItemList({ locale, jobId, items, tasks, totals, taskTypes, wo
                     </strong>
                   )}
                 </div>
-                <TaskChips locale={locale} tasks={own} all={all} taskTypes={names} />
+                {own.length === 0 ? (
+                  <p className={styles.soft}>{say(JOB_WORDS.item.noTasks, locale)}</p>
+                ) : (
+                  <TaskStrip
+                    locale={locale}
+                    label={say(JOB_WORDS.section.tasks, locale)}
+                    tasks={own.map((task) => ({
+                      id: task.id,
+                      requiredTaskIds: task.requiredTaskIds,
+                      name: names[task.taskTypeId] ?? say(JOB_WORDS.task.task, locale),
+                      state: task.state,
+                    }))}
+                  />
+                )}
               </article>
             </Card>
           </li>

@@ -67,7 +67,7 @@ test("Add Task adds a task of the chosen type to the job, or to the item", async
   fireEvent.click(add);
   await waitFor(() => expect(screen.queryByRole("button", { name: "Add" })).toBeNull());
   expect(perform).toHaveBeenCalledWith("task-create", { jobId: JOB, taskTypeId: TASKS[2]!.taskTypeId });
-  expect(screen.getByText("Task added.")).toBeTruthy();
+  expect(await screen.findByText("Task added.")).toBeTruthy();
   cleanup();
   const onItem = await open({ itemId: SOFA, answer: { reason: "scope" } });
   fireEvent.click(screen.getByRole("button", { name: "Add Task" }));

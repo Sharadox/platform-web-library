@@ -26,13 +26,12 @@ import type {
  */
 export function JobTaskListFallback({ locale }: JobTaskListFallbackProperties) {
   return (
-    <Card
-      action={
+    <Card>
+      <div className={styles.top}>
         <Button look="secondary" icon="plus" disabled>
           {say(JOB_WORDS.task.add, locale)}
         </Button>
-      }
-    >
+      </div>
       <Skeleton label={say(PLATFORM_WORDS.common.loading, locale)} shape="list" rows={2} />
     </Card>
   );
@@ -105,16 +104,15 @@ export function JobTaskList({
     }
   };
   return (
-    <Card
-      action={
-        !adding && (
-          <Button look="secondary" icon="plus" disabled={!create} onClick={() => setAdding(true)}>
-            {say(JOB_WORDS.task.add, locale)}
-          </Button>
-        )
-      }
-    >
+    <Card>
       <div className={styles.list}>
+        {!adding && (
+          <div className={styles.top}>
+            <Button look="secondary" icon="plus" disabled={!create} onClick={() => setAdding(true)}>
+              {say(JOB_WORDS.task.add, locale)}
+            </Button>
+          </div>
+        )}
         {adding && (
           <div className={styles.add}>
             <Select

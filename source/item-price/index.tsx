@@ -156,17 +156,15 @@ export function ItemPrice({ locale, perform, currency, item: itemPromise, totals
           </Button>
         </div>
       )}
-      <Card
-        title={say(JOB_WORDS.item.discounts, locale)}
-        action={
-          !adding && (
-            <Button look="secondary" icon="plus" disabled={!write} onClick={() => setAdding(true)}>
-              {say(JOB_WORDS.item.addDiscount, locale)}
-            </Button>
-          )
-        }
-      >
+      <Card title={say(JOB_WORDS.item.discounts, locale)}>
         <div className={styles.discounts}>
+          {!adding && (
+            <div className={styles.top}>
+              <Button look="secondary" icon="plus" disabled={!write} onClick={() => setAdding(true)}>
+                {say(JOB_WORDS.item.addDiscount, locale)}
+              </Button>
+            </div>
+          )}
           {adding && (
             <div className={styles.form}>
               <TextField
