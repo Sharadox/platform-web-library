@@ -371,3 +371,30 @@ test("while the feed is on its way: the filters, accepting nothing, and the feed
   expect(await view.last!.onResume("t")).toBeNull();
   expect(view.last!.onPutFirst).toBeUndefined();
 });
+
+test("each task's materials under it (renderMaterials), once they come in; a task without any shows none", async () => {
+  await draw({
+    materials: Promise.resolve({
+      "started-task": [
+        { name: "Linen Fabric, Natural", quantity: "6 m", state: "arrived", warehouse: "Workshop", code: "F-03" },
+      ],
+    }),
+  });
+  const drawMaterials = view.last!.renderMaterials!;
+  const { container } = await act(async () =>
+    render(
+      <>
+        {drawMaterials(FEED.now[0]!.task)}
+        {drawMaterials(FEED.now[1]!.task)}
+      </>,
+    ),
+  );
+  const group = within(container).getByRole("group", { name: "Materials" });
+  expect(within(group).getByRole("group", { name: "Linen Fabric, Natural" }).textContent).toContain("Workshop · F-03");
+  expect(within(container).getAllByRole("group", { name: "Materials" })).toHaveLength(1);
+});
+
+test("without materials: the feed draws none", async () => {
+  await draw();
+  expect(view.last!.renderMaterials).toBeUndefined();
+});

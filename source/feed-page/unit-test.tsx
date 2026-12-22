@@ -137,3 +137,53 @@ test("its sections, for the area's side menu", () => {
     ["assigned-to-others", "Assigned to Others"],
   ]);
 });
+
+test("each task's materials from task-material-list, one read per job of the feed, shown under the task", async () => {
+  const reads: unknown[] = [];
+  const fixture = createFixtureScreen({
+    words: { "platform.warehouse.workshop": "Workshop" },
+    results: {
+      "feed-read": ANSWER,
+      "party-read": { name: "Maria Fernandes" },
+      "task-material-list": (input: unknown) => {
+        reads.push(input);
+        return [
+          {
+            id: "material-1",
+            taskId: "task-1",
+            itemId: "item-1",
+            jobId: "job-1",
+            stockItemId: "stock-1",
+            name: "Linen Fabric, Natural",
+            sku: "LIN-01",
+            unit: "meter",
+            quantity: 6,
+            supplierOrderLineId: null,
+            state: "in-stock",
+            expectedOn: null,
+            places: [
+              {
+                storageLocationId: "location-1",
+                warehouseId: "warehouse-1",
+                warehouseIdentifier: "workshop",
+                code: "F-03",
+                quantity: 20,
+              },
+            ],
+          },
+        ];
+      },
+    },
+  });
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FeedPage screen={fixture} filter={EMPTY_FEED_FILTER} />
+      </ToastProvider>,
+    ),
+  );
+  expect(reads).toEqual([{ jobId: "job-1" }]);
+  const material = await screen.findByRole("group", { name: "Linen Fabric, Natural" });
+  expect(material.textContent).toContain("6 m");
+  expect(material.textContent).toContain("Workshop · F-03");
+});

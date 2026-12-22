@@ -9,6 +9,7 @@ import {
   FIXTURE_FEED,
   FIXTURE_RUNNING_ENTRY,
   FIXTURE_STAFF,
+  FIXTURE_TASK_MATERIALS,
   FIXTURE_WORK_TYPE_LIST,
   fixtureNow,
 } from "@sharadox/platform-web-library/test-fixture/feed-data";
@@ -21,7 +22,10 @@ const screen = createFixtureScreen({
     "time-entry-running-read": FIXTURE_RUNNING_ENTRY,
     "work-type-list": FIXTURE_WORK_TYPE_LIST,
     "staff-list": FIXTURE_STAFF,
+    "task-material-list": (input: unknown) =>
+      FIXTURE_TASK_MATERIALS.filter(({ jobId }) => jobId === (input as { jobId: string }).jobId),
   },
+  words: { "platform.warehouse.workshop": "Workshop" },
   // A manufacturer (Nilson): no priority:write, so Put First is refused.
   denied: ["priority:write"],
 });
