@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.21
+
+The job screens read the job's own lists: the staff job page and the client's /work/<jobId> page take job-payment-request-list and job-invoice-list instead of the client's lists (staff payments kept to the job's requests), and show Visits (job-appointment-list, writeVisitEntries, on the company's clock: timeZone) and, for staff, Referral (job-referral-read: the code, how it arrived, its commission). WorkEntry's href is optional; JobInvoiceSection takes only the job's invoices.
+
 ## 0.3.20
 
 The feed draws each task's materials under it (FeedView's renderMaterials, MaterialLocation): readFeedMaterials reads task-material-list once per job of the feed, all at once, and a job the person may not read whole by each of its feed tasks (assigned-task:read); FeedBoard takes them as materials.

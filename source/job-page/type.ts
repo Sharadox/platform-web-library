@@ -18,4 +18,6 @@ export interface JobPageProperties {
   currency: string;
   /** How many days a new quotation is valid (`configuration.quotation.validityDays`). */
   validityDays: number;
+  /** The company's time zone (`configuration.company.timeZone`), for the visits' times; UTC unless told. */
+  timeZone?: string;
 }

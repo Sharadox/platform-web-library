@@ -28,6 +28,8 @@ test("declares its sections with the way each needs", () => {
     ["approvals", "approval:read"],
     ["payments", "payment-request:read"],
     ["invoices", "invoice:read"],
+    ["visits", "appointment:read"],
+    ["referral", "referral:read"],
     ["time", "time-entry:read"],
   ]);
 });
@@ -40,8 +42,11 @@ test("a manager sees every section, each filled from its operations", async () =
   expect(within(region("Job Tasks")!).getByText("Delivery and Installation")).toBeTruthy();
   expect(within(region("Quotations")!).getByText(/Q2027-0012 · Version 2/)).toBeTruthy();
   expect(within(region("Approvals and Change Orders")!).getByText(/a matching footstool/)).toBeTruthy();
-  expect(within(region("Payments")!).getByText(/Every payment request/)).toBeTruthy();
-  expect(within(region("Invoices")!).getByText(/Every invoice of this client/)).toBeTruthy();
+  expect(within(region("Payments")!).getAllByText(/2027-0001/).length).toBeGreaterThan(0);
+  expect(within(region("Invoices")!).getAllByText(/FR 2027\/1/).length).toBeGreaterThan(0);
+  expect(within(region("Visits")!).getByText("Measuring")).toBeTruthy();
+  expect(within(region("Visits")!).getByText("Waiting for a Choice")).toBeTruthy();
+  expect(within(region("Referral")!).getByText("RUI2027")).toBeTruthy();
   expect(within(region("Time")!).getAllByText("Graça Magalhães").length).toBeGreaterThan(0);
 });
 
@@ -52,6 +57,8 @@ test("a manufacturer sees the job, its items and tasks and nothing of money; mis
       "approval:read",
       "payment-request:read",
       "invoice:read",
+      "appointment:read",
+      "referral:read",
       "time-entry:read",
       "price:read",
     ],
@@ -66,7 +73,15 @@ test("a manufacturer sees the job, its items and tasks and nothing of money; mis
     },
   });
   expect(region("Items")).toBeTruthy();
-  for (const name of ["Quotations", "Approvals and Change Orders", "Payments", "Invoices", "Time"])
+  for (const name of [
+    "Quotations",
+    "Approvals and Change Orders",
+    "Payments",
+    "Invoices",
+    "Visits",
+    "Referral",
+    "Time",
+  ])
     expect(region(name)).toBeNull();
   expect(within(region("Items")!).queryByText(/€/)).toBeNull();
   expect(within(region("Job Tasks")!).getAllByText("Task").length).toBeGreaterThan(0);
@@ -81,4 +96,25 @@ test("an id that isn't a job says so", async () => {
     },
   });
   expect(within(region("Summary")!).getByText("This job doesn't exist, or your account can't see it.")).toBeTruthy();
+});
+
+test("reads the job's own lists (its payment requests, invoices, visits and referral), never the client's", async () => {
+  const reads: [string, unknown][] = [];
+  const screenOf = createJobScreen();
+  const read = screenOf.read;
+  screenOf.read = (name, input) => (reads.push([name, input]), read(name, input));
+  await renderJob(<JobPage screen={screenOf} jobId={JOB} currency="EUR" validityDays={30} />);
+  for (const name of ["job-payment-request-list", "job-invoice-list", "job-appointment-list", "job-referral-read"])
+    expect(reads).toContainEqual([name, { jobId: JOB }]);
+  expect(reads.map(([name]) => name)).not.toContain("payment-request-list");
+  expect(reads.map(([name]) => name)).not.toContain("invoice-list");
+  // The client's payments, only those paying this job's requests.
+  expect(within(region("Payments")!).getAllByText(/MB WAY/).length).toBeGreaterThan(0);
+});
+
+test("a job no referral code brought says so, and shows no commission", async () => {
+  await open({ results: { "job-referral-read": null, "job-appointment-list": [] } });
+  expect(within(region("Referral")!).getByText("No Referral")).toBeTruthy();
+  expect(within(region("Referral")!).queryByText(/Commission ·/)).toBeNull();
+  expect(within(region("Visits")!).getByText("No Visits Yet")).toBeTruthy();
 });

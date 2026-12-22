@@ -9,10 +9,12 @@ import { WorkItemList } from "@sharadox/platform-web-library/work-item-list";
 import { writeApprovalEntries, writeDocumentEntries } from "@sharadox/platform-web-library/work-job-entry-write";
 import { WorkJobStatus } from "@sharadox/platform-web-library/work-job-status";
 import { WorkPaymentList } from "@sharadox/platform-web-library/work-payment-list";
+import { writeVisitEntries } from "@sharadox/platform-web-library/visit-entry-write";
 import { WorkSignInGate } from "@sharadox/platform-web-library/work-sign-in-gate";
 import type { ReactNode } from "react";
 import type { Page } from "@sharadox/interface-web-library/page/type";
-import type { InvoiceSummary } from "@sharadox/invoice-web-library/invoice/type";
+import type { Invoice } from "@sharadox/invoice-web-library/invoice/type";
+import type { JobVisit } from "@sharadox/platform-web-library/visit-entry-write/type";
 import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
 import type { Item } from "@sharadox/work-web-library/item-select/type";
 import type { Job } from "@sharadox/work-web-library/job-select/type";
@@ -55,10 +57,11 @@ function Section({
 /**
  * A client's job (`/<locale>/work/<job id>`), for the site's route: Status (state, start, estimated finish, a progress
  * bar of the tasks done over all), Pieces (each with its steps done and to do and what it waits for, in the client's
- * words), Approvals (each opening its page), Payments (paid, owed, Pay), Invoices (to download) and Documents (the
- * job's quotations and the terms accepted). Reads, through the registry's `own-work` operations: `job-read`,
- * `item-list`, `approval-list`, `payment-request-list` (the client's, of every job: no operation lists one job's yet),
- * `invoice-list`, `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
+ * words), Approvals (each opening its page), Payments (paid, owed, Pay), Invoices (to download), Visits (each
+ * appointment on the company's clock; one waiting for a choice leads to its page) and Documents (the job's quotations
+ * and the terms accepted). Reads, through the registry's `own-work` operations: `job-read`, `item-list`,
+ * `approval-list`, the job's own `job-payment-request-list`, `job-invoice-list` and `job-appointment-list`,
+ * `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
  * `feed-read` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
  * asked to sign in; a job of someone else's says it isn't on the account.
  *
@@ -66,7 +69,7 @@ function Section({
  * // src/app/[locale]/(platform)/work/[id]/page.tsx
  * <WorkJobPage screen={screen} jobId={(await params).id} signInHref={signInAddress(path)} />
  */
-export function WorkJobPage({ screen, jobId, signInHref, methods }: WorkJobPageProperties) {
+export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UTC" }: WorkJobPageProperties) {
   const { locale, perform } = screen;
   const job = handleRejection(screen.read<Job>("job-read", { jobId }));
   const access = handleRejection(readWorkAccess(job));
@@ -91,9 +94,27 @@ export function WorkJobPage({ screen, jobId, signInHref, methods }: WorkJobPageP
       .then((page) => writeApprovalEntries(page.items, locale)),
   );
   const requests = open(() =>
-    screen.read<Page<ShownPaymentRequest>>("payment-request-list", { limit: 100 }).then((page) => page.items),
+    screen
+      .read<{ request: ShownPaymentRequest }[]>("job-payment-request-list", { jobId })
+      .then((list) => list.map(({ request }) => request)),
   );
-  const invoices = open(() => screen.read<Page<InvoiceSummary>>("invoice-list", { limit: 25 }));
+  const invoices = open(() =>
+    screen.read<Invoice[]>("job-invoice-list", { jobId }).then((list) => ({
+      items: list, // an invoice is its summary and its lines
+      nextCursor: null,
+    })),
+  );
+  const visits = open(() =>
+    Promise.all([screen.read<JobVisit[]>("job-appointment-list", { jobId }), tasks, taskTypes]).then(
+      ([list, jobTasks, names]) =>
+        writeVisitEntries(list, locale, {
+          timeZone,
+          tasks: jobTasks,
+          taskTypes: names,
+          chooseHref: (appointmentId) => `/${locale}/appointment/${appointmentId}`,
+        }),
+    ),
+  );
   const documents = open(() =>
     screen.read<Page<QuotationSummary>>("quotation-list", { jobId }).then(async (page) => {
       const chosen = page.items.find((quotation) => quotation.state === "accepted") ?? page.items[0];
@@ -140,6 +161,14 @@ export function WorkJobPage({ screen, jobId, signInHref, methods }: WorkJobPageP
           names={Promise.resolve({})}
           caption={say(WORK_AREA_WORDS.section.invoice, locale)}
           empty={{ title: say(empty.invoice, locale), text: say(empty.invoiceText, locale) }}
+        />
+      </Section>
+      <Section id="visits" locale={locale} access={access}>
+        <WorkEntryList
+          locale={locale}
+          label={say(WORK_AREA_WORDS.section.visits, locale)}
+          entries={visits}
+          empty={{ title: say(empty.visits, locale), text: say(empty.visitsText, locale) }}
         />
       </Section>
       <Section id="document" locale={locale} access={access}>
