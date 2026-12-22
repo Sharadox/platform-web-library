@@ -8,6 +8,7 @@ import { planReminder } from "@sharadox/reminder-web-library/reminder-plan";
 import { appointmentReminderTime } from "@sharadox/schedule-web-library/appointment-reminder-time";
 import type { ReminderDatabase } from "@sharadox/reminder-web-library/reminder-database/type";
 import { advanceJob } from "@sharadox/platform-web-library/job-advance";
+import { copyItemTypeMaterials } from "@sharadox/platform-web-library/item-type-material-copy";
 import { createJobCommission } from "@sharadox/platform-web-library/job-commission-create";
 import { adjustJobCommission } from "@sharadox/platform-web-library/job-commission-adjust";
 import { updateJobCommission } from "@sharadox/platform-web-library/job-commission-update";
@@ -41,10 +42,10 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  * The flow's hooks over one flow (its server, options and messages): `createPlatformFlow` plugs them into the
  * libraries' options, `createPlatformHooks` gives them alone.
  *
- * - `onAccepted`: the chosen optional job tasks, the quotation's follow-up and expiry reminders canceled, the payment
+ * - `onAccepted`: the item types' usual materials on the new items' tasks (`copyItemTypeMaterials`), the chosen optional job tasks, the quotation's follow-up and expiry reminders canceled, the payment
  *   schedule (the deposit sent), the referral's commission, `quotation-accepted` to the client and `job-accepted` to
  *   staff; its blocked tasks are noted, so staff hear when each becomes ready (`tellReadyTasks`).
- * - `onApplied`: the payment requests follow the change order's difference, the commission is recomputed, and a job
+ * - `onApplied`: the added items' usual materials on their tasks, the payment requests follow the change order's difference, the commission is recomputed, and a job
  *   the change left complete goes on (`advanceJob`).
  * - payments: a request sent says `payment-requested`, plans its reminders (`reminders.paymentDays` after its due
  *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
@@ -82,10 +83,11 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
     return [...places.values()][0]?.jobId ?? null;
   };
   return {
-    onAccepted: async (transaction, { quotationId, jobId }) => {
+    onAccepted: async (transaction, { quotationId, jobId, taskIds }) => {
       const database = platform(transaction);
       const optionalKeys = await flow.readOptionalTaskKeys(database, jobId);
       if (optionalKeys.length > 0) await createJobTasks(transaction, jobId, { optionalKeys });
+      await copyItemTypeMaterials(database, taskIds);
       await cancelReminders(reminders(database), { subjectId: quotationId, identifiers: PLATFORM_REMINDERS.quotation });
       await createJobPaymentSchedule(database, jobId, flow);
       await createJobCommission(database, jobId, flow);
@@ -93,8 +95,9 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       await send({ identifier: "job-accepted", audience: "staff", subjectId: jobId, jobId }, database);
       await tellReadyTasks(database, flow, jobId);
     },
-    onApplied: async (transaction, { changeOrderId, jobId }) => {
+    onApplied: async (transaction, { changeOrderId, jobId, createdTaskIds }) => {
       const database = platform(transaction);
+      await copyItemTypeMaterials(database, createdTaskIds);
       const changeOrder = (await readChangeOrder(transaction, changeOrderId, flow.options.work))!;
       if (changeOrder.difference)
         await adjustJobPayments(database, { jobId, difference: changeOrder.difference }, flow);
