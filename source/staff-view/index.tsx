@@ -1,10 +1,13 @@
 "use client";
-import { Suspense, use } from "react";
+import { Suspense, use, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@sharadox/interface-web-library/button";
+import { Checkbox } from "@sharadox/interface-web-library/checkbox";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EditablePanel } from "@sharadox/interface-web-library/editable-field";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { useScreenAction } from "@sharadox/interface-web-library/screen-action";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { MoneyField } from "@sharadox/money-web-library/money-field";
@@ -14,7 +17,7 @@ import { configurationWord } from "@sharadox/platform-web-library/configuration-
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
 import { CONFIGURATION_WORDS } from "@sharadox/platform-web-library/configuration-words";
 import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
-import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import { explainPlatformRefusal, PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { StaffMemberWithCosts, StaffViewProperties } from "@sharadox/platform-web-library/staff-view/type";
 
@@ -22,11 +25,37 @@ import type { StaffMemberWithCosts, StaffViewProperties } from "@sharadox/platfo
 const currentCost = (member: StaffMemberWithCosts, today: string) =>
   member.hourlyCosts.filter((cost) => cost.effectiveFrom <= today).at(-1);
 
+/** An Account's ID, as Account Settings shows it. */
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** The staff, once they are there. */
-function StaffCards({ locale, words, currency, today, staff, teams, writable, perform }: StaffViewProperties) {
+function StaffCards({
+  locale,
+  words,
+  currency,
+  today,
+  staff,
+  teams,
+  workTypes,
+  writable,
+  linkable,
+  perform,
+}: StaffViewProperties) {
   const router = useRouter();
   const members = use(staff);
   const may = use(writable);
+  const types = use(workTypes);
+  const mayLink = use(linkable);
+  const run = useScreenAction(
+    useMemo(
+      () => ({
+        done: PLATFORM_WORDS.common.done[locale],
+        failed: PLATFORM_WORDS.common.failed[locale],
+        explain: (refusal: { reason: string }) => explainPlatformRefusal(refusal, locale),
+      }),
+      [locale],
+    ),
+  );
   if (members === null)
     return (
       <p role="note" className={styles.notice}>
@@ -42,6 +71,11 @@ function StaffCards({ locale, words, currency, today, staff, teams, writable, pe
     const answer = await toScreenAnswer(perform(name, input));
     if (answer === null) router.refresh();
     return answer;
+  };
+  const typeName = (identifier: string) => configurationWord(words, "work_type", identifier);
+  const typesOf = (memberId: string) => types.filter((type) => type.staffMemberIds.includes(memberId));
+  const unlink = async (memberId: string) => {
+    if (await run(() => toScreenAnswer(perform("staff-unlink", { staffMemberId: memberId })))) router.refresh();
   };
   const costText = (member: StaffMemberWithCosts) => {
     const cost = currentCost(member, today);
@@ -76,11 +110,71 @@ function StaffCards({ locale, words, currency, today, staff, teams, writable, pe
               <Card
                 title={member.name}
                 description={
-                  <StatusBadge tone={member.accountId ? "success" : "neutral"}>
-                    {say(CONFIGURATION_WORDS.field[member.accountId ? "linked" : "unlinked"], locale)}
-                  </StatusBadge>
+                  <span className={styles.account}>
+                    <StatusBadge tone={member.accountId ? "success" : "neutral"}>
+                      {say(CONFIGURATION_WORDS.field[member.accountId ? "linked" : "unlinked"], locale)}
+                    </StatusBadge>
+                    {mayLink && member.accountId && (
+                      <Button look="plain" onClick={() => void unlink(member.id)}>
+                        {say(CONFIGURATION_WORDS.action.unlink, locale)}
+                      </Button>
+                    )}
+                  </span>
                 }
               >
+                {mayLink && !member.accountId && (
+                  <EditablePanel
+                    words={panelWords(locale)}
+                    label={say(CONFIGURATION_WORDS.field.account, locale)}
+                    view={say(CONFIGURATION_WORDS.notice.linkAccount, locale)}
+                    editLabel={say(CONFIGURATION_WORDS.action.linkAccount, locale)}
+                    fields={
+                      <TextField
+                        name="accountId"
+                        label={say(CONFIGURATION_WORDS.field.accountId, locale)}
+                        hint={say(CONFIGURATION_WORDS.field.accountIdHint, locale)}
+                        autoComplete="off"
+                        required
+                      />
+                    }
+                    onSave={async (form) => {
+                      const accountId = String(form.get("accountId")).trim();
+                      if (!ACCOUNT_ID.test(accountId)) return say(CONFIGURATION_WORDS.notice.accountIdInvalid, locale);
+                      return saved("staff-link", { staffMemberId: member.id, accountId });
+                    }}
+                  />
+                )}
+                <EditablePanel
+                  words={panelWords(locale)}
+                  label={say(CONFIGURATION_WORDS.field.workTypes, locale)}
+                  view={
+                    typesOf(member.id)
+                      .map((type) => typeName(type.identifier))
+                      .join(", ") || say(CONFIGURATION_WORDS.field.noWorkTypes, locale)
+                  }
+                  editLabel={say(CONFIGURATION_WORDS.action.setWorkTypes, locale)}
+                  {...(may && types.length > 0 ? {} : { editButton: () => null })}
+                  fields={
+                    <fieldset className={styles.roles}>
+                      <legend className={styles.legend}>{say(CONFIGURATION_WORDS.field.workTypes, locale)}</legend>
+                      {types.map((type) => (
+                        <Checkbox
+                          key={type.id}
+                          name="workType"
+                          value={type.identifier}
+                          label={typeName(type.identifier)}
+                          defaultChecked={type.staffMemberIds.includes(member.id)}
+                        />
+                      ))}
+                    </fieldset>
+                  }
+                  onSave={(form) =>
+                    saved("staff-work-type-set", {
+                      staffMemberId: member.id,
+                      workTypes: form.getAll("workType").map(String),
+                    })
+                  }
+                />
                 <EditablePanel
                   words={panelWords(locale)}
                   label={say(CONFIGURATION_WORDS.field.hourlyCost, locale)}

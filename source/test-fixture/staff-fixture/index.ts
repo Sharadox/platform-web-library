@@ -1,5 +1,5 @@
 import type { Team } from "@sharadox/schedule-web-library/schedule/type";
-import type { StaffMemberWithCosts } from "@sharadox/platform-web-library/staff-view/type";
+import type { StaffMemberWithCosts, WorkTypeSummary } from "@sharadox/platform-web-library/staff-view/type";
 
 const member = (number: number, name: string, accountId: string | null, costs: [number, string][]) => {
   const id = `0193f0a0-0000-7000-8000-00000000050${number}`;
@@ -48,6 +48,37 @@ export function testTeams(): Team[] {
       id: "0193f0a0-0000-7000-8000-000000000701",
       identifier: "fitters",
       memberIds: ["0193f0a0-0000-7000-8000-000000000601", "0193f0a0-0000-7000-8000-000000000603"],
+    },
+  ];
+}
+
+/**
+ * For tests and fixtures: the work types (`work-type-list`), Gelson and Nilson upholstering and doing carpentry,
+ * Graça sewing.
+ *
+ * @example
+ * const workTypes = testWorkTypes();
+ */
+export function testWorkTypes(): WorkTypeSummary[] {
+  const [gelson, graca, nilson] = testStaff().map(({ id }) => id);
+  return [
+    {
+      id: "0193f0a0-0000-7000-8000-000000000801",
+      identifier: "carpentry",
+      taskTypes: ["carpentry"],
+      staffMemberIds: [gelson!, nilson!],
+    },
+    {
+      id: "0193f0a0-0000-7000-8000-000000000802",
+      identifier: "sewing",
+      taskTypes: ["sewing"],
+      staffMemberIds: [graca!],
+    },
+    {
+      id: "0193f0a0-0000-7000-8000-000000000803",
+      identifier: "upholstery",
+      taskTypes: ["upholstery"],
+      staffMemberIds: [gelson!, nilson!],
     },
   ];
 }

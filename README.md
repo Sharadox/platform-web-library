@@ -744,7 +744,9 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (stock-web-library's
   `WarehouseSection`: `warehouse-*`, `storage-location-*`); Staff (`staff-list`, `staff-read`, `staff-create`,
-  `staff-hourly-cost-set`, and schedule-web-library's `TeamSection`: `team-*`); the Payment Schedule and the Terms
+  `staff-hourly-cost-set`, work types through `work-type-list` and `staff-work-type-set`, Link Account and Unlink
+  through `staff-link`/`staff-unlink` only with `staff-access:write`, and schedule-web-library's `TeamSection`:
+  `team-*`); the Payment Schedule and the Terms
   Versions say where they are set until they have operations. Pieces: `ItemTypeView`, `TaskTypeView`,
   `TaskTemplateView`, `TaxRateView`, `WarehouseView`, `StaffView`, `saveConfiguration`. Without `price:read` a price
   shows nothing, never €0.00.

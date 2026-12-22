@@ -46,6 +46,13 @@ export const CONFIGURATION_WORDS = {
     linked: { en: "Linked", pt: "Associada" },
     unlinked: { en: "Not Linked", pt: "Não Associada" },
     name: { en: "Name", pt: "Nome" },
+    workTypes: { en: "Work Types", pt: "Tipos de Trabalho" },
+    noWorkTypes: { en: "None Yet", pt: "Ainda Nenhum" },
+    accountId: { en: "Account ID", pt: "ID da Conta" },
+    accountIdHint: {
+      en: "The Account's ID, as Account Settings shows it.",
+      pt: "O ID da Conta, como as Definições da Conta o mostram.",
+    },
     decrease: { en: "Decrease", pt: "Diminuir" },
     increase: { en: "Increase", pt: "Aumentar" },
   },
@@ -74,9 +81,17 @@ export const CONFIGURATION_WORDS = {
     add: { en: "Add", pt: "Adicionar" },
     addTaxRate: { en: "Add Tax Rate", pt: "Adicionar Taxa" },
     addStaff: { en: "Add Staff Member", pt: "Adicionar Membro da Equipa" },
+    setWorkTypes: { en: "Set Work Types", pt: "Definir Tipos de Trabalho" },
+    linkAccount: { en: "Link Account", pt: "Associar Conta" },
+    unlink: { en: "Unlink", pt: "Desassociar" },
     setHourlyCost: { en: "Set Hourly Cost", pt: "Definir Custo por Hora" },
   },
   notice: {
+    linkAccount: {
+      en: "Linked to the Account this person signs in with, their tasks and time are theirs.",
+      pt: "Associado à Conta com que esta pessoa entra, as tarefas e o tempo são seus.",
+    },
+    accountIdInvalid: { en: "That isn't an Account ID.", pt: "Isso não é um ID de Conta." },
     addTaxRate: {
       en: "A new rate, named by its identifier until the words give it a name.",
       pt: "Uma nova taxa, chamada pelo identificador até as palavras lhe darem um nome.",

@@ -9,7 +9,7 @@ import {
   testWorkConfiguration,
 } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
 import { testWarehouses } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
-import { testStaff, testTeams } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
+import { testStaff, testTeams, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -27,6 +27,7 @@ const results = {
     staff.find(({ id }) => id === (input as { staffMemberId: string }).staffMemberId),
   ),
   "team-list": vi.fn(() => ({ items: testTeams(), nextCursor: null })),
+  "work-type-list": vi.fn(() => ({ items: testWorkTypes(), nextCursor: null })),
 };
 
 const draw = (denied: string[] = []) =>
@@ -61,6 +62,13 @@ test("the eight sections, the work's configuration read once, each staff member 
   expect(screen.getByRole("region", { name: "Warehouses" }).textContent).toContain("Showroom and Office");
   expect(screen.getByRole("region", { name: "Payment Schedule" }).textContent).toContain("company's configuration");
   expect(screen.getByRole("region", { name: "Staff" }).textContent).toContain("Graça Magalhães");
+  expect(screen.getByRole("region", { name: "Staff" }).textContent).toContain("Carpentry, Upholstery");
+  expect(screen.getAllByRole("button", { name: "Unlink" }).length).toBe(3);
+});
+
+test("a manager (without `staff-access:write`) doesn't link staff to Accounts", async () => {
+  await draw(["staff-access:write"]);
+  expect(screen.queryByRole("button", { name: /Unlink|Link Account/ })).toBeNull();
 });
 
 test("what the account may not read isn't read", async () => {
@@ -70,5 +78,6 @@ test("what the account may not read isn't read", async () => {
   expect(results["warehouse-list"]).not.toHaveBeenCalled();
   expect(results["staff-list"]).not.toHaveBeenCalled();
   expect(results["team-list"]).not.toHaveBeenCalled();
+  expect(results["work-type-list"]).not.toHaveBeenCalled();
   expect(screen.getAllByRole("note").length).toBe(6);
 });

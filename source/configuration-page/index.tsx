@@ -17,14 +17,16 @@ import type { Warehouse } from "@sharadox/stock-web-library/stock/type";
 import type { StaffMember } from "@sharadox/work-web-library/staff-member/type";
 import type { WorkConfiguration } from "@sharadox/work-web-library/work-configuration-write/type";
 import type { ConfigurationPageProperties } from "@sharadox/platform-web-library/configuration-page/type";
-import type { StaffMemberWithCosts } from "@sharadox/platform-web-library/staff-view/type";
+import type { StaffMemberWithCosts, WorkTypeSummary } from "@sharadox/platform-web-library/staff-view/type";
 
 /**
  * The Configuration area's page body (`/<locale>/configuration`): Item Types and Base Prices, Task Types and Roles,
  * Task Templates (a dependency editor per item type), Payment Schedule, Warehouses, Tax Rates, Terms Versions and
  * Staff (`CONFIGURATION_SECTIONS`). The work's configuration is read once (`configuration-read`) for its four
  * sections and changed through `configuration-update`; warehouses through the stock's operations; the staff, their
- * hourly costs and the teams through the work's and the schedule's. Every change the configuration in code also
+ * hourly costs, work types (`work-type-list`, `staff-work-type-set`) and the teams through the work's, the
+ * platform's and the schedule's; linking staff to Accounts (`staff-link`, `staff-unlink`) only with
+ * `staff-access:write` (the administrator's). Every change the configuration in code also
  * declares is marked edited, so `preparePlatform` keeps it. The payment schedule and the terms versions have no
  * operations yet: they say where they are set. What the account may not read is never read.
  *
@@ -56,6 +58,11 @@ export function ConfigurationPage({ screen, currency, timeZone, now = new Date()
     },
     null as StaffMemberWithCosts[] | null,
   );
+  const workTypes = gated(
+    "configuration",
+    () => screen.read<Page<WorkTypeSummary>>("work-type-list").then(({ items }) => items),
+    [] as WorkTypeSummary[],
+  );
   const teams = gated("staff", () => screen.read<Page<Team>>("team-list").then(({ items }) => items), [] as Team[]);
   const work = { locale, words, configuration, writable, perform };
   const notice = (text: string) => (
@@ -81,7 +88,9 @@ export function ConfigurationPage({ screen, currency, timeZone, now = new Date()
         today={zonedParts(now, timeZone).date}
         staff={staff}
         teams={teams}
+        workTypes={workTypes}
         writable={screen.may("staff", "write")}
+        linkable={screen.may("staff-access", "write")}
         perform={perform}
       />
     ),

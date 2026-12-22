@@ -5,7 +5,7 @@ import {
   testWorkConfiguration,
 } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
 import { testWarehouses } from "@sharadox/platform-web-library/test-fixture/stock-fixture";
-import { testStaff, testTeams } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
+import { testStaff, testTeams, testWorkTypes } from "@sharadox/platform-web-library/test-fixture/staff-fixture";
 
 /** The Configuration area for the administrator: every section. */
 export default function ConfigurationPageFixture() {
@@ -19,6 +19,7 @@ export default function ConfigurationPageFixture() {
       "staff-read": (input: unknown) =>
         staff.find(({ id }) => id === (input as { staffMemberId: string }).staffMemberId),
       "team-list": { items: testTeams(), nextCursor: null },
+      "work-type-list": { items: testWorkTypes(), nextCursor: null },
     },
   });
   return (

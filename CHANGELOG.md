@@ -105,7 +105,7 @@ Vehicles in the configuration: `vehicles` (each by its plate, with its name), ke
   tasks that became ready (`task_blocked_seen`, migration `0006-task-blocked`) and of accounts matching several
   clients.
 - The Clients, Leads and Configuration screens: `ClientListPage`, `ClientPage`, `LeadPage` (Make a Quotation makes
-  the client and a draft job) and `ConfigurationPage`; staff edits marked `configuration_edited`; a way that only
+  the client and a draft job) and `ConfigurationPage` (staff work types, and Account links for `staff-access:write`); staff edits marked `configuration_edited`; a way that only
   needs a fresh Authentication counts as the account's on screens.
 - The screens' frame: the platform's words in English and Portuguese, its areas shown by what the Access may read,
   `PlatformShell` (areas across the top, a side menu gliding to each section) and `PlatformSection` (a `Suspense` and

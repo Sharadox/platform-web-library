@@ -72,4 +72,7 @@ export const CONFIGURATION_FIXTURE_WORDS: Readonly<Record<string, string>> = {
   "platform.warehouse.workshop": "Workshop",
   "platform.warehouse.showroom": "Showroom and Office",
   "platform.team.fitters": "Fitters",
+  "platform.work_type.carpentry": "Carpentry",
+  "platform.work_type.sewing": "Sewing",
+  "platform.work_type.upholstery": "Upholstery",
 };

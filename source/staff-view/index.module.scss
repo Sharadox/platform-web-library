@@ -30,3 +30,30 @@
   font-size: 14px;
   text-align: start;
 }
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 16px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.legend {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: $label-size;
+  font-weight: 600;
+  text-align: start;
+}
+/* Linked or not, and Unlink beside it for the administrator. */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
