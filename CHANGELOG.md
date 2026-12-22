@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.7
+
+People operations: `party-choice-list` and `party-choice-resolve` (staff choose an account's client), `account-list` (an account by its exact Identifier or verified Email, for linking staff), `staff-role-list`, `staff-role-add` and `staff-role-remove` (the configured platform Roles, system administration only); `announceLinkedParty`; the registry's libraries take `(options, server, flow)`.
+
 ## 0.2.6
 
 Configuration operations: `configuration-read` answers the ids of its tax rates, task types and item types (`ids`); `payment-schedule-read` and `payment-schedule-update` (staff's schedule, kept by later preparing) and `terms-version-list`; `OWNER_ROLE_CONFIGURATION` for tests with the owner's three Roles.
