@@ -17,6 +17,10 @@ import type { PlatformServer } from "@sharadox/platform-web-library/platform-ser
 /** The Actions of a caller's own things: their output keeps its prices, which are the caller's own. */
 const OWN_ACTIONS = new Set(["own-work", "own-referral"]);
 
+/** Whether an output is a file (a CSV export's `{ fileName, contentType, text }`). */
+const isFile = (value: unknown) =>
+  typeof value === "object" && value !== null && typeof (value as { contentType?: unknown }).contentType === "string";
+
 /** Who calls, from the account system: their Roles in the platform, and the person a proof copies. */
 async function readCaller(server: PlatformServer, access: Access) {
   return onAccountPath(server.database, async (database) => {
@@ -77,7 +81,8 @@ async function answerRun(run: () => Promise<unknown>): Promise<PlatformAnswer> {
  * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
  * person, the address and browser; never from the input), runs it as the caller's Application Account
  * (`asPlatformActor`, so the audit columns name them), and hides prices from a caller without
- * `price:read` (unless the work is the caller's own). Once the change committed, it sends what the change told
+ * `price:read` (unless the work is the caller's own; a priced file, a CSV export, is refused instead, its prices being in
+ * its text). Once the change committed, it sends what the change told
  * (`deliverPlatformMessages`: the emails and Communications its messages wrote to the outbox). A refusal answers its reason and status (`PlatformAnswer`):
  * the first alternative's, `authentication` when a fresh Authentication would do, or `scope` when the Action is
  * allowed but the thing isn't the caller's.
@@ -145,7 +150,11 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
   let { result } = answered;
   if (operation.prices && !OWN_ACTIONS.has(granted.alternative.action)) {
     const prices = await ask(server, access, "price", "read");
-    if (!prices.allowed) result = redactPrices(result);
+    if (!prices.allowed) {
+      // A file's prices are in its text, which can't be hidden: the file is refused instead.
+      if (isFile(result)) return { status: 403, refused: prices.reason };
+      result = redactPrices(result);
+    }
   }
   return { status: 200, result };
 }

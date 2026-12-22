@@ -11,6 +11,7 @@ export type PlatformAreaKey =
   | "schedule"
   | "stock"
   | "finance"
+  | "report"
   | "referral"
   | "configuration"
   | "work"

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.32
+
+Reports has its area: the menu's Reports (report:read) and ReportPage with REPORT_SECTIONS: Profit per Job (each job's price, materials, labor, profit and margin) and Exports (a month's time per person, payments and documents, and the jobs' profit, as CSV files). A priced CSV export is now refused to an account without price:read, as its prices can't be hidden in the file; month-option and file-download are shared with Finance's exports.
+
 ## 0.3.31
 
 The client's job page ends its response when the job isn't the visitor's (signed out, another account's, missing): its sections' reads settle at once with empty values the gate never shows, where they used to wait forever and keep the streamed page loading.
