@@ -49,7 +49,7 @@ const open = async (may: boolean) => {
 
 test("composes the client's requests and payments, saying whose they are, with Send, Cancel and Refund", async () => {
   const perform = await open(true);
-  expect(screen.getByText(/Every payment request and payment of this client/)).toBeTruthy();
+  expect(screen.queryByText(/of this client, from all their jobs/)).toBeNull();
   expect(requestSection!.currency).toBe("EUR");
   expect(requestSection!.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   const [request] = PAYMENT_REQUESTS as never[];

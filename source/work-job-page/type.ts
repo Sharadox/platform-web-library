@@ -9,4 +9,6 @@ export interface WorkJobPageProperties {
   signInHref?: string;
   /** The methods Pay offers; card unless told. */
   methods?: readonly OnlinePaymentMethod[];
+  /** The company's time zone (`configuration.company.timeZone`), for the visits' times; UTC unless told. */
+  timeZone?: string;
 }
