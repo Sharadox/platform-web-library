@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.15
+
+File operations: `file-upload-create`, `file-upload-complete`, `file-list`, `file-read`, `file-delete` and `file-visibility-set` on a job, item, task, approval, supplier order, client, invoice or commission payout, by the thing's own Action; the workshop's open jobs and assigned tasks; a client's own work, never a staff-only file. file-web-library 0.1.4's development build.
+
 ## 0.3.14
 
 Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
