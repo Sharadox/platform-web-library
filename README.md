@@ -185,6 +185,11 @@ all read it.
   (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
   identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
   `administrator`, `manager` and `manufacturer` Roles, for tests.
+- **`payment-link-operation`** `createPaymentLinkOperations(options)`: `payment-method-read` (the online methods a
+  request's checkout offers now, for what it owes and its payer's kind: `{ owed, payerKind, methods }`;
+  `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
+  `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
+  the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;

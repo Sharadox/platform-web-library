@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.7
+
+Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.
+
 ## 0.2.6
 
 Configuration operations: `configuration-read` answers the ids of its tax rates, task types and item types (`ids`); `payment-schedule-read` and `payment-schedule-update` (staff's schedule, kept by later preparing) and `terms-version-list`; `OWNER_ROLE_CONFIGURATION` for tests with the owner's three Roles.
