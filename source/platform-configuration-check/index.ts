@@ -30,7 +30,7 @@ const repeated = (identifiers: readonly string[]) => [
 
 /**
  * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
- * kebab-case or are declared twice, Roles, tax rates and Actions used but never declared, vehicles that can't be kept or share a plate, a payment schedule that
+ * kebab-case or are declared twice, Roles, tax rates, work types and Actions used but never declared, vehicles that can't be kept or share a plate, a payment schedule that
  * doesn't add up to 100%, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
  *
  * @example
@@ -84,6 +84,19 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
       if (!taskTypes.has(taskType))
         problems.push(`workTypes."${workType.identifier}" names "${taskType}", which is not a declared task type`);
   }
+  const declaredWorkTypes = new Set(workTypes.map((workType) => workType.identifier));
+  const previewStaff = configuration.previewStaff ?? [];
+  for (const member of previewStaff) {
+    for (const workType of member.workTypes)
+      if (!declaredWorkTypes.has(workType))
+        problems.push(`previewStaff."${member.email}" names "${workType}", which is not a declared work type`);
+    if (member.hourlyCost && member.hourlyCost.currency !== company.currency)
+      problems.push(
+        `previewStaff."${member.email}" costs in "${member.hourlyCost.currency}", not the company's "${company.currency}"`,
+      );
+  }
+  for (const email of repeated(previewStaff.map((member) => member.email.toLowerCase())))
+    problems.push(`previewStaff declares "${email}" twice`);
   for (const identifier of repeated(configuration.warehouses.map((warehouse) => warehouse.identifier)))
     problems.push(`warehouses declares "${identifier}" twice`);
   for (const warehouse of configuration.warehouses)

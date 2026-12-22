@@ -24,7 +24,7 @@ test("makes the configuration's Roles and work, keeps the flow's messages and pa
   await test_.close();
   // A configuration without work types has none.
   const quiet = await createTestPlatformFlow({
-    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, workTypes: undefined },
+    configuration: { ...EXAMPLE_PLATFORM_CONFIGURATION, workTypes: undefined, previewStaff: undefined },
   });
   expect(await quiet.server.database.selectFrom("work_type").select("id").execute()).toEqual([]);
   await quiet.flow.send(

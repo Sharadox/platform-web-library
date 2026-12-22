@@ -129,6 +129,19 @@ test("off production, makes the preview accounts with their Roles and a small se
   expect(parties.length).toBeGreaterThanOrEqual(3);
   expect(await subject.platform.database.selectFrom("referral_code").select("code").execute()).toHaveLength(1);
   expect(await subject.platform.database.selectFrom("job").select("title").execute()).toHaveLength(1);
+  // The preview account is a staff member too, linked, with its work type.
+  const staff = await subject.platform.database
+    .selectFrom("staff_member_account")
+    .innerJoin(
+      "work_type_staff_member",
+      "work_type_staff_member.staff_member_id",
+      "staff_member_account.staff_member_id",
+    )
+    .innerJoin("work_type", "work_type.id", "work_type_staff_member.work_type_id")
+    .select("work_type.identifier")
+    .where("staff_member_account.account_id", "=", workshop!.account_id)
+    .execute();
+  expect(staff).toEqual([{ identifier: "sewing" }]);
 });
 
 test("running it again changes nothing", async () => {
@@ -168,6 +181,7 @@ test("on production, makes no preview account and no seed", async () => {
     configuration: {
       ...EXAMPLE_PLATFORM_CONFIGURATION,
       previewAccounts: undefined,
+      previewStaff: undefined,
       workTypes: undefined,
       vehicles: undefined,
     },

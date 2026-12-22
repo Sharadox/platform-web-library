@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { createMoney } from "@sharadox/money-web-library/money";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import {
   checkPlatformConfiguration,
@@ -29,6 +30,7 @@ test("names the application, the company's clock, money and languages that can't
     'company.timeZone "Mars/Olympus" is not a time zone',
     'company.currency "euro" is not an ISO 4217 code',
     "company.locales is empty",
+    'previewStaff."administration+workshop@sharadox.com" costs in "EUR", not the company\'s "euro"',
   ]);
 });
 
@@ -54,6 +56,10 @@ test("names identifiers used but never declared, and those declared twice", () =
         { identifier: "Ironing", taskTypes: ["ironing", "pressing"] },
       ],
       previewAccounts: [{ name: "Ironer", identifier: "ironer", email: "ironer@example.com", roles: ["ironer"] }],
+      previewStaff: [
+        { email: "ironer@example.com", workTypes: ["ironing", "sewing"], hourlyCost: createMoney(1200, "USD") },
+        { email: "IRONER@example.com", workTypes: [] },
+      ],
     })),
   ).toEqual([
     'taxRates declares "reduced-6" twice',
@@ -71,6 +77,9 @@ test("names identifiers used but never declared, and those declared twice", () =
     'workTypes declares "sewing" twice',
     'workTypes."Ironing" is not kebab-case',
     'workTypes."Ironing" names "pressing", which is not a declared task type',
+    'previewStaff."ironer@example.com" names "ironing", which is not a declared work type',
+    'previewStaff."ironer@example.com" costs in "USD", not the company\'s "EUR"',
+    'previewStaff declares "ironer@example.com" twice',
   ]);
 });
 
@@ -118,6 +127,7 @@ test("optional lists may be left out", () => {
   delete withoutPreview.previewAccounts;
   delete withoutPreview.workTypes;
   delete withoutPreview.vehicles;
+  delete withoutPreview.previewStaff;
   expect(
     readPlatformConfigurationProblems({
       ...withoutPreview,

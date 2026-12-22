@@ -59,6 +59,19 @@ export interface PlatformVehicle {
 }
 
 /**
+ * A test account's staff member, made off production only (`seedPreviewStaff`), so previews show the team as it
+ * works: the staff member takes the Name of the account whose Email this is and is linked to it.
+ */
+export interface PlatformPreviewStaffMember {
+  /** The account's Email: one of `previewAccounts`, or the owner's test account. */
+  email: string;
+  /** What the person makes (`workTypes` identifiers); none sees everything their Roles may do. */
+  workTypes: string[];
+  /** What an hour of their work costs the company (for the profit reports), from the day it is made. */
+  hourlyCost?: Money;
+}
+
+/**
  * A company's look on its documents and emails: its logo, its fonts and the colors of the documents' bars and stripes.
  * Nothing in the platform names a company: a client library brings its own (Luis Pires Decor's black bars on light
  * gray stripes, set in Geist).
@@ -217,6 +230,8 @@ export interface PlatformConfiguration {
   supplierOrderNumberPrefix?: string;
   /** Test accounts for previews, with their platform Roles (made only off production). */
   previewAccounts?: SubApplicationPreviewAccount[];
+  /** Those test accounts as staff members, with their work types and hourly costs (made only off production). */
+  previewStaff?: PlatformPreviewStaffMember[];
   /** The company's details, look and terms on its documents and emails. */
   documents: PlatformDocuments;
   /** Every identifier above in each locale (`{ pt: { "platform.task_type.upholstery": "Estofo" } }`). */

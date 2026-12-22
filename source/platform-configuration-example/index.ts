@@ -133,6 +133,9 @@ export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
       roles: ["workshop"],
     },
   ],
+  previewStaff: [
+    { email: "administration+workshop@sharadox.com", workTypes: ["sewing"], hourlyCost: createMoney(1200, "EUR") },
+  ],
   documents: {
     legalName: "Example Workshop, Lda.",
     registry: "Conservatória do Registo Comercial de Loulé",

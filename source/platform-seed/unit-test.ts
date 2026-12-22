@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { findOrCreatePreparedAccount } from "@sharadox/account-web-library/prepared-account";
+import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { PLATFORM_SEED_CLIENT_EMAIL, seedPlatform } from "@sharadox/platform-web-library/platform-seed";
 import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
 import type { TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
@@ -26,4 +28,22 @@ test("seeds two clients, a referrer with a code and a draft job, once", async ()
   expect(await database.selectFrom("job").select("title").execute()).toEqual([{ title: "Living Room Curtains" }]);
   expect(await seedPlatform(subject.server)).toBe(false);
   expect(await database.selectFrom("party").select("id").execute()).toHaveLength(3);
+});
+
+test("brings the preview staff back every time, the seed made or not", async () => {
+  const { database } = subject.platform;
+  const accountId = await onAccountPath(database, (account) =>
+    findOrCreatePreparedAccount(account, {
+      account: { name: "Workshop", identifier: "workshop", email: "administration+workshop@sharadox.com" },
+      what: "the workshop's preview account",
+    }),
+  );
+  expect(await seedPlatform(subject.server)).toBe(false);
+  expect(
+    await database
+      .selectFrom("staff_member_account")
+      .select("account_id")
+      .where("account_id", "=", accountId)
+      .execute(),
+  ).toHaveLength(1);
 });
