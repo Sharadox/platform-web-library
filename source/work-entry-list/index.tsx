@@ -35,9 +35,11 @@ function LoadedList({ locale, entries, label, empty }: WorkEntryListProperties) 
                 ))}
                 {entry.amount !== undefined && <p className={styles.amount}>{entry.amount}</p>}
               </div>
-              <Button href={entry.href} look={entry.primary ? "primary" : "secondary"}>
-                {entry.action ?? say(WORK_AREA_WORDS.entry.open, locale)}
-              </Button>
+              {entry.href && (
+                <Button href={entry.href} look={entry.primary ? "primary" : "secondary"}>
+                  {entry.action ?? say(WORK_AREA_WORDS.entry.open, locale)}
+                </Button>
+              )}
             </div>
           </Card>
         </li>

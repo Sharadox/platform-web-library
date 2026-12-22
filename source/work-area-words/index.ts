@@ -23,6 +23,7 @@ export const WORK_AREA_WORDS = {
     onePayment: { en: "Payment", pt: "Pagamento" },
     oneApproval: { en: "Approval", pt: "Aprovação" },
     visit: { en: "Visit", pt: "Visita" },
+    visits: { en: "Visits", pt: "Visitas" },
   },
   description: {
     toDo: {
@@ -56,6 +57,10 @@ export const WORK_AREA_WORDS = {
     invoice: {
       en: "Your invoices and receipts, to download.",
       pt: "As suas faturas e recibos, para descarregar.",
+    },
+    visits: {
+      en: "Our visits for this job: to measure, collect, deliver or install, and the times to choose.",
+      pt: "As nossas visitas para este trabalho: para medir, recolher, entregar ou instalar, e as horas para escolher.",
     },
     document: {
       en: "The quotations of this job and the terms you accepted.",
@@ -123,6 +128,12 @@ export const WORK_AREA_WORDS = {
       en: "Each payment you make gets its invoice here.",
       pt: "Cada pagamento que fizer tem aqui a sua fatura.",
     },
+    visits: { en: "No Visits Yet", pt: "Ainda Sem Visitas" },
+    visitsText: {
+      en: "When we need to come to you, the visit shows here.",
+      pt: "Quando precisarmos de ir até si, a visita aparece aqui.",
+    },
+    visitChoose: { en: "Choose a Time", pt: "Escolher a Hora" },
     document: { en: "No Documents Yet", pt: "Ainda Sem Documentos" },
     documentText: {
       en: "The quotations of this job show here.",
@@ -212,6 +223,7 @@ export const WORK_JOB_SECTIONS: readonly PlatformPageSection[] = [
   { key: "approval", label: WORK_AREA_WORDS.section.approval },
   { key: "payment", label: WORK_AREA_WORDS.section.payment },
   { key: "invoice", label: WORK_AREA_WORDS.section.invoice },
+  { key: "visits", label: WORK_AREA_WORDS.section.visits },
   { key: "document", label: WORK_AREA_WORDS.section.document },
 ];
 

@@ -266,3 +266,38 @@ test("refuses reports to a client and a manufacturer, and a span the wrong way r
     await request(agent, "/api/report/profit-read", { jobId: "0195f2a4-0000-7000-8000-000000000001" }),
   ).toMatchObject({ status: 409, body: { refused: "job-missing" } });
 });
+
+test("exports the documents dated in a span as CSV, newest first, as Finance's export, formulas kept as text", async () => {
+  await result(agent, "/api/party/update", { partyId: bare.clientPartyId, name: "=Bare" });
+  // An invoice issued (with its number and ATCUD), beside the drafts the payments planned.
+  await result(agent, "/api/invoice/issue", {
+    kind: "invoice",
+    customerPartyId: bare.clientPartyId,
+    lines: [
+      { description: "Almofada", quantity: 1, unitAmount: { amount: 5000, currency: "EUR" }, taxRateBasisPoints: 2300 },
+    ],
+    issuedOn: "2026-12-05",
+  });
+  const span = { from: "2000-01-01", to: "2999-12-31" };
+  const { items } = await result(agent, "/api/invoice/list", { ...span, limit: 100 });
+  expect(items.length).toBeGreaterThan(1);
+  const exported = await result(agent, "/api/report/invoice-export", { ...span, locale: "en" });
+  expect(exported.fileName).toBe("documents-2000-01-01-2999-12-31.csv");
+  expect(exported.contentType).toBe("text/csv; charset=utf-8");
+  const lines = exported.text.split("\r\n");
+  expect(lines[0]).toBe(`${BOM}Number,ATCUD,Type,State,Date,Client,Total,VAT,Currency`);
+  expect(lines).toHaveLength(items.length + 2);
+  expect(lines.slice(1, -1).map((line: string) => line.split(",")[4])).toEqual(
+    items.map((invoice: { issuedOn: string }) => invoice.issuedOn),
+  );
+  expect(exported.text).toMatch(/\r\n[^,]+,[^,]+,Invoice,Issued,2026-12-05,'=Bare,50\.00,9\.35,EUR\r\n/);
+  expect(exported.text).toMatch(/,Eva Costa,\d+\.\d\d,\d+\.\d\d,EUR\r\n/);
+  const portuguese = await result(agent, "/api/report/invoice-export", { from: "2000-01-01", to: "2000-01-31" });
+  expect(portuguese.text).toBe(`${BOM}Número,ATCUD,Tipo,Estado,Data,Cliente,Total,IVA,Moeda\r\n`);
+  expect(await request(agent, "/api/report/invoice-export", { from: "2026-12-31", to: "2026-12-01" })).toMatchObject({
+    status: 409,
+    body: { refused: "date-range-invalid" },
+  });
+  expect((await request(eva, "/api/report/invoice-export", span)).status).toBe(403);
+  expect((await request(maker, "/api/report/invoice-export", span)).status).toBe(403);
+});

@@ -115,6 +115,7 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(registry.byName.get("payment-uninvoiced-list")!.prices).toBe(true);
   expect(access("job-history-read")).toEqual([["report", "read", undefined]]);
   expect(registry.byName.get("report-ledger-export")!.prices).toBe(true);
+  expect(registry.byName.get("report-invoice-export")!.prices).toBe(true);
   expect(access("item-label-read")).toEqual([
     ["item", "read", undefined],
     ["open-job", "read", "open-job"],

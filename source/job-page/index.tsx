@@ -8,13 +8,18 @@ import { quiet } from "@sharadox/platform-web-library/job-read";
 import { JobSummary, JobSummaryFallback } from "@sharadox/platform-web-library/job-summary";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
 import { JobTimeSection } from "@sharadox/platform-web-library/job-time-section";
+import { CommissionLedger } from "@sharadox/platform-web-library/commission-ledger";
+import { writeVisitEntries } from "@sharadox/platform-web-library/visit-entry-write";
+import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
 import { configurationName, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import type { ReactNode } from "react";
 import type { Page } from "@sharadox/interface-web-library/page/type";
-import type { InvoiceSummary } from "@sharadox/invoice-web-library/invoice/type";
+import type { Invoice } from "@sharadox/invoice-web-library/invoice/type";
+import type { Commission, ReferralCode } from "@sharadox/referral-web-library/referral/type";
+import type { JobVisit } from "@sharadox/platform-web-library/visit-entry-write/type";
 import type { Payment, PaymentRequest } from "@sharadox/payment-web-library/payment/type";
 import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
 import type { ChangeOrder } from "@sharadox/work-web-library/change-order/type";
@@ -39,6 +44,8 @@ export const JOB_SECTIONS: readonly JobPageSection[] = [
   { key: "approvals", label: JOB_WORDS.section.approvals, requires: { action: "approval", way: "read" } },
   { key: "payments", label: JOB_WORDS.section.payments, requires: { action: "payment-request", way: "read" } },
   { key: "invoices", label: JOB_WORDS.section.invoices, requires: { action: "invoice", way: "read" } },
+  { key: "visits", label: JOB_WORDS.section.visits, requires: { action: "appointment", way: "read" } },
+  { key: "referral", label: JOB_WORDS.section.referral, requires: { action: "referral", way: "read" } },
   { key: "time", label: JOB_WORDS.section.time, requires: { action: "time-entry", way: "read" } },
 ];
 
@@ -106,20 +113,22 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
 /**
  * One job's page (`/<locale>/job/<jobId>`, showing its number): Summary (client, state, address, dates and priority, editable),
  * Items (each with its tasks as small chips and its price), Job Tasks (Add Task), Quotations (versions, Send,
- * Withdraw, and the lines in the `QuotationEditor`), Approvals and Change Orders, Payments (the client's requests and
- * payments), Invoices (the client's) and Time; the last five only for an account with their way. Each section reads
- * in its own `Suspense`, its real card meanwhile. History, Files, Referral, and Time and Profit aren't drawn: no
- * operation reads them yet.
+ * Withdraw, and the lines in the `QuotationEditor`), Approvals and Change Orders, Payments (the job's own requests and
+ * the payments made to them), Invoices (the job's own), Visits (its appointments, on the company's clock), Referral
+ * (the code that brought it, how it arrived, and the commission it earns) and Time; the last seven only for an
+ * account with their way. Each section reads in its own `Suspense`, its real card meanwhile. History, Files, and Time
+ * and Profit aren't drawn here.
  *
  * Reads `job-read`, `party-read`, `item-list`, `task-list`, `feed-read` (the
  * task types' names), `job-total-read`, `configuration-read`, `quotation-list`, `approval-list`, `approval-read`,
- * `change-order-read`, `payment-request-list`, `payment-list`, `invoice-list`, `time-entry-list`.
+ * `change-order-read`, `job-payment-request-list`, `payment-list` (the client's, kept to this job's requests),
+ * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`.
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/page.tsx
  * return <JobPage screen={screen} jobId={id} currency="EUR" validityDays={30} />;
  */
-export function JobPage({ screen, jobId: id, currency, validityDays }: JobPageProperties) {
+export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = "UTC" }: JobPageProperties) {
   const { locale, perform, words } = screen;
   const read: JobRead = screen.read;
   const { job, jobId, client, tasks, taskTypes, totals } = readJobParts(screen, id);
@@ -151,17 +160,46 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
       ),
   );
   const requests = quiet(
-    clientPartyId
-      .then((payerPartyId) => read<Page<PaymentRequest>>("payment-request-list", { payerPartyId, limit: 100 }))
-      .then((page) => page.items),
+    jobId
+      .then((id) => read<{ request: PaymentRequest }[]>("job-payment-request-list", { jobId: id }))
+      .then((list) => list.map(({ request }) => request)),
   );
+  // The client's payments that paid this job's requests (no operation lists one job's payments).
   const payments = quiet(
-    clientPartyId
-      .then((payerPartyId) => read<Page<Payment>>("payment-list", { payerPartyId, limit: 100 }))
-      .then((page) => page.items),
+    Promise.all([
+      requests,
+      clientPartyId.then((payerPartyId) => read<Page<Payment>>("payment-list", { payerPartyId, limit: 100 })),
+    ]).then(([own, page]) => {
+      const ids = new Set(own.map(({ id }) => id));
+      return page.items.filter((payment) =>
+        payment.allocations.some((allocation) => ids.has(allocation.paymentRequestId)),
+      );
+    }),
   );
   const invoices = quiet(
-    clientPartyId.then((customerPartyId) => read<Page<InvoiceSummary>>("invoice-list", { customerPartyId })),
+    jobId
+      .then((id) => read<Invoice[]>("job-invoice-list", { jobId: id }))
+      .then((list) => ({
+        items: list, // an invoice is its summary and its lines
+        nextCursor: null,
+      })),
+  );
+  const visits = quiet(
+    Promise.all([
+      jobId.then((id) => read<JobVisit[]>("job-appointment-list", { jobId: id })),
+      tasks.catch(() => null),
+      taskTypes,
+    ]).then(([list, jobTasks, names]) =>
+      writeVisitEntries(list, locale, { timeZone, tasks: jobTasks, taskTypes: names }),
+    ),
+  );
+  const referral = quiet(
+    jobId.then((id) =>
+      read<{ arrived: "link" | "coupon" | "manual"; code: ReferralCode; commission: Commission | null } | null>(
+        "job-referral-read",
+        { jobId: id },
+      ),
+    ),
   );
   const time = quiet(
     jobId.then((id) => read<Page<TimeEntry>>("time-entry-list", { jobId: id })).then((page) => page.items),
@@ -250,7 +288,46 @@ export function JobPage({ screen, jobId: id, currency, validityDays }: JobPagePr
       </Gated>
       <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("invoice", "read")}>
         <Section screen={screen} id="invoices">
-          <JobInvoiceSection locale={locale} perform={perform} clientPartyId={clientPartyId} invoices={invoices} />
+          <JobInvoiceSection locale={locale} invoices={invoices} />
+        </Section>
+      </Gated>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("appointment", "read")}>
+        <Section screen={screen} id="visits">
+          <WorkEntryList
+            locale={locale}
+            label={say(JOB_WORDS.section.visits, locale)}
+            entries={visits}
+            empty={{ title: say(JOB_WORDS.visit.empty, locale), text: say(JOB_WORDS.visit.emptyText, locale) }}
+          />
+        </Section>
+      </Gated>
+      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("referral", "read")}>
+        <Section screen={screen} id="referral">
+          <WorkEntryList
+            locale={locale}
+            label={say(JOB_WORDS.section.referral, locale)}
+            entries={quiet(
+              referral.then((found) =>
+                found
+                  ? [
+                      {
+                        key: found.code.id,
+                        title: found.code.code,
+                        state: {
+                          text: say(JOB_WORDS.referral.arrived[found.arrived], locale),
+                          tone: "neutral" as const,
+                        },
+                      },
+                    ]
+                  : [],
+              ),
+            )}
+            empty={{ title: say(JOB_WORDS.referral.none, locale), text: say(JOB_WORDS.referral.noneText, locale) }}
+          />
+          <CommissionLedger
+            locale={locale}
+            commissions={quiet(referral.then((found) => (found?.commission ? [found.commission] : [])))}
+          />
         </Section>
       </Gated>
       <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("time-entry", "read")}>

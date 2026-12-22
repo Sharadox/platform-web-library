@@ -1,6 +1,7 @@
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { createFixtureScreen } from "../../test-fixture/screen-fixture";
 import {
+  WORK_APPOINTMENTS,
   WORK_APPROVALS,
   WORK_INVOICES,
   WORK_ITEMS,
@@ -25,14 +26,16 @@ export default function WorkJobPageFixture() {
           "task-list": page(WORK_TASKS),
           "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
           "approval-list": page(WORK_APPROVALS),
-          "payment-request-list": page(WORK_REQUESTS),
-          "invoice-list": page(WORK_INVOICES),
+          "job-payment-request-list": WORK_REQUESTS.map((request) => ({ request, moment: null })),
+          "job-invoice-list": WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
+          "job-appointment-list": WORK_APPOINTMENTS,
           "quotation-list": page(WORK_QUOTATIONS.slice(1)),
           "quotation-read": WORK_QUOTATION,
         },
       })}
       jobId={WORK_JOB.id}
       methods={["card", "mb-way", "multibanco"]}
+      timeZone="Europe/Lisbon"
     />
   );
 }
