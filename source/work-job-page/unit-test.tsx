@@ -42,6 +42,24 @@ const RESULTS = {
     expect(input).toEqual({ jobId: WORK_JOB.id });
     return WORK_APPOINTMENTS;
   },
+  "file-list": (input: unknown) => {
+    const { thing } = input as { thing: string };
+    return {
+      items:
+        thing === "job"
+          ? [
+              {
+                fileId: "f1",
+                contentType: "image/jpeg",
+                byteSize: 2048,
+                originalName: "living-room.jpg",
+                staffOnly: false,
+              },
+            ]
+          : [],
+    };
+  },
+  "file-read": { address: "https://bucket.invalid/f1" },
   "quotation-list": page(WORK_QUOTATIONS.slice(1)),
   "quotation-read": (input: unknown) => {
     expect(input).toEqual({ quotationId: WORK_QUOTATIONS[1]!.id });
@@ -58,7 +76,7 @@ const draw = async (results: Record<string, unknown>) => {
 
 test("every section of the client's job, from its own reads", async () => {
   await draw(RESULTS);
-  for (const name of ["Status", "Pieces", "Approvals", "Payments", "Invoices", "Visits", "Documents"])
+  for (const name of ["Status", "Pieces", "Approvals", "Payments", "Invoices", "Visits", "Documents", "Files"])
     expect(screen.getByRole("region", { name })).toBeTruthy();
   expect(screen.getByRole("progressbar")).toBeTruthy();
   expect(screen.getByText("Strip Old Fabric")).toBeTruthy();
@@ -69,6 +87,10 @@ test("every section of the client's job, from its own reads", async () => {
   const visits = screen.getByRole("region", { name: "Visits" });
   expect(visits.textContent).toContain("Waiting for a Choice");
   expect(visits.querySelector(`a[href="/en/appointment/${WORK_APPOINTMENTS[0]!.appointment.id}"]`)).toBeTruthy();
+  // The client's files: the job's, with Add Files for their own.
+  const files = screen.getByRole("region", { name: "Files" });
+  expect(files.textContent).toContain("living-room.jpg");
+  expect(files.querySelector("button")?.textContent).toContain("Add Files");
 });
 
 test("without the tasks or their names, the pieces alone; no quotation, no documents", async () => {

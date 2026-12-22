@@ -5,6 +5,8 @@ import { handleRejection } from "@sharadox/platform-web-library/rejection-handle
 import { readWorkAccess } from "@sharadox/platform-web-library/work-access-read";
 import { sectionTitle, WORK_AREA_WORDS, WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
+import { readWorkFiles } from "@sharadox/platform-web-library/work-file-read";
+import { WorkFileSection } from "@sharadox/platform-web-library/work-file-section";
 import { WorkItemList } from "@sharadox/platform-web-library/work-item-list";
 import { writeApprovalEntries, writeDocumentEntries } from "@sharadox/platform-web-library/work-job-entry-write";
 import { WorkJobStatus } from "@sharadox/platform-web-library/work-job-status";
@@ -58,8 +60,9 @@ function Section({
  * A client's job (`/<locale>/work/<job id>`), for the site's route: Status (state, start, estimated finish, a progress
  * bar of the tasks done over all), Pieces (each with its steps done and to do and what it waits for, in the client's
  * words), Approvals (each opening its page), Payments (paid, owed, Pay), Invoices (to download), Visits (each
- * appointment on the company's clock; one waiting for a choice leads to its page) and Documents (the job's quotations
- * and the terms accepted). Reads, through the registry's `own-work` operations: `job-read`, `item-list`,
+ * appointment on the company's clock; one waiting for a choice leads to its page), Documents (the job's quotations
+ * and the terms accepted) and Files (the job's, its pieces' and approvals' photos and documents, and Add Files for the
+ * client's own: `WorkFileSection`, read by `readWorkFiles` through `file-list` and `file-read`). Reads, through the registry's `own-work` operations: `job-read`, `item-list`,
  * `approval-list`, the job's own `job-payment-request-list`, `job-invoice-list` and `job-appointment-list`,
  * `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
  * `feed-read` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
@@ -88,10 +91,14 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
       () => ({}),
     ),
   );
-  const approvals = open(() =>
-    screen
-      .read<Page<ApprovalSummary>>("approval-list", { jobId })
-      .then((page) => writeApprovalEntries(page.items, locale)),
+  const approvalList = open(() =>
+    screen.read<Page<ApprovalSummary>>("approval-list", { jobId }).then((page) => page.items),
+  );
+  const approvals = handleRejection(approvalList.then((list) => writeApprovalEntries(list, locale)));
+  const files = handleRejection(
+    Promise.all([items, approvalList]).then(([pieces, list]) =>
+      readWorkFiles(screen, { jobId, items: pieces, approvals: list }),
+    ),
   );
   const requests = open(() =>
     screen
@@ -178,6 +185,9 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
           entries={documents}
           empty={{ title: say(empty.document, locale), text: say(empty.documentText, locale) }}
         />
+      </Section>
+      <Section id="file" locale={locale} access={access}>
+        <WorkFileSection locale={locale} perform={perform} groups={files} />
       </Section>
     </>
   );

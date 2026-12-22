@@ -29,6 +29,13 @@ export default function WorkJobPageFixture() {
           "job-payment-request-list": WORK_REQUESTS.map((request) => ({ request, moment: null })),
           "job-invoice-list": WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
           "job-appointment-list": WORK_APPOINTMENTS,
+          "file-list": (input: unknown) => ({
+            items:
+              (input as { thing: string }).thing === "job"
+                ? [{ fileId: "f1", contentType: "application/pdf", byteSize: 412_000, originalName: "Floor plan.pdf" }]
+                : [],
+          }),
+          "file-read": { address: "https://files.example.com/f1.pdf" },
           "quotation-list": page(WORK_QUOTATIONS.slice(1)),
           "quotation-read": WORK_QUOTATION,
         },
