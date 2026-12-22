@@ -57,6 +57,13 @@ export const PLATFORM_TABLES = [
   "work_type_task_type",
   "work_type_staff_member",
   "task_blocked_seen",
+  "message",
+  "message_client",
+  "message_referrer",
+  "message_staff",
+  "message_job",
+  "message_sent",
+  "message_send_failed",
   "item_type_material",
   "item_type_material_required",
   "item_type_material_stock_item",
@@ -304,7 +311,25 @@ function taskBlockedMigration(): string {
 }
 
 /**
- * 0007: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
+ * 0007: the outbox of what the flow tells people (`message`): written in the change's own transaction, sent after it
+ * commits (`deliverPlatformMessages`), once (`message_sent`), each failed attempt kept (`message_send_failed`) for the
+ * hourly run to try again. Who it is for is one of three types (`message_client`, `message_referrer`,
+ * `message_staff`, exactly one); the job it concerns, when there is one, is a presence (`message_job`).
+ */
+function messageMigration(): string {
+  const audience = ["client", "referrer", "staff"].map((type) => `message_${type}`);
+  return `
+      ${link("message", [kebab("identifier"), "subject_id uuid not null"])}
+      ${audience.map((table) => createTypeTable(table, "message")).join("")}
+      ${createTypeCheck("message", audience, "exactly-one", { name: "message_audience" })}
+      ${link("message_job", [key("message_id", "message", "cascade", true), key("job_id", "job")])}
+      ${link("message_sent", [key("message_id", "message", "cascade", true)])}
+      ${link("message_send_failed", [
+        key("message_id", "message"),
+        "error_text text not null check (length(error_text) between 1 and 1000)",
+      ])}
+      create index message_send_failed_message_id_index on message_send_failed (message_id);
+ * 0008: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
  * each is required, and the catalogue item it is by SKU when it names one (kept as text: the catalogue is staff's,
  * and may not have it yet).
  */
@@ -350,7 +375,7 @@ function workTypeMigration(): string {
 /**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, the backups' grant, the work types, the tasks seen blocked and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant, the work types, the tasks seen blocked the messages' outbox and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example
@@ -373,6 +398,7 @@ export function createPlatformMigrations({
     { name: "0004-backup-grant", sql: backupGrantMigration(schema) },
     { name: "0005-work-type", sql: workTypeMigration() },
     { name: "0006-task-blocked", sql: taskBlockedMigration() },
-    { name: "0007-item-type-material", sql: itemTypeMaterialMigration() },
+    { name: "0007-message", sql: messageMigration() },
+    { name: "0008-item-type-material", sql: itemTypeMaterialMigration() },
   ];
 }

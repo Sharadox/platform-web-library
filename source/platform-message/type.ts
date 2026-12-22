@@ -25,7 +25,8 @@ export interface PlatformMessage {
 }
 
 /**
- * Sends a message in the change's own transaction (a throw undoes the change), or, for an invoice's events, after
- * it was stored (on the server's database).
+ * Tells of a message in the change's own transaction (or, for an invoice's events, after it was stored, on the
+ * server's database): the platform's (`createPlatformMessageSend`) writes it to the outbox, sent once the change
+ * committed (`deliverPlatformMessages`), so a failed email never undoes the change, nor is a change rolled back told.
  */
 export type PlatformMessageSend = (message: PlatformMessage, transaction: Kysely<PlatformDatabase>) => Promise<void>;

@@ -90,6 +90,24 @@ export interface ItemTypeMaterialStockItemTable extends Row {
 export interface TaskBlockedSeenTable extends Row {
   task_id: string;
 }
+/** A message of the outbox (`PlatformMessage`): written with its change, sent after the commit. */
+export interface MessageTable extends Row {
+  identifier: string;
+  subject_id: string;
+}
+/** A message's audience, or that it was sent: the message's id alone. */
+export interface MessageMarkTable extends Row {
+  message_id: string;
+}
+export interface MessageJobTable extends Row {
+  message_id: string;
+  job_id: string;
+}
+/** One attempt to send a message that failed, and why. */
+export interface MessageSendFailedTable extends Row {
+  message_id: string;
+  error_text: string;
+}
 export interface PartyChoiceTable extends Row {
   account_id: string;
 }
@@ -203,6 +221,13 @@ export interface PlatformOwnDatabase {
   document_link_appointment: DocumentLinkAppointmentTable;
   party_choice: PartyChoiceTable;
   task_blocked_seen: TaskBlockedSeenTable;
+  message: MessageTable;
+  message_client: MessageMarkTable;
+  message_referrer: MessageMarkTable;
+  message_staff: MessageMarkTable;
+  message_job: MessageJobTable;
+  message_sent: MessageMarkTable;
+  message_send_failed: MessageSendFailedTable;
   item_type_material: ItemTypeMaterialTable;
   item_type_material_required: ItemTypeMaterialRequiredTable;
   item_type_material_stock_item: ItemTypeMaterialStockItemTable;

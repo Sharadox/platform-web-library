@@ -69,7 +69,10 @@ payment, invoice, referral, schedule, lead, reminder, then the platform's own (`
 5. `0005-work-type`: `work_type`, `work_type_task_type` (from the configuration) and `work_type_staff_member` (set in
    the Staff area): what staff make, apart from their Roles.
 6. `0006-task-blocked`: `task_blocked_seen` (the open tasks seen blocked, so staff hear once each becomes ready).
-7. `0007-item-type-material`: `item_type_material` (the materials an item type usually needs, in order, from the
+7. `0007-message`: the outbox of what the flow tells people (`message`, for a client, referrer or staff member, of a
+   job or none), sent after the change commits, once (`message_sent`), each failed attempt kept
+   (`message_send_failed`).
+8. `0008-item-type-material`: `item_type_material` (the materials an item type usually needs, in order, from the
    configuration's `itemTypes[].materials`) with the presences `item_type_material_required` and
    `item_type_material_stock_item` (the catalogue item's SKU, kept as text: the catalogue is staff's).
 
@@ -198,6 +201,11 @@ all read it.
   `staff-role-remove` (an account's platform Roles among the configuration's, never the Index or Ban Role, given as
   the Application's owner; refused `role-unknown`, `account-missing`; `staff-access`, writing with a fresh
   Authentication). The registry's libraries now take `(options, server, flow)`.
+- **`payment-link-operation`** `createPaymentLinkOperations(options)`: `payment-method-read` (the online methods a
+  request's checkout offers now, for what it owes and its payer's kind: `{ owed, payerKind, methods }`;
+  `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
+  `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
+  the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
@@ -313,9 +321,10 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
   `sweepOrphanFiles`, expired `document_link` rows).
 - **`platform-hourly`** `runPlatformHourly(server, { send, message? })` → `{ expiredQuotations, invoices: { issued,
-  failed }, reminders, readyTasks }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with
-  the platform's rules and the configuration's quiet time); with `message`, `quotation-expired` to each client whose
-  quotation expired and `task-ready` for the tasks that became ready since the last look (`tellReadyTasks`).
+  failed }, reminders, readyTasks, messages: { sent, failed } }`: the hourly run (`expireQuotations`,
+  `retryDraftInvoices`, `sendDueReminders` with the platform's rules and the configuration's quiet time); with
+  `message`, `quotation-expired` to each client whose quotation expired and `task-ready` for the tasks that became
+  ready since the last look (`tellReadyTasks`); last, the outbox (`deliverPlatformMessages` with `retry`).
 - **`platform-reminder-rule`** `createPlatformReminderRules(server, send)` → the `ReminderRule`s by identifier
   (`PLATFORM_REMINDER_IDENTIFIERS`: `quotation-follow-up`, `quotation-expiring`, `approval-reminder`,
   `appointment-reminder`, `review-request`, `payment-reminder`), each checking its subject still needs it before
@@ -340,8 +349,8 @@ import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare
 import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
 
 await preparePlatform(server); // after migratePlatform, on every deploy
-const send = createPlatformReminderSend(server);
-await runPlatformHourly(server, { send, message: createPlatformMessageSend(server) }); // GET /api/reminder/send
+const send = createPlatformReminderSend();
+await runPlatformHourly(server, { send, message: createPlatformMessageSend() }); // GET /api/reminder/send
 ````
 
 ### Flow
@@ -712,13 +721,24 @@ Every email in English and Portuguese, in email-web-library's one layout and the
 its subject in Title Case ending with its number. email-web-library's layout has no button: the action is the last
 row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bell Communications still are.
 
-- **`platform-message-send`** `createPlatformMessageSend(server)` → `PlatformMessageSend`, P1's `send` seam: a client's
-  or referrer's message is written by its reader and emailed (**`client-email-send`** `sendClientEmail`: to the
-  Party's main email; a page with a `link` gets a new `?link=` token valid `DOCUMENT_LINK_DAYS`, 60; an optional
-  email, a reminder or the review request, is not sent when the Party's account turned it off for that Contact); a
-  staff message goes to the bells of the Roles it concerns, and by email where they keep it on
-  (**`staff-communication-send`** `sendStaffCommunication`). Runs in the change's transaction.
-- **`platform-reminder-send`** `createPlatformReminderSend(server)` → the reminder rules' `PlatformReminderSend`.
+- **Sent after the commit, once (the outbox).** **`platform-message-send`** `createPlatformMessageSend()` →
+  `PlatformMessageSend`, P1's `send` seam, writes each message to the outbox in the change's own transaction (`message`
+  with `identifier` and `subject_id`; its audience, exactly one of `message_client`, `message_referrer`,
+  `message_staff`; `message_job` when it concerns a job), so a change rolled back tells no one and a failed email
+  never undoes a change. **`platform-message-deliver`** `deliverPlatformMessages(server, { retry?, limit? })` →
+  `{ sent, failed }` sends them, oldest first, each in its own transaction: locked (`for update skip locked`, so two
+  deliveries never send the same one), sent and marked sent (`message_sent`) together; a failure is kept with its
+  reason (`message_send_failed`) and undoes only that attempt. `runPlatformOperation` delivers the messages never
+  tried right after each change, `linkAccountParty` after its link, and the hourly run tries again those that failed
+  fewer than `MESSAGE_ATTEMPTS` (5) times. An application that changes things outside them (the payment provider's
+  webhook) calls `deliverPlatformMessages(server)` after. Its `sendPlatformMessage(server, transaction, message)`
+  sends one: a client's or referrer's message is written by its reader and emailed (**`client-email-send`**
+  `sendClientEmail`: to the Party's main email; a page with a `link` gets a new `?link=` token valid
+  `DOCUMENT_LINK_DAYS`, 60; an optional email, a reminder or the review request, is not sent when the Party's account
+  turned it off for that Contact); a staff message goes to the bells of the Roles it concerns, and by email where they
+  keep it on (**`staff-communication-send`** `sendStaffCommunication`).
+- **`platform-reminder-send`** `createPlatformReminderSend()` → the reminder rules' `PlatformReminderSend`: the
+  reminder's email, written to the outbox in the transaction that records the reminder sent.
 - **The readers** (`ClientEmailRead`): **`quotation-email-read`** (`quotation-sent` with its PDF, `-follow-up`,
   `-expiring`, `-expired`, `-accepted` with its PDF and the terms' PDF), **`payment-request-email-read`**
   (`payment-requested` with the request's PDF, rendered and kept the first time; `payment-reminder`),
@@ -749,7 +769,9 @@ const server: PlatformServer = {
   ...rest,
   email: { sender: createAmazonSesSender(ses), from: process.env.EMAIL_SENDER_ADDRESS! },
 };
-const registry = createPlatformRegistry(server, { send: createPlatformMessageSend(server), roleIds });
+const registry = createPlatformRegistry(server, { send: createPlatformMessageSend(), roleIds });
+// After a change made outside runPlatformOperation (the payment provider's webhook):
+await deliverPlatformMessages(server);
 ```
 
 ## License

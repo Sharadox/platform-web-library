@@ -29,3 +29,15 @@ test("draws each item's label with the job's number, the words under it and the 
   expect(within(sheet).getAllByText("2027-0012")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
 });
+
+test("draws a sheet without a title, and a label without words under its title", () => {
+  render(
+    <LabelSheet
+      locale="pt"
+      siteAddress="https://platform.example.com"
+      labels={[{ labelCode: "9Q5R3STV", title: "2027-0013" }]}
+    />,
+  );
+  expect(screen.getByText("9Q5R3STV")).toBeTruthy();
+  expect(screen.getByText("2027-0013")).toBeTruthy();
+});
