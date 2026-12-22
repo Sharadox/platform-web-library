@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.4
+
+Preview staff: `previewStaff` (each test account's Email, work types and hourly cost) made off production by the new `seedPreviewStaff` (`preview-staff-seed`), which `seedPlatform` runs every time, so preparing and the test-data reset bring the team back; checked by `checkPlatformConfiguration`. And running counts that carry on from the company's own: `quotation.continueFrom` (`{ quotation: 53 }` makes the next quotation 54), written once by `writeNumberingStart` (`numbering-start-write`) on preparing and after a reset.
+
 ## 0.2.3
 
 Vehicles in the configuration: `vehicles` (each by its plate, with its name), kept in step with schedule-web-library's fleet by `preparePlatform` through the new `writeVehicles` (`vehicle-configuration-write`: made, renamed or brought back; one left out deleted, or retired when an appointment booked it; staff's edits kept), checked by `checkPlatformConfiguration` and kept by a reset. Left out, the fleet is staff's alone.
