@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 import { platformAreas } from "@sharadox/platform-web-library/platform-area";
 import { PlatformShell } from "@sharadox/platform-web-library/platform-shell";
+import { WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import type { PlatformAreaOptions } from "@sharadox/platform-web-library/platform-area/type";
 
 let path = "/en/feed";
@@ -205,7 +206,7 @@ test("an address with a section opens there", () => {
 });
 
 test("one section needs no side menu; a page of an area is in it; outside the areas nothing is marked", () => {
-  path = "/pt/job/12";
+  path = "/pt/work/12";
   const areas = platformAreas({ locale: "pt", allowed: ALLOWED, sections: { job: [{ key: "list", label: "Lista" }] } });
   const { rerender } = render(
     <PlatformShell locale="pt" areas={areas}>
@@ -213,7 +214,7 @@ test("one section needs no side menu; a page of an area is in it; outside the ar
     </PlatformShell>,
   );
   expect(screen.queryByRole("navigation", { name: "Nesta Página" })).toBeNull();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Trabalhos");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("O Seu Trabalho");
   // Without a side menu, the page takes the whole width.
   expect(screen.getByRole("heading", { level: 1 }).closest("[data-sections]")).toBeNull();
   path = "/pt/configuration";
@@ -249,4 +250,103 @@ test("moving to another area marks its first section", () => {
   );
   const menu = screen.getByRole("navigation", { name: "On This Page" });
   expect(within(menu).getByRole("link", { name: "Items" }).getAttribute("aria-current")).toBe("true");
+});
+
+test("a job's page: its own sections in the side menu (those it draws), never the job list's, and no Jobs heading", () => {
+  path = "/en/job/018f0000-0000-7000-8000-000000000012";
+  const sections = {
+    job: [
+      { key: "active", label: "Active" },
+      { key: "done", label: "Done" },
+    ],
+  };
+  render(
+    <PlatformShell locale="en" areas={platformAreas({ locale: "en", allowed: ALLOWED, sections })}>
+      <h1>Job 2027-0012</h1>
+      <Section id="summary" title="Summary">
+        <p />
+      </Section>
+      <Section id="items" title="Items">
+        <p />
+      </Section>
+      <Section id="payments" title="Payments">
+        <p />
+      </Section>
+    </PlatformShell>,
+  );
+  const menu = screen.getByRole("navigation", { name: "On This Page" });
+  expect(
+    within(menu)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["Summary", "#summary"],
+    ["Items", "#items"],
+    ["Payments", "#payments"],
+  ]);
+  // The page's own heading (the job's number) is its only one.
+  expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Job 2027-0012"]);
+});
+
+test("a client's job page (/work/<job>): the job's sections, not Your Work's", () => {
+  path = "/en/work/018f0000-0000-7000-8000-000000000012";
+  const sections = {
+    work: [
+      { key: "to-do", label: "To Do" },
+      { key: "active", label: "Active" },
+    ],
+  };
+  render(
+    <PlatformShell locale="en" areas={platformAreas({ locale: "en", allowed: ALLOWED, sections })}>
+      {["status", "item", "visits"].map((id) => (
+        <Section key={id} id={id} title={id}>
+          <p />
+        </Section>
+      ))}
+    </PlatformShell>,
+  );
+  const menu = screen.getByRole("navigation", { name: "On This Page" });
+  expect(
+    within(menu)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["#status", "#item", "#visits"]);
+  expect(
+    within(menu)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(
+    WORK_JOB_SECTIONS.filter(({ key }) => ["status", "item", "visits"].includes(key)).map(({ label }) => label.en),
+  );
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your Work");
+});
+
+test("an item's page and another thing's page: no side menu, never their area's list sections", () => {
+  const sections = {
+    job: [
+      { key: "active", label: "Active" },
+      { key: "done", label: "Done" },
+    ],
+    stock: [
+      { key: "items", label: "Items" },
+      { key: "orders", label: "Orders" },
+    ],
+  };
+  const areas = platformAreas({ locale: "en", allowed: ALLOWED, sections });
+  path = "/en/job/12/item/34";
+  const { rerender } = render(
+    <PlatformShell locale="en" areas={areas}>
+      <h1>Sofa</h1>
+    </PlatformShell>,
+  );
+  expect(screen.queryByRole("navigation", { name: "On This Page" })).toBeNull();
+  expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Sofa"]);
+  path = "/en/stock/56";
+  rerender(
+    <PlatformShell locale="en" areas={areas}>
+      <p />
+    </PlatformShell>,
+  );
+  expect(screen.queryByRole("navigation", { name: "On This Page" })).toBeNull();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stock");
 });

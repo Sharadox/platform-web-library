@@ -361,7 +361,7 @@ test("no Start Timer without the person's staff member or the way to record time
 });
 
 test("while the feed is on its way: the filters, accepting nothing, and the feed's own skeleton", async () => {
-  await act(async () => render(<FeedBoardFallback locale="pt" />));
+  await act(async () => render(<FeedBoardFallback locale="pt" feed={new Promise(() => {})} />));
   expect(screen.getByRole("button", { name: "Prazo" })).toHaveProperty("disabled", true);
   expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
   expect(view.last!.locale).toBe("pt");

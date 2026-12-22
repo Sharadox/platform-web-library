@@ -38,8 +38,6 @@ function settled<Value>(value: Value): Promise<Value> {
   return Object.assign(Promise.resolve(value), { status: "fulfilled", value });
 }
 
-/** Never there: the feed's own skeleton. */
-const PENDING: Promise<never> = new Promise(() => {});
 const NOTHING = async (): Promise<ScreenAnswer> => null;
 
 /** The date range's words. */
@@ -356,13 +354,14 @@ export function FeedBoard({
 }
 
 /**
- * The feed while it is on its way: its filters, accepting nothing, and the work library's feed skeleton (the
- * section's fallback).
+ * The feed while it is on its way: its filters and its cards, accepting nothing, the work library's feed skeleton
+ * until the feed is in (the section's fallback). It waits on the page's own `feed-read`, never on a promise that
+ * doesn't settle, which would keep the server's HTML stream open forever.
  *
  * @example
- * <PlatformSection id="feed" fallback={<FeedBoardFallback locale="en" />} …><FeedBoard … /></PlatformSection>
+ * <PlatformSection id="feed" fallback={<FeedBoardFallback locale="en" feed={feed} />} …><FeedBoard … /></PlatformSection>
  */
-export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
+export function FeedBoardFallback({ locale, feed }: { locale: PlatformLocale; feed: Promise<PlatformFeed> }) {
   return (
     <div className={styles.board}>
       <fieldset disabled className={styles.filters}>
@@ -376,15 +375,17 @@ export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
           disabled
         />
       </fieldset>
-      <FeedView
-        locale={locale}
-        feed={PENDING}
-        names={{ taskTypes: {}, items: {} }}
-        onStart={NOTHING}
-        onFinish={NOTHING}
-        onHold={NOTHING}
-        onResume={NOTHING}
-      />
+      <fieldset disabled className={styles.filters}>
+        <FeedView
+          locale={locale}
+          feed={feed.then((answer) => answer.feed)}
+          names={{ taskTypes: {}, items: {} }}
+          onStart={NOTHING}
+          onFinish={NOTHING}
+          onHold={NOTHING}
+          onResume={NOTHING}
+        />
+      </fieldset>
     </div>
   );
 }

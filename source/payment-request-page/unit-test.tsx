@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import PageFixture from "./test-fixture";
+import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { PaymentRequestPage } from "@sharadox/platform-web-library/payment-request-page";
@@ -41,4 +43,10 @@ test("someone else's request says it isn't on the account", async () => {
 test("without methods, card", async () => {
   await draw(request);
   expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+});
+
+// The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
+// response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
+test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
+  expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });

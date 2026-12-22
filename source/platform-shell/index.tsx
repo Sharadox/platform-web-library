@@ -2,16 +2,31 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { JOB_SECTIONS } from "@sharadox/platform-web-library/job-words";
+import { WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { glideTo } from "@sharadox/scroll-web-library/glide";
 import { platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
+import type { PlatformAreaSection } from "@sharadox/platform-web-library/platform-area/type";
+import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { PlatformShellProperties } from "@sharadox/platform-web-library/platform-shell/type";
 
 /** How long a jump holds its section in place while the page above it is still filling in. */
 const HOLD_MILLISECONDS = 2_500;
 /** The section being read is the last one whose top has passed this share of the screen's height. */
 const READING_LINE = 0.3;
+
+/**
+ * The pages of one thing in an area (`/<locale>/<segment>/<id>`) and their own sections: a job's page (staff) and a
+ * client's job page. Any other page of one thing has no side menu: never its area's list sections.
+ */
+const THING_SECTIONS: Readonly<Record<string, readonly PlatformPageSection[]>> = {
+  job: JOB_SECTIONS,
+  work: WORK_JOB_SECTIONS,
+};
+/** The segments whose pages of one thing draw their own main heading (a job's number, an item's name). */
+const OWN_HEADING = new Set(["job", "item"]);
 
 /** A click the browser should handle itself (a new tab or window). */
 const ownClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
@@ -31,9 +46,28 @@ const topOf = (element: HTMLElement) =>
  * <PlatformShell locale="en" areas={platformAreas({ locale, allowed })} top={<TimerBar … />}>{children}</PlatformShell>
  */
 export function PlatformShell({ locale, areas, top, children }: PlatformShellProperties) {
-  const key = platformAreaOfPath(usePathname());
+  const path = usePathname();
+  const key = platformAreaOfPath(path);
   const open = areas.find((area) => area.key === key);
-  const sections = open && open.sections.length > 1 ? open.sections : [];
+  // `/<locale>/<segment>`: the area's page, with its sections; deeper, the page of one thing, with its own (or none).
+  const [, , segment = "", ...rest] = path.split("/");
+  const thing = rest.some(Boolean);
+  const thingSections: PlatformAreaSection[] = thing
+    ? rest.length === 1
+      ? (THING_SECTIONS[segment] ?? []).map((section) => ({
+          key: section.key,
+          label: say(section.label, locale),
+          href: `#${section.key}`,
+        }))
+      : []
+    : [];
+  // A thing's page draws only the sections the account may see: the side menu lists those it drew.
+  const [drawn, setDrawn] = useState<string>();
+  const listed = thing
+    ? thingSections.filter((section) => drawn === undefined || drawn.split(" ").includes(section.key))
+    : (open?.sections ?? []);
+  const sections = open && listed.length > 1 ? listed : [];
+  const heading = open && !(thing && OWN_HEADING.has(segment));
   const [current, setCurrent] = useState<string | undefined>(sections[0]?.key);
   const keys = sections.map((section) => section.key).join(" ");
   // Another area's sections: the mark starts again on its first.
@@ -43,6 +77,22 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
     setCurrent(sections[0]?.key);
   }
   const content = useRef<HTMLDivElement>(null);
+  const thingKeys = thingSections.map((section) => section.key).join(" ");
+  // Which of the thing's sections the page has drawn, again as it streams in.
+  useEffect(() => {
+    if (!thingKeys || !content.current) return;
+    const look = () =>
+      setDrawn(
+        thingKeys
+          .split(" ")
+          .filter((id) => document.getElementById(id))
+          .join(" "),
+      );
+    look();
+    const observer = new MutationObserver(look);
+    observer.observe(content.current, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [thingKeys]);
   const release = useRef<() => void>(() => {});
   // While a jump holds its section, the mark stays on it.
   const holding = useRef(false);
@@ -149,7 +199,7 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
           </nav>
         )}
         <div key={key} ref={content} className={styles.content}>
-          {open && <h1 className={styles.title}>{open.label}</h1>}
+          {heading && <h1 className={styles.title}>{open.label}</h1>}
           {children}
         </div>
       </div>

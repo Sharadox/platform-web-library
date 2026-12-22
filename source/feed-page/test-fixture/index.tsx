@@ -1,3 +1,4 @@
+import { pageOf } from "@sharadox/platform-web-library/test-fixture/operation-answer";
 import { EMPTY_FEED_FILTER } from "@sharadox/platform-web-library/feed-filter-read";
 import { FEED_SECTIONS, FeedPage } from "@sharadox/platform-web-library/feed-page";
 import { platformAreas } from "@sharadox/platform-web-library/platform-area";
@@ -20,10 +21,13 @@ const screen = createFixtureScreen({
     "feed-read": FIXTURE_FEED,
     "party-read": (input: unknown) => ({ name: FIXTURE_CLIENTS[(input as { partyId: string }).partyId] }),
     "time-entry-running-read": FIXTURE_RUNNING_ENTRY,
-    "work-type-list": FIXTURE_WORK_TYPE_LIST,
+    "work-type-list": pageOf("work-type-list", FIXTURE_WORK_TYPE_LIST),
     "staff-list": FIXTURE_STAFF,
     "task-material-list": (input: unknown) =>
-      FIXTURE_TASK_MATERIALS.filter(({ jobId }) => jobId === (input as { jobId: string }).jobId),
+      pageOf(
+        "task-material-list",
+        FIXTURE_TASK_MATERIALS.filter(({ jobId }) => jobId === (input as { jobId: string }).jobId),
+      ),
   },
   words: { "platform.warehouse.workshop": "Workshop" },
   // A manufacturer (Nilson): no priority:write, so Put First is refused.

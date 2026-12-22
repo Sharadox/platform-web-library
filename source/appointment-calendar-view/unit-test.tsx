@@ -61,8 +61,8 @@ test("moving to another month reads its visits", async () => {
   );
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Next/ })));
   expect(perform).toHaveBeenCalledWith("appointment-list", {
-    from: new Date("2027-01-25T00:00:00.000Z"),
-    to: new Date("2027-03-15T00:00:00.000Z"),
+    from: "2027-01-25T00:00:00.000Z",
+    to: "2027-03-15T00:00:00.000Z",
   });
 });
 

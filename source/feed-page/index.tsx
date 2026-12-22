@@ -40,8 +40,8 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
   const feed = screen.read<PlatformFeed>("feed-read", operationFeedInput(filter, locale));
   // Who may not list the work types or the staff still gets the feed's own work types, and no people.
   const workTypes = screen
-    .read<{ id: string }[]>("work-type-list", {})
-    .then((list) => list.map(({ id }) => id))
+    .read<{ items: { id: string }[] }>("work-type-list", {})
+    .then(({ items }) => items.map(({ id }) => id))
     .catch((): string[] => []);
   const people = screen
     .read<{ items: { name: string; accountId: string | null }[] }>("staff-list", {})
@@ -61,7 +61,7 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
       hideTitle
       loading={PLATFORM_WORDS.common.loading[locale]}
       unavailable={PLATFORM_WORDS.common.unavailable[locale]}
-      fallback={<FeedBoardFallback locale={locale} />}
+      fallback={<FeedBoardFallback locale={locale} feed={feed} />}
     >
       <FeedBoard
         locale={locale}

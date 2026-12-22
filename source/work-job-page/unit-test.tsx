@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
+import PageFixture from "./test-fixture";
+import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
+import { answerOf } from "../test-fixture/operation-answer";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import {
   WORK_APPOINTMENTS,
@@ -32,15 +35,18 @@ const RESULTS = {
   "approval-list": page(WORK_APPROVALS),
   "job-payment-request-list": (input: unknown) => {
     expect(input).toEqual({ jobId: WORK_JOB.id });
-    return WORK_REQUESTS.map((request) => ({ request, moment: null }));
+    return answerOf("job-payment-request-list", page(WORK_REQUESTS.map((request) => ({ request, moment: null }))));
   },
   "job-invoice-list": (input: unknown) => {
     expect(input).toEqual({ jobId: WORK_JOB.id });
-    return WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] }));
+    return answerOf(
+      "job-invoice-list",
+      page(WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] }))),
+    );
   },
   "job-appointment-list": (input: unknown) => {
     expect(input).toEqual({ jobId: WORK_JOB.id });
-    return WORK_APPOINTMENTS;
+    return answerOf("job-appointment-list", page(WORK_APPOINTMENTS));
   },
   "file-list": (input: unknown) => {
     const { thing } = input as { thing: string };
@@ -83,7 +89,11 @@ test("every section of the client's job, from its own reads", async () => {
   expect(screen.getAllByText("Waiting for Your Approval").length).toBe(2);
   expect(screen.getByText("Terms and Conditions")).toBeTruthy();
   expect(screen.getAllByText(/2027-0004/).length).toBeGreaterThan(0);
-  // This job's own lists: its payment requests, its invoices and its visits (one to choose a time for).
+  // This job's own lists, from what the operations really answer (`{ items, nextCursor }`): its payment requests,
+  // its invoices and its visits (one to choose a time for); none says it couldn't be loaded.
+  expect(screen.queryByText(/couldn.t be loaded/)).toBeNull();
+  expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(WORK_REQUESTS[0]!.number);
+  expect(screen.getByRole("region", { name: "Invoices" }).textContent).toContain(WORK_INVOICES[0]!.number);
   const visits = screen.getByRole("region", { name: "Visits" });
   expect(visits.textContent).toContain("Waiting for a Choice");
   expect(visits.querySelector(`a[href="/en/appointment/${WORK_APPOINTMENTS[0]!.appointment.id}"]`)).toBeTruthy();
@@ -143,3 +153,9 @@ test.each(["access", "scope", "job-missing"])(
     expect(settled).toBe("settled");
   },
 );
+
+// The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
+// response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
+test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
+  expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});

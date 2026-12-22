@@ -16,8 +16,12 @@ import type {
   ShownPaymentRequest,
 } from "@sharadox/platform-web-library/payment-request-card/type";
 
-/** What never comes: the domain card's own skeletons while the request is on its way. */
-const NEVER = new Promise<never>(() => {});
+/**
+ * A request not there yet, which payment-web-library's card draws as its skeletons (its state, amounts and due day as
+ * value skeletons, no actions). Never a promise that doesn't settle: one in a fallback keeps the server's HTML stream
+ * open forever.
+ */
+const PENDING = undefined as unknown as PaymentRequest;
 const NOTHING: PaymentRequestCardAllowed = { send: false, cancel: false };
 
 /** A request without its prices (a caller without `price:read`): its state, due day and gates, no amount at all. */
@@ -58,7 +62,9 @@ function PricelessCard({
 }
 
 /** The card once the request (and, for staff, what the account may do) is there. */
-function LoadedCard(properties: PaymentRequestCardProperties) {
+function LoadedCard(
+  properties: PaymentRequestCardProperties & Required<Pick<PaymentRequestCardProperties, "request">>,
+) {
   const { locale, perform, mode, title, methods = ["card"], returnAddress, navigate } = properties;
   const request = properties.request instanceof Promise ? use(properties.request) : properties.request;
   const given = properties.allowed ?? NOTHING;
@@ -113,17 +119,17 @@ function LoadedCard(properties: PaymentRequestCardProperties) {
  *   perform={screen.perform} allowed={allowed} />
  */
 export function PaymentRequestCard(properties: PaymentRequestCardProperties) {
+  const pending = (
+    <DomainPaymentRequestCard
+      locale={properties.locale}
+      request={PENDING}
+      {...(properties.title === undefined ? {} : { title: properties.title })}
+    />
+  );
+  if (properties.request === undefined) return pending;
   return (
-    <Suspense
-      fallback={
-        <DomainPaymentRequestCard
-          locale={properties.locale}
-          request={NEVER}
-          {...(properties.title === undefined ? {} : { title: properties.title })}
-        />
-      }
-    >
-      <LoadedCard {...properties} />
+    <Suspense fallback={pending}>
+      <LoadedCard {...properties} request={properties.request} />
     </Suspense>
   );
 }

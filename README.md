@@ -556,8 +556,14 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
 - **`platform-shell`** `PlatformShell({ locale, areas, top?, children })`: in the site's layout, the areas across the
   top and the open area's page with its side menu gliding to the sections and marking the one read (`top` holds the
-  timer bar). **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
-  of a page, its own `Suspense` and a boundary saying when its data couldn't be read.
+  timer bar). The area's sections show on its own page (`/<locale>/<area>`) only; a job's page (`/<locale>/job/<id>`)
+  lists `JOB_SECTIONS` and a client's job page (`/<locale>/work/<id>`) `WORK_JOB_SECTIONS`, those the page drew,
+  and a job's and an item's pages keep their own main heading (no area heading over it); any other page of one thing
+  has no side menu. **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
+  of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
+  promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
+  **`file-link`** `FileLink` (for `Button`'s `link`) and `isFileAddress(href)`: a stored file's link (`/file/…`) never
+  prefetches.
 
 ```ts
 // src/app/action/platform.ts
@@ -590,8 +596,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
   `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
   only with `priority:write`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
-  (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
-  half.
+  (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback({ locale, feed })` are its browser
+  half (the fallback waits on the page's own `feed-read`).
 - **Filters**, kept in the address: **`feed-filter-read`** `readFeedFilter(searchParams)` and `EMPTY_FEED_FILTER`,
   **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type` or `every-work-type=true`, `task-type`, `job`,
   `client`, `deadline-start`, `deadline-end`, `person` (Account ids), `urgent=true`, `priority=higher|lower`),
@@ -650,7 +656,7 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   Cancel Visit for `appointment:write`) or `client` (pick an offered time).
 - Helpers: `stockHandlers(perform)`, `scheduleHandlers(perform)`, `appointmentHandlers(perform, id, appointment)` (the
   domain screens' callbacks bound to their operations), `toOrderLines(items)`, `scheduleResources(…)`,
-  `calendarWindow(date)`, `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`.
+  `calendarWindow(date)` (its `from` and `to` as ISO text, as `appointment-list` takes them), `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`.
 
 ```tsx
 // src/app/[locale]/(platform)/stock/page.tsx
@@ -669,8 +675,8 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month's SAF-T through `invoice-saft-export`, and its
   documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,
   `invoice:read`.
-- **`payment-request-card`** `PaymentRequestCard({ locale, request, perform, mode, title?, allowed?, methods?,
-returnAddress?, navigate? })`, shared with the job page and the client's pages: `staff` shows Mark Sent and Cancel
+- **`payment-request-card`** `PaymentRequestCard({ locale, request?, perform, mode, title?, allowed?, methods?,
+returnAddress?, navigate? })` (without `request`, the card's skeletons), shared with the job page and the client's pages: `staff` shows Mark Sent and Cancel
   Request as `allowed` says; `client` shows Pay per method (card unless `methods` is given: no operation reads the
   methods offered yet), making a checkout that comes back to the page. A request whose amounts are null (no
   `price:read`) shows no amount at all.

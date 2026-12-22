@@ -1,4 +1,5 @@
 import type { IdentifierWords } from "@sharadox/interface-web-library/identifier-words/type";
+import type { JobPageSection } from "@sharadox/platform-web-library/job-page/type";
 import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
 
 /**
@@ -286,3 +287,23 @@ export const JOB_WORDS = {
 export function configurationName(words: IdentifierWords, kind: string, identifier: string): string {
   return words[`platform.${kind}.${identifier}`] ?? identifier;
 }
+
+/**
+ * A job's page's sections, in order, with the way each needs: its side menu (the platform's shell on a job's address)
+ * and the page itself (through `readPlatformWays`).
+ *
+ * @example
+ * JOB_SECTIONS.map((section) => section.label.en); // ["Summary", "Items", "Job Tasks", …]
+ */
+export const JOB_SECTIONS: readonly JobPageSection[] = [
+  { key: "summary", label: JOB_WORDS.section.summary },
+  { key: "items", label: JOB_WORDS.section.items },
+  { key: "job-tasks", label: JOB_WORDS.section.jobTasks },
+  { key: "quotations", label: JOB_WORDS.section.quotations, requires: { action: "quotation", way: "read" } },
+  { key: "approvals", label: JOB_WORDS.section.approvals, requires: { action: "approval", way: "read" } },
+  { key: "payments", label: JOB_WORDS.section.payments, requires: { action: "payment-request", way: "read" } },
+  { key: "invoices", label: JOB_WORDS.section.invoices, requires: { action: "invoice", way: "read" } },
+  { key: "visits", label: JOB_WORDS.section.visits, requires: { action: "appointment", way: "read" } },
+  { key: "referral", label: JOB_WORDS.section.referral, requires: { action: "referral", way: "read" } },
+  { key: "time", label: JOB_WORDS.section.time, requires: { action: "time-entry", way: "read" } },
+];

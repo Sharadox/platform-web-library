@@ -112,28 +112,29 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
   const requests = open(
     () =>
       screen
-        .read<{ request: ShownPaymentRequest }[]>("job-payment-request-list", { jobId })
-        .then((list) => list.map(({ request }) => request)),
+        .read<Page<{ request: ShownPaymentRequest }>>("job-payment-request-list", { jobId })
+        .then((page) => page.items.map(({ request }) => request)),
     [],
   );
   const invoices = open(
     () =>
-      screen.read<Invoice[]>("job-invoice-list", { jobId }).then((list) => ({
-        items: list, // an invoice is its summary and its lines
-        nextCursor: null,
-      })),
+      // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
+      screen.read<Page<Invoice>>("job-invoice-list", { jobId }),
     { items: [], nextCursor: null },
   );
   const visits = open(
     () =>
-      Promise.all([screen.read<JobVisit[]>("job-appointment-list", { jobId }), tasks, taskTypes]).then(
-        ([list, jobTasks, names]) =>
-          writeVisitEntries(list, locale, {
-            timeZone,
-            tasks: jobTasks,
-            taskTypes: names,
-            chooseHref: (appointmentId) => `/${locale}/appointment/${appointmentId}`,
-          }),
+      Promise.all([
+        screen.read<Page<JobVisit>>("job-appointment-list", { jobId }).then((page) => page.items),
+        tasks,
+        taskTypes,
+      ]).then(([list, jobTasks, names]) =>
+        writeVisitEntries(list, locale, {
+          timeZone,
+          tasks: jobTasks,
+          taskTypes: names,
+          chooseHref: (appointmentId) => `/${locale}/appointment/${appointmentId}`,
+        }),
       ),
     [],
   );

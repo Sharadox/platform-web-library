@@ -7,8 +7,6 @@ import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { InvoiceSummary } from "@sharadox/invoice-web-library/invoice/type";
 import type { InvoiceLedgerProperties } from "@sharadox/platform-web-library/invoice-ledger/type";
 
-const NEVER = new Promise<never>(() => {});
-
 /** Where a document opens: its PDF once stored (`/file/<id>.pdf`), else its section. */
 const invoiceHref = (invoice: InvoiceSummary) => (invoice.fileId ? `/file/${invoice.fileId}.pdf` : "#invoice");
 
@@ -54,7 +52,7 @@ export function InvoiceLedger(properties: InvoiceLedgerProperties) {
       fallback={
         <InvoiceTable
           locale={properties.locale}
-          invoices={NEVER}
+          invoices={properties.invoices}
           readInvoicePage={pageReader(properties)}
           invoiceHref={invoiceHref}
         />

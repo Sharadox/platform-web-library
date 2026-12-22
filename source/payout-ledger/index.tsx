@@ -6,7 +6,6 @@ import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answe
 import type { CommissionPayout } from "@sharadox/referral-web-library/referral/type";
 import type { PayoutLedgerProperties } from "@sharadox/platform-web-library/payout-ledger/type";
 
-const NEVER = new Promise<never>(() => {});
 const NONE = Promise.resolve({ write: false, delete: false });
 
 /** Where a payout's document opens: the application's `/file/<id>.pdf`. */
@@ -44,7 +43,7 @@ function LoadedLedger({ locale, payouts, perform, ...properties }: PayoutLedgerP
  */
 export function PayoutLedger(properties: PayoutLedgerProperties) {
   return (
-    <Suspense fallback={<CommissionPayoutSection locale={properties.locale} payouts={NEVER} />}>
+    <Suspense fallback={<CommissionPayoutSection locale={properties.locale} payouts={properties.payouts} />}>
       <LoadedLedger {...properties} />
     </Suspense>
   );

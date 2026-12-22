@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.32
+
+Every page's response ends: no fallback waits on a promise that never settles (feed, schedule, stock, finance, referrals, a job's pages, payment requests). A job's payments, invoices and visits, the schedule's calendar, the feed's work types and materials read what their operations really answer. A job's page and a client's job page list their own sections in the side menu, without the Jobs heading over a job. A document's file link never prefetches.
+
 ## 0.3.31
 
 The client's job page ends its response when the job isn't the visitor's (signed out, another account's, missing): its sections' reads settle at once with empty values the gate never shows, where they used to wait forever and keep the streamed page loading.

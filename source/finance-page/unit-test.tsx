@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import PageFixture from "./test-fixture";
+import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
@@ -13,6 +15,12 @@ import {
   PAYMENTS,
   SENT_REQUEST,
 } from "@sharadox/platform-web-library/test-fixture/finance-data";
+
+// The fixture draws the platform's shell, which reads the address.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => "/en",
+}));
 
 afterEach(cleanup);
 
@@ -96,4 +104,10 @@ test("the requests refused: Owed says so, the payments still show with their pay
   );
   expect(screen.getAllByText("This part couldn't be loaded. Please refresh the page.").length).toBeGreaterThan(0);
   expect(screen.getAllByText(`Refund · ${PARTY_NAMES[PAYMENTS[1]!.payerPartyId]}`)).toHaveLength(1);
+});
+
+// The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
+// response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
+test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
+  expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });

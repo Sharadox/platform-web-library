@@ -1,6 +1,16 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import type { ComponentProps } from "react";
+
+/** next/link, keeping whether each link prefetches. */
+const prefetched = new Map<string, unknown>();
+vi.mock("next/link", () => ({
+  default: ({ prefetch, ...properties }: ComponentProps<"a"> & { prefetch?: boolean | null }) => {
+    prefetched.set(String(properties.href), prefetch);
+    return <a {...properties} />;
+  },
+}));
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
 import type { WorkEntry } from "@sharadox/platform-web-library/work-entry-list/type";
 
@@ -45,4 +55,16 @@ test("an empty list says so", async () => {
   await draw([]);
   expect(screen.getByText("Nothing to Do")).toBeTruthy();
   expect(screen.queryByRole("list")).toBeNull();
+});
+
+// A document's file (`/file/<id>.pdf`) is served from storage without CORS for Next.js' prefetch: it is never
+// prefetched (a prefetch failed in the browser on every page with one).
+test("a document's file link never prefetches; a page's link does as usual", async () => {
+  await draw([
+    { key: "terms", title: "Terms and Conditions", href: "/file/f1.pdf", action: "PDF" },
+    { key: "job", title: "Job 1024 · Sofa", href: "/en/work/b" },
+  ]);
+  expect(screen.getByRole("link", { name: /PDF/ }).getAttribute("href")).toBe("/file/f1.pdf");
+  expect(prefetched.get("/file/f1.pdf")).toBe(false);
+  expect(prefetched.get("/en/work/b")).toBeUndefined();
 });

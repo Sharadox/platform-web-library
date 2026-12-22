@@ -1,3 +1,4 @@
+import { answerOf } from "../../test-fixture/operation-answer";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { createFixtureScreen } from "../../test-fixture/screen-fixture";
 import {
@@ -26,9 +27,15 @@ export default function WorkJobPageFixture() {
           "task-list": page(WORK_TASKS),
           "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
           "approval-list": page(WORK_APPROVALS),
-          "job-payment-request-list": WORK_REQUESTS.map((request) => ({ request, moment: null })),
-          "job-invoice-list": WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
-          "job-appointment-list": WORK_APPOINTMENTS,
+          "job-payment-request-list": answerOf("job-payment-request-list", {
+            items: WORK_REQUESTS.map((request) => ({ request, moment: null })),
+            nextCursor: null,
+          }),
+          "job-invoice-list": answerOf("job-invoice-list", {
+            items: WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
+            nextCursor: null,
+          }),
+          "job-appointment-list": answerOf("job-appointment-list", { items: WORK_APPOINTMENTS, nextCursor: null }),
           "file-list": (input: unknown) => ({
             items:
               (input as { thing: string }).thing === "job"

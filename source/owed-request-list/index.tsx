@@ -7,8 +7,6 @@ import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { OwedRequestListProperties } from "@sharadox/platform-web-library/owed-request-list/type";
 
-const NEVER = new Promise<never>(() => {});
-
 /** The cards once the requests and the payers' names are there. */
 function LoadedList({ locale, perform, requests, names, allowed }: OwedRequestListProperties) {
   const shown = use(requests);
@@ -53,11 +51,7 @@ function LoadedList({ locale, perform, requests, names, allowed }: OwedRequestLi
  */
 export function OwedRequestList(properties: OwedRequestListProperties) {
   return (
-    <Suspense
-      fallback={
-        <PaymentRequestCard locale={properties.locale} mode="staff" request={NEVER} perform={properties.perform} />
-      }
-    >
+    <Suspense fallback={<PaymentRequestCard locale={properties.locale} mode="staff" perform={properties.perform} />}>
       <LoadedList {...properties} />
     </Suspense>
   );

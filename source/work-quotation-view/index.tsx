@@ -4,10 +4,7 @@ import { QuotationClientView } from "@sharadox/work-web-library/quotation-client
 import { WORK_WORDS } from "@sharadox/work-web-library/work-words";
 import { documentFilePath } from "@sharadox/platform-web-library/document-file-path";
 import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
-import type { Quotation } from "@sharadox/work-web-library/quotation-read/type";
 import type { WorkQuotationViewProperties } from "@sharadox/platform-web-library/work-quotation-view/type";
-
-const NEVER = new Promise<Quotation>(() => {});
 
 /** The answers to a quotation through the registry, refusals in words. */
 function answersTo({ locale, perform }: Pick<WorkQuotationViewProperties, "locale" | "perform">, quotationId: string) {
@@ -53,7 +50,7 @@ export function WorkQuotationView(properties: WorkQuotationViewProperties) {
       fallback={
         <QuotationClientView
           locale={properties.locale}
-          quotation={NEVER}
+          quotation={properties.quotation}
           termsHref={properties.termsHref ?? "#"}
           {...answersTo(properties, "")}
         />

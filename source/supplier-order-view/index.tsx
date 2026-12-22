@@ -12,8 +12,6 @@ import { ToOrderList } from "@sharadox/platform-web-library/to-order-list";
 import type { SupplierOrderViewProperties } from "@sharadox/platform-web-library/supplier-order-view/type";
 import styles from "./index.module.scss";
 
-const NEVER = new Promise<never>(() => {});
-
 /** A supplier's name from those read, else its id. */
 const nameOf = (names: ReadonlyMap<string, string>) => (id: string) => names.get(id) ?? id;
 
@@ -82,7 +80,7 @@ export function SupplierOrderView(properties: SupplierOrderViewProperties) {
           </div>
           <SupplierOrderSection
             locale={locale}
-            orders={NEVER}
+            orders={properties.orders}
             supplierName={nameOf(new Map())}
             stockItems={[]}
             locations={[]}
