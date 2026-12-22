@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { EMPTY_FEED_FILTER } from "@sharadox/platform-web-library/feed-filter-read";
@@ -68,6 +68,13 @@ const SEWING = "0190aa00-0000-7000-8000-00000000000b";
 const JOB = "0190aa00-0000-7000-8000-000000000001";
 const OTHER_JOB = "0190aa00-0000-7000-8000-000000000002";
 const CLIENT = "0190aa00-0000-7000-8000-0000000000c1";
+const WORK = {
+  upholstery: "0190aa00-0000-7000-8000-0000000000e1",
+  sewing: "0190aa00-0000-7000-8000-0000000000e2",
+  carpentry: "0190aa00-0000-7000-8000-0000000000e3",
+};
+const NILSON = "0190aa00-0000-7000-8000-0000000000f1";
+const GRACA = "0190aa00-0000-7000-8000-0000000000f2";
 
 const entry = (id: string, fields: Partial<FeedEntry["task"]>, more: Partial<FeedEntry> = {}): FeedEntry =>
   ({
@@ -100,14 +107,21 @@ const FEED: Feed = {
     }),
   ],
   next: [entry("blocked-task", { state: "blocked" }, { priority: 1 })],
-  onHold: [],
+  onHold: [entry("lowered-task", { state: "on-hold" }, { priority: -1 })],
   assignedToOthers: [entry("covered-task", { taskTypeId: "0190aa00-0000-7000-8000-00000000000c" })],
 };
-const NAMES = { taskTypes: { [UPHOLSTERY]: "Upholstery", [SEWING]: "Sewing" }, items: { "item-1": "Sofa" } };
+const NAMES = {
+  taskTypes: { [UPHOLSTERY]: "Upholstery", [SEWING]: "Sewing" },
+  workTypes: { [WORK.upholstery]: "Upholstery", [WORK.sewing]: "Sewing", [WORK.carpentry]: "Carpentry" },
+  items: { "item-1": "Sofa" },
+};
+/** The person's own work types, as `feed-read` answers them by default. */
+const OWN = [WORK.upholstery, WORK.carpentry];
 
-const feedAnswer = Promise.resolve({ feed: FEED, names: NAMES });
+const feedAnswer = Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: OWN });
 const clientNames = Promise.resolve({});
 const noTimer = Promise.resolve(null);
+const yes = Promise.resolve(true);
 
 const draw = async (properties: Partial<FeedBoardProperties> = {}) => {
   const perform = vi.fn(async () => ({ result: null }));
@@ -117,10 +131,13 @@ const draw = async (properties: Partial<FeedBoardProperties> = {}) => {
         <FeedBoard
           locale="en"
           perform={perform}
-          feed={Promise.resolve({ feed: FEED, names: NAMES })}
+          feed={Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: OWN })}
           clients={Promise.resolve({ [CLIENT]: "Maria Fernandes", c2: "Ana Costa" })}
+          workTypes={Promise.resolve(Object.values(WORK))}
+          people={Promise.resolve({ [NILSON]: "Nilson Tavares", [GRACA]: "Graça Magalhães" })}
           timer={Promise.resolve(null)}
-          mayTime={Promise.resolve(true)}
+          mayTime={yes}
+          mayPutFirst={yes}
           staffMemberId="staff-1"
           filter={EMPTY_FEED_FILTER}
           jobHref="/en/job/"
@@ -131,28 +148,38 @@ const draw = async (properties: Partial<FeedBoardProperties> = {}) => {
   );
   return perform;
 };
-const shown = () => screen.getAllByRole("paragraph").map((paragraph) => paragraph.textContent);
+const shown = () => [...document.querySelectorAll("section p")].map((paragraph) => paragraph.textContent);
+const chipsIn = (name: string) =>
+  [...screen.getByRole("group", { name }).querySelectorAll("button")].map((button) => button.textContent);
+const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+const click = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const clickWorkType = (name: string) =>
+  act(async () =>
+    fireEvent.click(within(screen.getByRole("group", { name: "Work Types" })).getByRole("button", { name })),
+  );
 
-test("the feed with its filters: work types, jobs, named clients, priorities and people; sections are jump targets", async () => {
+test("the feed with its filters: work types, then task types, jobs, named clients, people and priorities", async () => {
   await draw();
-  const chips = screen.getByRole("group", { name: "Filters" });
-  expect([...chips.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+  expect(chipsIn("Work Types")).toEqual(["Every Work Type", "Carpentry", "Sewing", "Upholstery"]);
+  expect(chipsIn("Filters")).toEqual([
     "Sewing",
     "Upholstery",
     "LPD-2027-0012",
     "LPD-2027-0013",
     "Ana Costa",
     "Maria Fernandes",
+    "Graça Magalhães",
+    "Nilson Tavares",
     "Urgent",
     "Higher Priority",
     "Lower Priority",
-    "For Me",
-    "Assigned to Others",
   ]);
-  expect(shown()).toEqual(["started-task", "sewing-task", "blocked-task", "covered-task"]);
+  expect(screen.getByText("Showing your work types: Carpentry, Upholstery.")).toBeTruthy();
+  expect(shown()).toEqual(["started-task", "sewing-task", "blocked-task", "lowered-task", "covered-task"]);
   expect([...document.querySelectorAll("section:has(h2)")].map((section) => section.id)).toEqual([
     "now",
     "next",
+    "on-hold",
     "assigned-to-others",
     "",
   ]);
@@ -160,69 +187,111 @@ test("the feed with its filters: work types, jobs, named clients, priorities and
   expect(view.last!.jobHref).toBe("/en/job/");
 });
 
-test("a chip narrows the feed at once and keeps the filter in the address", async () => {
+test("work types: chosen ones, or every one, kept in the address; clearing goes back to the person's own", async () => {
   await draw();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sewing" })));
-  expect(shown()).toEqual(["sewing-task"]);
-  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${SEWING}`, { scroll: false });
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Clear Filters" })));
-  expect(shown()).toHaveLength(4);
+  await clickWorkType("Sewing");
+  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.sewing}`, { scroll: false });
+  await click("Every Work Type");
+  expect(pressed("Every Work Type")).toBe("true");
+  const group = within(screen.getByRole("group", { name: "Work Types" }));
+  expect(group.getAllByRole("button", { pressed: true }).map((button) => button.textContent)).toEqual([
+    "Every Work Type",
+  ]);
+  expect(navigation.replace).toHaveBeenLastCalledWith("/en/feed?every-work-type=true", { scroll: false });
+  await clickWorkType("Carpentry");
+  expect(pressed("Every Work Type")).toBe("false");
+  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.carpentry}`, { scroll: false });
+  await click("Your Work Types");
   expect(navigation.replace).toHaveBeenLastCalledWith("/en/feed", { scroll: false });
 });
 
-test("one person at a time; jobs, clients and priorities narrow too", async () => {
-  await draw();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "For Me" })));
-  expect(shown()).toEqual(["started-task", "sewing-task", "blocked-task"]);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Assigned to Others" })));
-  expect(screen.getByRole("button", { name: "For Me" }).getAttribute("aria-pressed")).toBe("false");
-  expect(shown()).toEqual(["covered-task"]);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Assigned to Others" })));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "LPD-2027-0012" })));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Maria Fernandes" })));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Higher Priority" })));
-  expect(shown()).toEqual(["blocked-task"]);
-  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?job=${JOB}&client=${CLIENT}&priority=higher`, {
-    scroll: false,
+test("which work types the feed shows, as feed-read answered", async () => {
+  await draw({
+    feed: Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: [WORK.sewing, "gone"] }),
+    filter: { ...EMPTY_FEED_FILTER, workTypeIds: [WORK.sewing] },
   });
+  expect(screen.getByText("Showing these work types: Sewing.")).toBeTruthy();
+  cleanup();
+  await draw({ feed: Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: null }) });
+  expect(screen.getByText("Showing every work type.")).toBeTruthy();
+  cleanup();
+  // A feed made by hand, without work types: no line, and the chips come from the list alone.
+  await draw({
+    feed: Promise.resolve({ feed: FEED, names: { taskTypes: NAMES.taskTypes, items: NAMES.items } }),
+    workTypes: Promise.resolve([WORK.sewing]),
+  });
+  expect(screen.queryByText(/^Showing/)).toBeNull();
+  expect(chipsIn("Work Types")).toEqual(["Every Work Type", WORK.sewing]);
 });
 
-test("by deadline; nothing matching says so", async () => {
+test("task types, jobs, clients, people, urgency and priority go to the address (feed-read narrows them)", async () => {
   await draw();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Deadline" })));
+  await clickWorkType("Sewing");
+  // The task type's chip, not the work type's: the second "Sewing".
+  await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Sewing" })[1]!));
+  await click("LPD-2027-0012");
+  await click("Maria Fernandes");
+  await click("Nilson Tavares");
+  await click("Urgent");
+  await click("Higher Priority");
+  expect(navigation.replace).toHaveBeenLastCalledWith(
+    `/en/feed?work-type=${WORK.sewing}&task-type=${SEWING}&job=${JOB}&client=${CLIENT}&person=${NILSON}&urgent=true&priority=higher`,
+    { scroll: false },
+  );
+  expect(shown()).toHaveLength(5);
+  await click("Lower Priority");
+  expect(pressed("Higher Priority")).toBe("false");
+  expect(shown()).toEqual(["lowered-task"]);
+  await click("Clear Filters");
+  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.sewing}`, { scroll: false });
+});
+
+test("by deadline, in the page; nothing matching says so", async () => {
+  await draw();
+  await click("Deadline");
   expect(shown()).toEqual(["started-task"]);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Lower Priority" })));
+  await click("Lower Priority");
   expect(screen.getByRole("heading", { name: "Nothing Matches" })).toBeTruthy();
 });
 
-test("a filter from the address shows chosen, even a job no longer in the feed", async () => {
+test("a filter from the address shows chosen; a job no longer in the feed still clears", async () => {
   await draw({
-    filter: { ...EMPTY_FEED_FILTER, workTypeIds: [UPHOLSTERY], jobIds: ["0190aa00-0000-7000-8000-0000000000ff"] },
+    filter: { ...EMPTY_FEED_FILTER, urgent: true, jobIds: ["0190aa00-0000-7000-8000-0000000000ff"] },
+    feed: Promise.resolve({ feed: { now: [], next: [], onHold: [], assignedToOthers: [] }, names: NAMES }),
   });
-  expect(screen.getByRole("button", { name: "Upholstery" }).getAttribute("aria-pressed")).toBe("true");
+  expect(pressed("Urgent")).toBe("true");
   expect(screen.getByRole("heading", { name: "Nothing Matches" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Clear Filters" })).toBeTruthy();
 });
 
-test("a new address (a shared link, Back) replaces the filter shown", async () => {
+test("a new address (a shared link, Back) replaces the filter shown; chips seen stay to choose more", async () => {
   const perform = vi.fn(async () => ({ result: null }));
-  const board = (filter: typeof EMPTY_FEED_FILTER) => (
+  const board = (filter: typeof EMPTY_FEED_FILTER, feed = feedAnswer) => (
     <ToastProvider label="Notifications" dismissLabel="Dismiss">
       <FeedBoard
         locale="en"
         perform={perform}
-        feed={feedAnswer}
+        feed={feed}
         clients={clientNames}
+        workTypes={Promise.resolve([])}
+        people={Promise.resolve({})}
         timer={noTimer}
-        mayTime={noTimer.then(() => true)}
+        mayTime={yes}
+        mayPutFirst={yes}
         filter={filter}
       />
     </ToastProvider>
   );
   const { rerender } = await act(async () => render(board(EMPTY_FEED_FILTER)));
-  expect(shown()).toHaveLength(4);
-  await act(async () => rerender(board({ ...EMPTY_FEED_FILTER, person: "others" })));
-  expect(shown()).toEqual(["covered-task"]);
+  const narrowed = Promise.resolve({
+    feed: { now: [FEED.now[1]!], next: [], onHold: [], assignedToOthers: [] },
+    names: NAMES,
+    workTypeIds: OWN,
+  });
+  await act(async () => rerender(board({ ...EMPTY_FEED_FILTER, jobIds: [OTHER_JOB] }, narrowed)));
+  expect(shown()).toEqual(["sewing-task"]);
+  expect(pressed("LPD-2027-0013")).toBe("true");
+  expect(pressed("LPD-2027-0012")).toBe("false");
 });
 
 test("each change goes through the registry by name, and the page's data is read again once done", async () => {
@@ -241,6 +310,12 @@ test("each change goes through the registry by name, and the page's data is read
     ["task-first-put", { taskId: "t" }],
   ]);
   expect(navigation.refresh).toHaveBeenCalledTimes(5);
+});
+
+test("Put First only for those who may set priorities: refused at once otherwise, never sent", async () => {
+  const perform = await draw({ mayPutFirst: Promise.resolve(false) });
+  expect(await view.last!.onPutFirst("t")).toEqual({ reason: "action" });
+  expect(perform).not.toHaveBeenCalled();
 });
 
 test("a refused change is answered as the work library's screens take it, and nothing is read again", async () => {
@@ -289,6 +364,7 @@ test("no Start Timer without the person's staff member or the way to record time
 test("while the feed is on its way: the filters, accepting nothing, and the feed's own skeleton", async () => {
   await act(async () => render(<FeedBoardFallback locale="pt" />));
   expect(screen.getByRole("button", { name: "Prazo" })).toHaveProperty("disabled", true);
+  expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
   expect(view.last!.locale).toBe("pt");
   expect(await view.last!.onStart("t")).toBeNull();
   expect(await view.last!.onFinish("t")).toBeNull();

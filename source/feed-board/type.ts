@@ -12,10 +12,16 @@ export interface FeedBoardProperties {
   feed: Promise<PlatformFeed>;
   /** The feed's clients' names by Party id (`readFeedClientNames`), on their way; a client left out has no chip. */
   clients: Promise<Readonly<Record<string, string>>>;
+  /** Every work type's id (`work-type-list`), on its way; named by the feed's `names.workTypes`. */
+  workTypes: Promise<readonly string[]>;
+  /** The people tasks may be assigned to: each Account's name by id (`staff-list`), on their way. */
+  people: Promise<Readonly<Record<string, string>>>;
   /** The person's running time entry (`time-entry-running-read`), so Start Timer hides while one runs. */
   timer: Promise<TimeEntry | null>;
   /** Whether the person may record time (`time-entry:create`, or their own as `assigned-task:write`). */
   mayTime: Promise<boolean>;
+  /** Whether the person may put a task first (`priority:write`); without it, Put First is refused at once. */
+  mayPutFirst: Promise<boolean>;
   /** The person's staff member, whose timer Start Timer starts; without it, no Start Timer. */
   staffMemberId?: string;
   /** The filter the page's address holds (`readFeedFilter`). */

@@ -1,6 +1,6 @@
 import { FeedBoard, FeedBoardFallback } from "@sharadox/platform-web-library/feed-board";
 import { readFeedClientNames } from "@sharadox/platform-web-library/feed-client-read";
-import { operationFeedFilter } from "@sharadox/platform-web-library/feed-filter-apply";
+import { operationFeedInput } from "@sharadox/platform-web-library/feed-filter-apply";
 import { WORK_WORDS } from "@sharadox/work-web-library/work-words";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS } from "@sharadox/platform-web-library/platform-words";
@@ -19,10 +19,13 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
 
 /**
  * The person's home feed, `/<locale>/feed`, made for the phone first: Now, Next, On Hold and Assigned to Others
- * (the work library's `FeedView`), with the filter bar kept in the address (work type, job, client, deadline,
- * priority, person; never Role). It reads `feed-read` (narrowed by work type; the rest is narrowed in the page),
- * `party-read` for the clients' names, `time-entry-running-read` and whether the person may record time; it does
- * `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and `time-entry-start`. On the server,
+ * (the work library's `FeedView`), with the filters kept in the address: work types (the person's own by default,
+ * or Every Work Type), task type, job, client, person, urgency, priority and deadline; never Role. It reads
+ * `feed-read` with every filter it takes (the deadline and Lower Priority are narrowed in the page),
+ * `work-type-list` and `staff-list` for the chips (refused: the feed's own work types, no people), `party-read` for
+ * the clients' names, `time-entry-running-read`, whether the person may record time and whether they may put a task
+ * first (`priority:write`); it does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
+ * `time-entry-start`. On the server,
  * awaiting nothing: the feed fills in inside its own section.
  *
  * @example
@@ -33,8 +36,20 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
  */
 export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) {
   const { locale } = screen;
-  const feed = screen.read<PlatformFeed>("feed-read", { filter: operationFeedFilter(filter), locale });
+  const feed = screen.read<PlatformFeed>("feed-read", operationFeedInput(filter, locale));
+  // Who may not list the work types or the staff still gets the feed's own work types, and no people.
+  const workTypes = screen
+    .read<{ id: string }[]>("work-type-list", {})
+    .then((list) => list.map(({ id }) => id))
+    .catch((): string[] => []);
+  const people = screen
+    .read<{ items: { name: string; accountId: string | null }[] }>("staff-list", {})
+    .then(({ items }) =>
+      Object.fromEntries(items.flatMap(({ name, accountId }) => (accountId ? [[accountId, name] as const] : []))),
+    )
+    .catch(() => ({}));
   const timer = screen.read<TimeEntry | null>("time-entry-running-read", {}).catch(() => null);
+  const mayPutFirst = screen.may("priority", "write");
   const mayTime = Promise.all([screen.may("time-entry", "create"), screen.may("assigned-task", "write")]).then((ways) =>
     ways.some(Boolean),
   );
@@ -52,8 +67,11 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
         perform={screen.perform}
         feed={feed}
         clients={readFeedClientNames(screen, feed)}
+        workTypes={workTypes}
+        people={people}
         timer={timer}
         mayTime={mayTime}
+        mayPutFirst={mayPutFirst}
         filter={filter}
         jobHref={`/${locale}/job/`}
         {...(staffMemberId ? { staffMemberId } : {})}

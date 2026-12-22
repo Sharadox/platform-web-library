@@ -8,6 +8,8 @@ import {
   FIXTURE_CLIENTS,
   FIXTURE_FEED,
   FIXTURE_RUNNING_ENTRY,
+  FIXTURE_STAFF,
+  FIXTURE_WORK_TYPE_LIST,
   fixtureNow,
 } from "@sharadox/platform-web-library/test-fixture/feed-data";
 import { TimerBar } from "@sharadox/platform-web-library/timer-bar";
@@ -17,10 +19,14 @@ const screen = createFixtureScreen({
     "feed-read": FIXTURE_FEED,
     "party-read": (input: unknown) => ({ name: FIXTURE_CLIENTS[(input as { partyId: string }).partyId] }),
     "time-entry-running-read": FIXTURE_RUNNING_ENTRY,
+    "work-type-list": FIXTURE_WORK_TYPE_LIST,
+    "staff-list": FIXTURE_STAFF,
   },
+  // A manufacturer (Nilson): no priority:write, so Put First is refused.
+  denied: ["priority:write"],
 });
 
-/** A manufacturer's feed in the platform's frame: the running timer on top, the filters, then each section. */
+/** A manufacturer's feed (Nilson's, by his own work types) in the platform's frame: the running timer on top, the filters, then each section. */
 export default function FeedPageFixture() {
   const areas = platformAreas({
     locale: "en",
