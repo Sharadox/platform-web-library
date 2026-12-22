@@ -15,6 +15,7 @@ import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
+import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
@@ -209,6 +210,12 @@ const ACCESS: Record<string, Access[]> = {
     everyScope(ownThing("payment-request", "paymentRequestId"), ownParty("payerPartyId", "paymentRequestId")),
   ),
   "payment-read": ownWork(on("payment", "read"), "read", ownThing("payment", "paymentId")),
+  "payment-method-read": ownWork(
+    on("payment-request", "read"),
+    "read",
+    ownThing("payment-request", "paymentRequestId"),
+  ),
+  "payment-invoice-list": [on("payment", "read"), on("invoice", "read")],
   "invoice-list": ownWork(on("invoice", "read"), "read", ownParty("customerPartyId")),
   "invoice-read": ownWork(on("invoice", "read"), "read", ownThing("invoice", "invoiceId")),
   "invoice-pdf-read": ownWork(on("invoice", "read"), "read", ownThing("invoice", "invoiceId")),
@@ -262,6 +269,8 @@ const PRICED = new Set([
   "job-payment-request-list",
   "job-invoice-list",
   "job-referral-read",
+  "payment-method-read",
+  "payment-uninvoiced-list",
   "report-profit-read",
   "report-profit-export",
   "report-time-export",
@@ -303,6 +312,7 @@ const LIBRARIES: Library[] = [
   (_options: PlatformOptions, server: PlatformServer) => createConfigurationOperations(server),
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
+  (options: PlatformOptions) => createPaymentLinkOperations(options),
   (options: PlatformOptions, server: PlatformServer) =>
     createReportOperations(options, server.configuration.company.locales),
 ] as unknown as Library[];

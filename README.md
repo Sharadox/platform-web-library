@@ -194,6 +194,11 @@ all read it.
   `staff-role-remove` (an account's platform Roles among the configuration's, never the Index or Ban Role, given as
   the Application's owner; refused `role-unknown`, `account-missing`; `staff-access`, writing with a fresh
   Authentication). The registry's libraries now take `(options, server, flow)`.
+- **`payment-link-operation`** `createPaymentLinkOperations(options)`: `payment-method-read` (the online methods a
+  request's checkout offers now, for what it owes and its payer's kind: `{ owed, payerKind, methods }`;
+  `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
+  `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
+  the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
 - **`report-operation`** `createReportOperations(options, locales)`, every one `report:read` with its amounts hidden
   without `price:read`: `job-history-read` (what happened to a job, newest first: every row its changes left, as
   `{ event, subjectId, at, by }`, the event in the past tense, `by` the Application Account or null), `report-profit-read`
