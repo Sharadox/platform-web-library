@@ -38,8 +38,6 @@ function settled<Value>(value: Value): Promise<Value> {
 /** Never there: the feed's own skeleton. */
 const PENDING: Promise<never> = new Promise(() => {});
 const NOTHING = async (): Promise<ScreenAnswer> => null;
-/** Put First without `priority:write`: the platform's own refusal ("Your account can't do this."). */
-const REFUSED: Promise<ScreenAnswer> = Promise.resolve({ reason: "action" });
 
 /** The date range's words. */
 const rangeWords = (locale: PlatformLocale) => ({
@@ -313,8 +311,7 @@ export function FeedBoard({
             onFinish={(taskId) => run("task-finish", { taskId })}
             onHold={(taskId, reason) => run("task-hold", { taskId, reason })}
             onResume={(taskId) => run("task-resume", { taskId })}
-            // FeedView always offers Put First; without priority:write it is refused here, never sent.
-            onPutFirst={(taskId) => (ordering ? run("task-first-put", { taskId }) : REFUSED)}
+            {...(ordering ? { onPutFirst: (taskId: string) => run("task-first-put", { taskId }) } : {})}
             {...(staffMemberId && timing ? { onTimerStart: startTimer } : {})}
           />
         )}
@@ -352,7 +349,6 @@ export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
         onFinish={NOTHING}
         onHold={NOTHING}
         onResume={NOTHING}
-        onPutFirst={NOTHING}
       />
     </div>
   );
