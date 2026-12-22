@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.4
+## 0.3.5
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
+## 0.3.4
+
+Narrow layouts fixed at their source: interface-web-library 0.5.2-development.50 and every domain library's build on it (one interface copy). The feed-board's Card override and the LabelSheet wrapper are gone; Put First shows only with priority:write (FeedView's onPutFirst is optional); the Stock page's fixture is a manager's again, the location page's has Move Here, the appointment page and card show the client's choice of times; LabelSheet's visual test checks a phone scrolls from the first label.
 
 ## 0.3.3
 

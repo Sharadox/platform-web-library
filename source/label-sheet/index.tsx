@@ -1,5 +1,4 @@
 import { LabelSheet as StockLabelSheet } from "@sharadox/stock-web-library/label-sheet";
-import styles from "./index.module.scss";
 import type { LabelSheetProperties } from "@sharadox/platform-web-library/label-sheet/type";
 
 /**
@@ -22,21 +21,17 @@ export function itemLabelAddress(siteAddress: string, labelCode: string): string
  * <LabelSheet locale="en" siteAddress="https://platform.example.com" labels={[{ labelCode: "7K3M9QXZ", title: "2027-0012", subtitle: "Ferreira · Sofa" }]} />
  */
 export function LabelSheet({ locale, siteAddress, labels, title }: LabelSheetProperties) {
-  // stock-web-library centers its sheet inside a scrolling box, which hides the sheet's start on a phone: the
-  // wrapper keeps it centered only while it fits ("safe" centering), so a phone scrolls from the first label.
   return (
-    <div className={styles.sheet}>
-      <StockLabelSheet
-        locale={locale}
-        {...(title ? { title } : {})}
-        labels={labels.map((label) => ({
-          key: label.labelCode,
-          address: itemLabelAddress(siteAddress, label.labelCode),
-          title: label.title,
-          code: label.labelCode,
-          ...(label.subtitle ? { subtitle: label.subtitle } : {}),
-        }))}
-      />
-    </div>
+    <StockLabelSheet
+      locale={locale}
+      {...(title ? { title } : {})}
+      labels={labels.map((label) => ({
+        key: label.labelCode,
+        address: itemLabelAddress(siteAddress, label.labelCode),
+        title: label.title,
+        code: label.labelCode,
+        ...(label.subtitle ? { subtitle: label.subtitle } : {}),
+      }))}
+    />
   );
 }

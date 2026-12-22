@@ -501,8 +501,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
   refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
-  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (refused
-  at once without `priority:write`, as `FeedView` always offers it) and `time-entry-start` (only with
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
+  only with `priority:write`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
   (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
   half.
