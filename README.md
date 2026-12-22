@@ -236,6 +236,9 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   types and its hourly cost from today; an account with a staff member already, or an Email no account has yet, is
   left. `seedPlatform` runs it every time (seeded or not), so `preparePlatform` and the test-data reset bring the
   team back.
+- **`numbering-start-write`** `writeNumberingStart(database, configuration)`: a running count (`yearly: false`)
+  carries on from the company's own (`quotation.continueFrom`: `{ quotation: 53 }` makes the next quotation 54),
+  written once before the count starts, never moving it; `preparePlatform` and the reset run it.
 - **`work-type-configuration-write`** `writeWorkTypes(database, workTypes)`: the work types exactly the
   configuration's, each grouping exactly its task types; one left out goes with its staff members' links.
   **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.

@@ -203,3 +203,27 @@ test("on production, makes no preview account and no seed", async () => {
   ]);
   await production.close();
 });
+
+test("carries a running count on from the company's own, once", async () => {
+  const running = { prefix: "", yearly: false, digits: 1 };
+  const configuration = {
+    ...EXAMPLE_PLATFORM_CONFIGURATION,
+    quotation: {
+      ...EXAMPLE_PLATFORM_CONFIGURATION.quotation,
+      numbering: { job: running, quotation: running },
+      continueFrom: { quotation: 53 },
+    },
+  };
+  await preparePlatform({ ...subject.server, configuration });
+  await preparePlatform({
+    ...subject.server,
+    configuration: { ...configuration, quotation: { ...configuration.quotation, continueFrom: { quotation: 99 } } },
+  });
+  expect(
+    await subject.platform.database
+      .selectFrom("sequence")
+      .select(["identifier", "last_value"])
+      .where("identifier", "=", "quotation")
+      .execute(),
+  ).toEqual([{ identifier: "quotation", last_value: 53 }]);
+});

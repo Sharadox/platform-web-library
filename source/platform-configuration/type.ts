@@ -194,6 +194,11 @@ export interface PlatformConfiguration {
     /** Days before its last valid day to say it expires soon. */
     expiringDaysBefore: number;
     numbering: { job: NumberFormat; quotation: NumberFormat };
+    /**
+     * Where the company's own count stood before the platform, for a running count (`yearly: false`) to carry on
+     * from (`{ quotation: 53 }`: the next quotation is 54). Written once, before the count starts; never moves it.
+     */
+    continueFrom?: { job?: number; quotation?: number };
   };
   feed: { deadlineWindowDays: number; showUpcomingDays: number };
   reminders: {

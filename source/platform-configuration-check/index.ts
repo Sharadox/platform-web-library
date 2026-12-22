@@ -31,7 +31,7 @@ const repeated = (identifiers: readonly string[]) => [
 /**
  * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
  * kebab-case or are declared twice, Roles, tax rates, work types and Actions used but never declared, vehicles that can't be kept or share a plate, a payment schedule that
- * doesn't add up to 100%, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
+ * doesn't add up to 100%, a count to carry on that is yearly, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
  *
  * @example
  * readPlatformConfigurationProblems(configuration); // ['taskTypes."sewing" names "seamstres", which is not a declared Role']
@@ -112,6 +112,16 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
       );
     }
   for (const plate of repeated(plates)) problems.push(`vehicles declares the plate "${plate}" twice`);
+  for (const kind of ["job", "quotation"] as const) {
+    const lastValue = configuration.quotation.continueFrom?.[kind];
+    if (lastValue === undefined) continue;
+    if (!Number.isSafeInteger(lastValue) || lastValue < 0)
+      problems.push(`quotation.continueFrom.${kind} "${lastValue}" is not a whole number of 0 or more`);
+    if (configuration.quotation.numbering[kind].yearly)
+      problems.push(
+        `quotation.continueFrom.${kind} carries on a yearly count (quotation.numbering.${kind}), which starts again each year`,
+      );
+  }
   const share = configuration.paymentSchedule.reduce((total, step) => total + step.basisPoints, 0);
   if (share !== 10_000) problems.push(`paymentSchedule adds up to ${share} basis points, not 10000`);
   const clock = (where: string, times: readonly string[]) => {

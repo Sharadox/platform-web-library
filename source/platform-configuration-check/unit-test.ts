@@ -154,3 +154,16 @@ test("names terms and documents that can't be printed", () => {
     'documents.branding.fontFamily "Geist" is not one of documents.branding.fonts',
   ]);
 });
+
+test("names a count to carry on that starts again each year, or isn't a count", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      quotation: { ...configuration.quotation, continueFrom: { quotation: 53, job: 1.5 } },
+    })),
+  ).toEqual([
+    'quotation.continueFrom.job "1.5" is not a whole number of 0 or more',
+    "quotation.continueFrom.job carries on a yearly count (quotation.numbering.job), which starts again each year",
+    "quotation.continueFrom.quotation carries on a yearly count (quotation.numbering.quotation), which starts again each year",
+  ]);
+});
