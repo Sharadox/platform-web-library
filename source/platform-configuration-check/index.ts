@@ -1,4 +1,5 @@
 import { WAYS } from "@sharadox/account-web-library/way";
+import { normalizeVehicle } from "@sharadox/schedule-web-library/vehicle-normalize";
 import { PLATFORM_ACTIONS, platformBanRole, platformIndexRole } from "@sharadox/platform-web-library/platform-action";
 import type { PlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration/type";
 
@@ -29,7 +30,7 @@ const repeated = (identifiers: readonly string[]) => [
 
 /**
  * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
- * kebab-case or are declared twice, Roles, tax rates and Actions used but never declared, a payment schedule that
+ * kebab-case or are declared twice, Roles, tax rates and Actions used but never declared, vehicles that can't be kept or share a plate, a payment schedule that
  * doesn't add up to 100%, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
  *
  * @example
@@ -88,6 +89,16 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
   for (const warehouse of configuration.warehouses)
     for (const code of repeated(warehouse.locations))
       problems.push(`warehouses."${warehouse.identifier}" declares the location "${code}" twice`);
+  const plates: string[] = [];
+  for (const vehicle of configuration.vehicles ?? [])
+    try {
+      plates.push(normalizeVehicle(vehicle).plate);
+    } catch {
+      problems.push(
+        `vehicles."${vehicle.plate}" is not a vehicle (a name of 1 to 100 characters, a plate of 2 to 20 letters and digits)`,
+      );
+    }
+  for (const plate of repeated(plates)) problems.push(`vehicles declares the plate "${plate}" twice`);
   const share = configuration.paymentSchedule.reduce((total, step) => total + step.basisPoints, 0);
   if (share !== 10_000) problems.push(`paymentSchedule adds up to ${share} basis points, not 10000`);
   const clock = (where: string, times: readonly string[]) => {

@@ -55,6 +55,8 @@ export const PLATFORM_CONFIGURATION_TABLES: ReadonlySet<string> = new Set([
   "warehouse_address",
   "storage_location",
   "storage_location_label",
+  "vehicle",
+  "vehicle_retired",
   "address",
   "address_line_2",
 ]);

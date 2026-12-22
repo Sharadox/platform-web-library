@@ -35,6 +35,7 @@ A company's whole setup is one `PlatformConfiguration` (`platform-configuration/
 | `taxRates`, `taskTypes`, `itemTypes`, `jobTasks`                        | What the work keeps (work-web-library's `WorkConfiguration`); item types may list usual `materials`                                                  |
 | `roles`, `ownerRoles`                                                   | The platform's Roles and the ways of `PLATFORM_ACTIONS` each permits; the Roles the owner gets                                                       |
 | `warehouses`                                                            | Each warehouse's identifier, address and storage location codes                                                                                      |
+| `vehicles`                                                              | The fleet (schedule-web-library's vehicles), each by its plate with its name; left out, the fleet is staff's alone                                   |
 | `paymentSchedule`, `paymentMethods`                                     | The shares asked and when (adding up to 10,000 basis points), and the online methods offered                                                         |
 | `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots |
 | `documents`                                                             | The legal details, look (logo, fonts, colors) and terms on its documents and emails (see Documents)                                                  |
@@ -227,7 +228,8 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   `onAccountPath`: its Application under its parent, `PLATFORM_ACTIONS`, the Roles and its Index Role
   (`platformIndexRole`), its Ban Role `<rolePrefix>-ban`, the languages and, off `index`, the `previewAccounts`),
   gives the owner the `ownerRoles`, then writes the Role links, the work's configuration, the work types
-  (`writeWorkTypes`), the warehouses and the payment schedule, and off `index` seeds once.
+  (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, and off `index` seeds
+  once.
 - **`work-type-configuration-write`** `writeWorkTypes(database, workTypes)`: the work types exactly the
   configuration's, each grouping exactly its task types; one left out goes with its staff members' links.
   **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.
@@ -236,6 +238,9 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 - **`role-link-write`** `writeRoleLinks(database, roleIds)`; **`platform-work-configuration-write`**
   `writePlatformWorkConfiguration(database, configuration, roleIds)` (work-web-library's `writeWorkConfiguration`
   with staff's edits kept); **`warehouse-configuration-write`** `writeWarehouses(database, warehouses)`;
+  **`vehicle-configuration-write`** `writeVehicles(database, vehicles)` (each by its plate, in capitals: made, renamed
+  or brought back from retirement; one left out goes through schedule-web-library's `deleteVehicle`, deleted when no
+  appointment booked it, else retired; a reset keeps the fleet);
   **`payment-schedule-write`** `writePaymentSchedule(database, steps)`, `PAYMENT_SCHEDULE_MOMENT_TABLES`,
   `PAYMENT_SCHEDULE_GATE_TABLES`. Each: a row staff edited (`configuration_edited`) is never overwritten or deleted;
   a row left out is deleted unless something uses it, then kept and retired (`configuration_retired`) until declared

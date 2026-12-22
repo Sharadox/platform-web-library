@@ -82,6 +82,11 @@ test("names schedules that don't add up, clocks that can't be read and empty lis
         { identifier: "workshop", locations: ["A-01", "A-01"] },
         { identifier: "workshop", locations: [] },
       ],
+      vehicles: [
+        { plate: "02-TU-81", name: "Van" },
+        { plate: "02-tu-81", name: "Van" },
+        { plate: "?", name: "Van" },
+      ],
       paymentSchedule: [{ key: "deposit", basisPoints: 3000, when: "acceptance" }],
       reminders: { ...configuration.reminders, quietHours: ["9pm", "09:00"] },
       scheduling: { ...configuration.scheduling, workdays: [], hours: ["09:00", "25:00"] },
@@ -90,6 +95,8 @@ test("names schedules that don't add up, clocks that can't be read and empty lis
   ).toEqual([
     'warehouses declares "workshop" twice',
     'warehouses."workshop" declares the location "A-01" twice',
+    'vehicles."?" is not a vehicle (a name of 1 to 100 characters, a plate of 2 to 20 letters and digits)',
+    'vehicles declares the plate "02-TU-81" twice',
     "paymentSchedule adds up to 3000 basis points, not 10000",
     'reminders.quietHours "9pm" is not a time of day (hh:mm)',
     "scheduling.workdays is empty",
@@ -110,6 +117,7 @@ test("optional lists may be left out", () => {
   const withoutPreview: PlatformConfiguration = { ...example };
   delete withoutPreview.previewAccounts;
   delete withoutPreview.workTypes;
+  delete withoutPreview.vehicles;
   expect(
     readPlatformConfigurationProblems({
       ...withoutPreview,
