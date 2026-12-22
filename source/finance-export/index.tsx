@@ -6,9 +6,11 @@ import { Select } from "@sharadox/interface-web-library/select";
 import { useToast } from "@sharadox/interface-web-library/toast";
 import { INVOICE_WORDS } from "@sharadox/invoice-web-library/invoice-words";
 import { writeDecimal } from "@sharadox/money-web-library/decimal-write";
-import { methodWords, PAYMENT_LOCALE_TAGS } from "@sharadox/payment-web-library/payment-words";
+import { methodWords } from "@sharadox/payment-web-library/payment-words";
 import { writeCsv } from "@sharadox/platform-web-library/csv-write";
+import { downloadFile } from "@sharadox/platform-web-library/file-download";
 import { FINANCE_WORDS } from "@sharadox/platform-web-library/finance-words";
+import { monthBefore, monthOptions, monthSpan } from "@sharadox/platform-web-library/month-option";
 import { isRefusal } from "@sharadox/platform-web-library/platform-screen-answer";
 import { explainPlatformRefusal, PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
@@ -35,41 +37,7 @@ class Refused extends Error {
   }
 }
 
-/** A month as `yyyy-mm`, `months` before the month of `today`. */
-function monthBefore(today: string, months: number) {
-  const [year, month] = today.split("-").map(Number) as [number, number];
-  const index = year * 12 + month - 1 - months;
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
-}
-
-/** A month's name in the locale, Title Case ("December 2026", "Dezembro de 2026"). */
-function monthWords(month: string, locale: PlatformLocale) {
-  const words = new Intl.DateTimeFormat(PAYMENT_LOCALE_TAGS[locale], {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${month}-01T00:00:00Z`));
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-/** The day after a month's last (`yyyy-mm-dd`), and its last. */
-function spanOf(month: string) {
-  const [year, number] = month.split("-").map(Number) as [number, number];
-  const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
-}
-
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
-
-/** Saves a text as a file in the browser. */
-function download(fileName: string, text: string) {
-  const address = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const anchor = document.createElement("a");
-  anchor.href = address;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(address);
-}
 
 /** The card with its month and buttons; `may` undefined while the ways are on their way (everything disabled). */
 function ExportView({
@@ -77,7 +45,7 @@ function ExportView({
   perform,
   today,
   may,
-  save = download,
+  save = downloadFile,
   navigate = (url) => window.location.assign(url),
 }: Omit<FinanceExportProperties, "allowed"> & { may: FinanceExportAllowed | undefined }) {
   const { notify } = useToast();
@@ -147,7 +115,7 @@ function ExportView({
     });
   const exportDocuments = () =>
     run("documents", async () => {
-      const invoices = await readAll<InvoiceSummary>("invoice-list", { ...spanOf(month), limit: 100 });
+      const invoices = await readAll<InvoiceSummary>("invoice-list", { ...monthSpan(month), limit: 100 });
       const names = await readNames(invoices.map((invoice) => invoice.customerPartyId));
       const words = FINANCE_WORDS.csv;
       save(
@@ -181,7 +149,7 @@ function ExportView({
     });
   const exportPayments = () =>
     run("payments", async () => {
-      const { from, to } = spanOf(month);
+      const { from, to } = monthSpan(month);
       const inMonth = (payment: Payment) => dayOf(payment.receivedAt) >= from && dayOf(payment.receivedAt) <= to;
       // The latest first: a page reaching before the month is the last one needed.
       const payments = (
@@ -228,10 +196,7 @@ function ExportView({
       {label}
     </Button>
   );
-  const options = Array.from({ length: MONTHS }, (_, index) => {
-    const value = monthBefore(today, index);
-    return { value, label: monthWords(value, locale) };
-  });
+  const options = monthOptions(today, MONTHS, locale);
   return (
     <Card title={text(FINANCE_WORDS.export.title)} description={text(FINANCE_WORDS.description.export)}>
       <div className={styles.export}>

@@ -250,7 +250,8 @@ all read it.
   `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
   `report-ledger-export` (the payments received in a span), `report-invoice-export` (the documents dated in a span,
   newest first, every state, with Finance's Download Documents columns: number, ATCUD, type, state, date, client,
-  total, VAT, currency; `report:read`, priced). **`payment-reference`** `paymentReference(source)`.
+  total, VAT, currency; `report:read`, priced). Being files, the exports can't hide their prices: a caller without
+  `price:read` is refused them (403, the reason `may` gave). **`payment-reference`** `paymentReference(source)`.
 - **`document-link-operation`** `createDocumentLinkOperations(options, server)`: the operations an email's link opens
   without signing in (`link: true` on the operation: no access alternatives, served without an Access, rate limited
   per address, `x-platform-access: ["link"]` and no security in OpenAPI): `document-link-read` (`{ link }` → the
@@ -320,7 +321,8 @@ stockItemIds)`.
   → `PlatformAnswer` (`{ status: 200, result }` or `{ status, refused, detail? }`): parses the input, tries each
   alternative (`may` through `onAccountPath`, then its scope), fills the trusted `OperationContext` from the Access
   (Account, platform Roles, person; never the input), runs as the caller's Application Account (`asPlatformActor`,
-  so `created_by` and `last_updated_by` name them), hides prices. Refusals: `operation` 404, `access` 401,
+  so `created_by` and `last_updated_by` name them), hides prices (a priced file, a CSV export, is refused instead).
+  Refusals: `operation` 404, `access` 401,
   `input`, `limit`, `cursor` 400, `action`, `authorization`, `prohibition`, `authentication`, `scope` 403, the
   libraries' own reasons 409 (with `detail`). Server actions call it with the session's Access.
 - **`platform-api-answer`** `answerPlatformApi(request, { server, registry, cookieNames?, origins?, limit?,
@@ -689,6 +691,32 @@ returnAddress?, navigate? })`, shared with the job page and the client's pages: 
 - Helpers: `explainScreenAnswer(answer, locale, known)` (a refusal a domain screen doesn't know comes in the
   platform's words), `readPartyNames(screen, ids)`, `handleRejection(promise)`, `writeCsv(rows)`.
 - Not yet: the To Invoice list of payments without a document waits for a read of `payment_invoice`.
+
+#### Reports
+
+- **`report-page`** `ReportPage({ screen, currency, today })` (`/<locale>/report`, the area `report`, read with
+  `report:read`) and `REPORT_SECTIONS` (`profit`, `export`): Profit per Job (the latest 25 jobs of `job-list`, each
+  one's `report-profit-read` in `ReportProfitTable`) and Exports (`ReportExport`). Every read goes through the
+  registry and streams into its own section; without `price:read` the amounts show as nothing and the exports give
+  way to why (`screen.may("report", "read")` and `screen.may("price", "read")`).
+- **`report-profit-table`** `ReportProfitTable({ locale, currency, profits? })`: each job (number and title, a link to
+  `/<locale>/job/<id>`, Missing Costs when minutes or materials have no cost yet), its price without VAT, materials,
+  labor (with its time), profit and margin, sortable, and the total profit; null amounts show as nothing (and no
+  margin or total), with a line saying why; skeleton rows without `profits`. Type `ReportProfit`.
+- **`report-export`** `ReportExport({ locale, perform, today, jobIds, allowed, save? })`: a month (the last 24, the
+  one before today's chosen), Download Time per Person, Download Payments and Download Documents (`report-time-export`,
+  `report-ledger-export`, `report-invoice-export` for the month) and Download Profit (`report-profit-export` for
+  `jobIds`, disabled without any), each saved under the server's file name in the reader's language; `allowed` false
+  shows only why.
+- Helpers: **`month-option`** `monthBefore(today, months)`, `monthWords(month, locale)`, `monthSpan(month)` →
+  `{ from, to }`, `monthOptions(today, count, locale)` (shared with Finance's exports); **`file-download`**
+  `downloadFile(fileName, text)` (a CSV saved in the browser). Words: `REPORT_WORDS` (`report-words`).
+
+```tsx
+// src/app/[locale]/(platform)/report/page.tsx
+<ReportPage screen={screen} currency="EUR" today={readPlatformToday(server)} />
+// the menu: platformAreas({ locale, allowed, sections: { report: REPORT_SECTIONS.map(…) } })
+```
 
 #### Referrals
 
