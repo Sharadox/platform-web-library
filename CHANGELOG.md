@@ -24,6 +24,9 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.1.0
 
+- The Stock and Schedule areas: `StockPage` (Items, Supplier Orders with To Order, Arrivals, Warehouses and
+  Locations), `LocationPage`, `WarehouseLabelPage`, `SchedulePage` (Calendar, To Schedule, Teams, Vehicles, Absences)
+  and the shared `AppointmentCard` (staff and client modes), each part shown by the account's ways.
 - The screens' frame: the platform's words in English and Portuguese, its areas shown by what the Access may read,
   `PlatformShell` (areas across the top, a side menu gliding to each section) and `PlatformSection` (a `Suspense` and
   a boundary each), and `PlatformScreen`, reads and changes through the registry with the session's Access; a visual

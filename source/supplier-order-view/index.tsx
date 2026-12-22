@@ -1,0 +1,99 @@
+"use client";
+import { Suspense, use, useMemo } from "react";
+import { Card } from "@sharadox/interface-web-library/card";
+import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
+import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { SupplierOrderSection } from "@sharadox/stock-web-library/supplier-order-section";
+import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
+import { toOrderLines } from "@sharadox/platform-web-library/to-order-line";
+import { ToOrderList } from "@sharadox/platform-web-library/to-order-list";
+import type { SupplierOrderViewProperties } from "@sharadox/platform-web-library/supplier-order-view/type";
+import styles from "./index.module.scss";
+
+const NEVER = new Promise<never>(() => {});
+
+/** A supplier's name from those read, else its id. */
+const nameOf = (names: ReadonlyMap<string, string>) => (id: string) => names.get(id) ?? id;
+
+type Handlers = ReturnType<typeof stockHandlers>;
+
+/** To Order and the orders, once the names they show are in. */
+function LoadedView({
+  locale,
+  words,
+  orders,
+  belowMinimum,
+  suppliers,
+  stockItems,
+  locations,
+  perform,
+  handlers,
+}: SupplierOrderViewProperties & { handlers: Handlers }) {
+  const supplierName = nameOf(new Map(use(suppliers).map(({ id, name }) => [id, name])));
+  return (
+    <>
+      <div className={styles.group}>
+        <h3 className={styles.title}>{say(STOCK_AREA_WORDS.toOrder.title, locale)}</h3>
+        <ToOrderList
+          locale={locale}
+          lines={toOrderLines(use(belowMinimum))}
+          supplierName={supplierName}
+          perform={perform}
+        />
+      </div>
+      <SupplierOrderSection
+        locale={locale}
+        orders={orders}
+        supplierName={supplierName}
+        stockItems={use(stockItems)}
+        locations={use(locations)}
+        warehouseName={configurationWord(words, "warehouse")}
+        onPlace={handlers.placeOrder}
+        onCancel={handlers.cancelOrder}
+        onRecordArrival={handlers.recordArrival}
+      />
+    </>
+  );
+}
+
+/**
+ * The Stock page's Supplier Orders: To Order first (what is below its minimum, by supplier, each with Create Draft
+ * Order), then stock-web-library's orders in tabs by state (Drafts, Arriving, Arrived, Canceled) with Place Order,
+ * Record Arrival and Cancel Order, each through its operation. For the accounts that order (`supplier-order:create`);
+ * while its data is on its way, the cards show empty and accept nothing.
+ *
+ * @example
+ * <SupplierOrderView locale="en" words={screen.words} orders={orders} belowMinimum={low} suppliers={suppliers} stockItems={names} locations={locations} perform={screen.perform} />
+ */
+export function SupplierOrderView(properties: SupplierOrderViewProperties) {
+  const { locale, perform } = properties;
+  const handlers = useMemo(() => stockHandlers(perform), [perform]);
+  return (
+    <Suspense
+      fallback={
+        <>
+          <div className={styles.group}>
+            <h3 className={styles.title}>{say(STOCK_AREA_WORDS.toOrder.title, locale)}</h3>
+            <Card>
+              <Skeleton label={say(PLATFORM_WORDS.common.loading, locale)} shape="card" />
+            </Card>
+          </div>
+          <SupplierOrderSection
+            locale={locale}
+            orders={NEVER}
+            supplierName={nameOf(new Map())}
+            stockItems={[]}
+            locations={[]}
+            onPlace={handlers.placeOrder}
+            onCancel={handlers.cancelOrder}
+            onRecordArrival={handlers.recordArrival}
+          />
+        </>
+      }
+    >
+      <LoadedView {...properties} handlers={handlers} />
+    </Suspense>
+  );
+}
