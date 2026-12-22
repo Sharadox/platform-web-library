@@ -1,0 +1,65 @@
+@use "style/platform" as *;
+
+.summary {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.empty {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  text-align: start;
+}
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid $line;
+  font-size: 15px;
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.detail {
+  color: $soft;
+  font-size: 13px;
+}
+.amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.off {
+  padding-inline-start: 16px;
+  color: $soft;
+  font-size: 14px;
+}
+.whole {
+  color: $soft;
+}
+.total {
+  font-weight: 600;
+  &[data-strong] {
+    font-size: 18px;
+  }
+}

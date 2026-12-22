@@ -1,0 +1,43 @@
+// @vitest-environment happy-dom
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { ITEM_SECTIONS, ItemPage } from "@sharadox/platform-web-library/item-page";
+import { renderJob } from "../test-fixture/job-render";
+import { createJobScreen, ITEMS, JOB, SOFA } from "../test-fixture/job-fixture";
+import type { JobScreenOptions } from "../test-fixture/job-fixture";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }));
+afterEach(cleanup);
+const open = (options: JobScreenOptions = {}, itemId = SOFA) =>
+  renderJob(
+    <ItemPage
+      screen={createJobScreen(options)}
+      jobId={JOB}
+      itemId={itemId}
+      currency="EUR"
+      siteAddress="https://platform.example.com"
+    />,
+  );
+const region = (name: string) => screen.queryByRole("region", { name });
+
+test("declares its sections", () => {
+  expect(ITEM_SECTIONS.map((section) => section.key)).toEqual(["details", "price", "tasks", "label"]);
+});
+
+test("shows the item's details, price, tasks with their dependencies, and its label", async () => {
+  await open();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(ITEMS[0]!.description);
+  expect(within(region("Price and Discounts")!).getByText("Price Typed by Staff")).toBeTruthy();
+  expect(within(region("Tasks")!).getAllByText("Waits For:").length).toBe(4);
+  expect(within(region("Label")!).getByText("7K3M9QX1")).toBeTruthy();
+});
+
+test("without price:read there is no price; an item of another job says so", async () => {
+  await open({ denied: ["price:read"] });
+  expect(region("Price and Discounts")).toBeNull();
+  cleanup();
+  await open({ results: { "item-read": { ...ITEMS[0], jobId: "another" } } });
+  expect(
+    screen.getAllByText("This item doesn't exist on this job, or your account can't see it.").length,
+  ).toBeGreaterThan(0);
+});

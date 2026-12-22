@@ -1,0 +1,21 @@
+import type { Way } from "@sharadox/account-web-library/way/type";
+import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
+import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
+
+/** One section of a job's (or an item's) page: its key, its words, and the way it needs, when it needs one. */
+export interface JobPageSection {
+  key: string;
+  label: PlatformText;
+  /** Shown only to an account that may (`readPlatformWays`); every account that reads the job otherwise. */
+  requires?: { action: string; way: Way };
+}
+
+export interface JobPageProperties {
+  screen: PlatformScreen;
+  /** The job's id, from the route (`/<locale>/job/<jobId>`); the page shows its number. */
+  jobId: string;
+  /** The company's currency (`configuration.company.currency`). */
+  currency: string;
+  /** How many days a new quotation is valid (`configuration.quotation.validityDays`). */
+  validityDays: number;
+}

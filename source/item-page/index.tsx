@@ -1,0 +1,125 @@
+import { Suspense } from "react";
+import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { ItemDetail } from "@sharadox/platform-web-library/item-detail";
+import { ItemLabel } from "@sharadox/platform-web-library/item-label";
+import { ItemPrice } from "@sharadox/platform-web-library/item-price";
+import { readJobParts } from "@sharadox/platform-web-library/job-page";
+import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
+import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
+import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
+import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import type { ReactNode } from "react";
+import type { Item } from "@sharadox/work-web-library/item-select/type";
+import type { ItemPageProperties } from "@sharadox/platform-web-library/item-page/type";
+import type { JobPageSection } from "@sharadox/platform-web-library/job-page/type";
+import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+
+/** An item's page's sections, in order, with the way each needs. */
+export const ITEM_SECTIONS: readonly JobPageSection[] = [
+  { key: "details", label: JOB_WORDS.section.details },
+  { key: "price", label: JOB_WORDS.section.price, requires: { action: "price", way: "read" } },
+  { key: "tasks", label: JOB_WORDS.section.tasks },
+  { key: "label", label: JOB_WORDS.section.label },
+];
+
+/** One section, its words from the item's words. */
+function Section({
+  locale,
+  id,
+  fallback,
+  unavailable,
+  children,
+}: {
+  locale: PlatformLocale;
+  id: string;
+  fallback?: ReactNode;
+  unavailable?: string;
+  children: ReactNode;
+}) {
+  return (
+    <PlatformSection
+      id={id}
+      title={say(ITEM_SECTIONS.find((section) => section.key === id)!.label, locale)}
+      {...(id === "details" ? { hideTitle: true } : {})}
+      loading={say(PLATFORM_WORDS.common.loading, locale)}
+      unavailable={unavailable ?? say(PLATFORM_WORDS.common.unavailable, locale)}
+      fallback={fallback ?? <Skeleton label={say(PLATFORM_WORDS.common.loading, locale)} shape="card" />}
+    >
+      {children}
+    </PlatformSection>
+  );
+}
+
+/**
+ * One item's page (`/<locale>/job/<jobId>/item/<itemId>`): Details (its description, type, quantity and state, editable),
+ * Price and Discounts (its line, unit price and discounts; only with `price:read`), Tasks (its tasks, Add Task, and
+ * what each waits for, editable) and Label (its QR label, Print). Materials and Files and Photos aren't drawn: no
+ * operation reads an item's materials or files yet.
+ *
+ * Reads `job-read`, `party-read`, `item-read`, `task-list`, `feed-read`, `job-total-read`; performs
+ * `item-update`, `item-price-set`, `item-price-reset`, `discount-create`, `discount-delete`, `task-create`,
+ * `task-dependency-add`, `task-dependency-remove`.
+ *
+ * @example
+ * // src/app/[locale]/(platform)/job/[id]/item/[itemId]/page.tsx
+ * return <ItemPage screen={screen} jobId={id} itemId={itemId} currency="EUR" siteAddress="https://platform.example.com" />;
+ */
+export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: ItemPageProperties) {
+  const { locale, perform, words } = screen;
+  const { job, jobId, client, tasks, taskTypes, totals } = readJobParts(screen, id);
+  const item = quiet(
+    jobId.then(async (id) => {
+      const found = await screen.read<Item>("item-read", { itemId });
+      if (found.jobId !== id) throw new JobReadRefusal("item-read", "item-missing");
+      return found;
+    }),
+  );
+  const may = (action: string, way: "create" | "read" | "write") => quiet(screen.may(action, way));
+  return (
+    <>
+      <Section locale={locale} id="details" unavailable={say(JOB_WORDS.item.notFound, locale)}>
+        <ItemDetail
+          locale={locale}
+          perform={perform}
+          job={job}
+          item={item}
+          tasks={tasks}
+          words={words}
+          mayWrite={may("item", "write")}
+        />
+      </Section>
+      <Suspense fallback={null}>
+        <MayShow allowed={may("price", "read")}>
+          <Section locale={locale} id="price">
+            <ItemPrice
+              locale={locale}
+              perform={perform}
+              currency={currency}
+              item={item}
+              totals={totals}
+              mayWrite={may("price", "write")}
+            />
+          </Section>
+        </MayShow>
+      </Suspense>
+      <Section locale={locale} id="tasks" fallback={<JobTaskListFallback locale={locale} />}>
+        <JobTaskList
+          locale={locale}
+          perform={perform}
+          jobId={jobId}
+          itemId={itemId}
+          tasks={tasks}
+          taskTypes={taskTypes}
+          mayCreate={may("task", "create")}
+          mayWrite={may("task", "write")}
+          dependencies
+        />
+      </Section>
+      <Section locale={locale} id="label">
+        <ItemLabel locale={locale} job={job} item={item} client={client} siteAddress={siteAddress} />
+      </Section>
+    </>
+  );
+}
