@@ -61,6 +61,7 @@ export const PLATFORM_AREAS: readonly PlatformAreaDefinition[] = [
       { action: "invoice", way: "read" },
     ],
   },
+  { key: "report", segment: "report", read: [{ action: "report", way: "read" }] },
   { key: "referral", segment: "referral", read: [{ action: "referral", way: "read" }] },
   { key: "configuration", segment: "configuration", read: [{ action: "configuration", way: "read" }] },
   { key: "work", segment: "work", read: [{ action: "own-work", way: "read" }], linkedParty: true },

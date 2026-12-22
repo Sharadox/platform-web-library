@@ -57,3 +57,13 @@ test("a manufacturer's ways open the jobs (open ones), the scanner and stock (to
   expect(ways("stock")).toContainEqual({ action: "stock-arrival", way: "read" });
   expect(ways("stock")).toContainEqual({ action: "stock-arrival", way: "create" });
 });
+
+test("Reports: after Finance, read with report:read, in both languages", () => {
+  const keys = PLATFORM_AREAS.map((area) => area.key);
+  expect(keys.indexOf("report")).toBe(keys.indexOf("finance") + 1);
+  expect(PLATFORM_AREAS.find((area) => area.key === "report")!.read).toEqual([{ action: "report", way: "read" }]);
+  expect(platformAreas({ locale: "pt", allowed: ["report"] })).toEqual([
+    { key: "report", label: "Relatórios", href: "/pt/report", sections: [] },
+  ]);
+  expect(platformAreaOfPath("/en/report")).toBe("report");
+});

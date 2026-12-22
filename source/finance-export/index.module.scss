@@ -1,30 +1,8 @@
 @use "style/platform" as *;
 
 .export {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  width: 100%;
-  min-width: 0;
-  > * {
-    max-width: 100%;
-  }
+  @include export-body;
 }
-/* The buttons side by side, each breaking its words on a narrow phone rather than reaching past the card. */
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  > * {
-    max-width: 100%;
-    height: auto;
-    white-space: normal;
-    text-align: center;
-  }
-  > * :global(span) {
-    white-space: normal;
-  }
+  @include button-row;
 }

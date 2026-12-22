@@ -45,6 +45,9 @@ const OFFICE: PlatformRole = {
   actions: everyWayBut(["staff-access", "platform-setting", "own-work", "own-referral"]),
 };
 
+/** Reads the reports, without `price:read`: what the reports hold beyond prices (minutes, history). */
+const REPORTER: PlatformRole = { identifier: "reporter", actions: { report: ["read"] } };
+
 let test_: TestPlatformServer;
 let maker: TestPlatformCaller;
 let office: TestPlatformCaller;
@@ -55,6 +58,7 @@ let rita: TestPlatformCaller;
 let ines: TestPlatformCaller;
 let eva: TestPlatformCaller;
 let stranger: TestPlatformCaller;
+let reporter: TestPlatformCaller;
 let evaPartyId: string;
 let evaJobId: string;
 let otherJobId: string;
@@ -90,7 +94,7 @@ const result = async (caller: TestPlatformCaller, name: string, input: unknown) 
 beforeAll(async () => {
   test_ = await createTestPlatformServer({
     ...EXAMPLE_PLATFORM_CONFIGURATION,
-    roles: [...EXAMPLE_PLATFORM_CONFIGURATION.roles, MANAGER, MANUFACTURER, OFFICE],
+    roles: [...EXAMPLE_PLATFORM_CONFIGURATION.roles, MANAGER, MANUFACTURER, OFFICE, REPORTER],
   });
   registry = createPlatformRegistry(test_.server, { roleIds: test_.roleIds });
   const fresh = new Date(Date.now() + 60_000);
@@ -102,6 +106,7 @@ beforeAll(async () => {
   ines = await test_.createCaller("ines", { roles: ["installer"] });
   eva = await test_.createCaller("eva");
   stranger = await test_.createCaller("stranger");
+  reporter = await test_.createCaller("reporter", { roles: ["reporter"] });
   const { partyId } = await result(manager, "party-create", {
     name: "Eva",
     kind: "person",
@@ -160,6 +165,19 @@ test("hides prices from a Role without price:read", async () => {
   expect(shown.discounts).toHaveLength(1);
   const hidden = await result(rita, "job-read", { jobId: evaJobId });
   expect(hidden).toMatchObject({ id: evaJobId, discounts: [] });
+});
+
+test("refuses a priced file (a CSV export) without price:read, which can't hide its prices", async () => {
+  const span = { from: "2026-12-01", to: "2026-12-31" };
+  expect(await call(reporter, "report-time-export", span)).toEqual({ status: 403, refused: "authorization" });
+  expect(await call(reporter, "report-profit-export", { jobIds: [evaJobId] })).toEqual({
+    status: 403,
+    refused: "authorization",
+  });
+  expect(await result(reporter, "report-profit-read", { jobId: evaJobId })).toMatchObject({ net: null, profit: null });
+  expect(await result(manager, "report-time-export", span)).toMatchObject({
+    fileName: "time-2026-12-01-2026-12-31.csv",
+  });
 });
 
 test("answers a library's refusal 409, with its detail when it has one", async () => {
