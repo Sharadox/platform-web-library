@@ -1,4 +1,3 @@
-import { answerOf } from "../../test-fixture/operation-answer";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { createFixtureScreen } from "../../test-fixture/screen-fixture";
 import {
@@ -16,6 +15,19 @@ import {
 
 const page = <Item,>(items: readonly Item[]) => ({ items, nextCursor: null });
 
+/** The job's payments, invoices and visits, as their operations answer them (a unit test checks they are). */
+export const WORK_JOB_LISTS = {
+  "job-payment-request-list": {
+    items: WORK_REQUESTS.map((request) => ({ request, moment: null })),
+    nextCursor: null,
+  },
+  "job-invoice-list": {
+    items: WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
+    nextCursor: null,
+  },
+  "job-appointment-list": { items: WORK_APPOINTMENTS, nextCursor: null },
+};
+
 /** Maria Fernandes's living room job, half done: the sofa waits for its linen, the cushions for her choice. */
 export default function WorkJobPageFixture() {
   return (
@@ -27,15 +39,7 @@ export default function WorkJobPageFixture() {
           "task-list": page(WORK_TASKS),
           "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
           "approval-list": page(WORK_APPROVALS),
-          "job-payment-request-list": answerOf("job-payment-request-list", {
-            items: WORK_REQUESTS.map((request) => ({ request, moment: null })),
-            nextCursor: null,
-          }),
-          "job-invoice-list": answerOf("job-invoice-list", {
-            items: WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
-            nextCursor: null,
-          }),
-          "job-appointment-list": answerOf("job-appointment-list", { items: WORK_APPOINTMENTS, nextCursor: null }),
+          ...WORK_JOB_LISTS,
           "file-list": (input: unknown) => ({
             items:
               (input as { thing: string }).thing === "job"

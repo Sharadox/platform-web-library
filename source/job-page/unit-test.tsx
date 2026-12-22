@@ -7,7 +7,7 @@ import { JOB_SECTIONS, JobPage } from "@sharadox/platform-web-library/job-page";
 import { answerOf } from "../test-fixture/operation-answer";
 import { renderJob } from "../test-fixture/job-render";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
-import { createJobScreen, ITEMS, JOB } from "../test-fixture/job-fixture";
+import { createJobScreen, ITEMS, JOB, jobResults } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
@@ -131,4 +131,12 @@ test("a job no referral code brought says so, and shows no commission", async ()
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+// The fixture is served to the browser too, so it can't check itself against the registry: this test does.
+test("the job fixture's payments, invoices and visits are what their operations answer", () => {
+  const results = jobResults();
+  for (const name of ["job-payment-request-list", "job-invoice-list", "job-appointment-list"]) {
+    expect(answerOf(name, results[name])).toBe(results[name]);
+  }
 });

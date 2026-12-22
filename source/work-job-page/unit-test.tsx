@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import PageFixture from "./test-fixture";
+import PageFixture, { WORK_JOB_LISTS } from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
@@ -158,4 +158,9 @@ test.each(["access", "scope", "job-missing"])(
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+// The fixture is served to the browser too, so it can't check itself against the registry: this test does.
+test("the fixture's payments, invoices and visits are what their operations answer", () => {
+  for (const [name, answer] of Object.entries(WORK_JOB_LISTS)) expect(answerOf(name, answer)).toBe(answer);
 });

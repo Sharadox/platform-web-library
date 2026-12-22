@@ -353,6 +353,23 @@ export function FeedBoard({
   );
 }
 
+/** Each `feed-read`'s feed, one promise per answer: a browser's `use` never settles a promise made anew at each render. */
+const FEEDS = new WeakMap<Promise<PlatformFeed>, Promise<Feed>>();
+
+/**
+ * The feed of a `feed-read` answer, the same promise every time it is asked for.
+ *
+ * @example
+ * feedOf(feed) === feedOf(feed); // true
+ */
+function feedOf(answer: Promise<PlatformFeed>) {
+  const known = FEEDS.get(answer);
+  if (known) return known;
+  const feed = answer.then((read) => read.feed);
+  FEEDS.set(answer, feed);
+  return feed;
+}
+
 /**
  * The feed while it is on its way: its filters and its cards, accepting nothing, the work library's feed skeleton
  * until the feed is in (the section's fallback). It waits on the page's own `feed-read`, never on a promise that
@@ -378,7 +395,7 @@ export function FeedBoardFallback({ locale, feed }: { locale: PlatformLocale; fe
       <fieldset disabled className={styles.filters}>
         <FeedView
           locale={locale}
-          feed={feed.then((answer) => answer.feed)}
+          feed={feedOf(feed)}
           names={{ taskTypes: {}, items: {} }}
           onStart={NOTHING}
           onFinish={NOTHING}

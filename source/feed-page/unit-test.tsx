@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { pageOf } from "../test-fixture/operation-answer";
-import PageFixture from "./test-fixture";
+import { answerOf, pageOf } from "../test-fixture/operation-answer";
+import PageFixture, { FEED_PAGE_SCREEN } from "./test-fixture";
+import { FIXTURE_TASK_MATERIALS } from "../test-fixture/feed-data";
 import { settlePage, settleTree } from "../test-fixture/page-settle";
 import { createRealScreens } from "../test-fixture/real-screen";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -236,5 +237,16 @@ test("on the real registry, for an owner without a Party or a staff member, its 
     expect(await settleTree(tree)).toEqual({ promises: "settled", stream: "ended" });
   } finally {
     await real.close();
+  }
+});
+
+// The fixture is served to the browser too, so it can't check itself against the registry: this test does.
+test("the fixture's work types and materials are what their operations answer", async () => {
+  const workTypes = await FEED_PAGE_SCREEN.read("work-type-list", {});
+  expect(answerOf("work-type-list", workTypes)).toBe(workTypes);
+  for (const jobId of new Set(FIXTURE_TASK_MATERIALS.map((material) => material.jobId))) {
+    // The feed's fixture names its things by words, not UUIDs: the page's shape is what is checked.
+    const materials = await FEED_PAGE_SCREEN.read<{ items: unknown[] }>("task-material-list", { jobId });
+    expect(materials).toEqual(pageOf("task-material-list", materials.items));
   }
 });

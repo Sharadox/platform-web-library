@@ -1,4 +1,3 @@
-import { answerOf } from "../operation-answer";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
@@ -649,15 +648,15 @@ export function jobResults(): Record<string, unknown | ((input: unknown) => unkn
     "payment-list": { items: PAYMENTS, nextCursor: null },
     "invoice-list": { items: INVOICES, nextCursor: null },
     "time-entry-list": { items: TIME, nextCursor: null },
-    "job-payment-request-list": answerOf("job-payment-request-list", {
+    "job-payment-request-list": {
       items: PAYMENT_REQUESTS.map((request) => ({ request, moment: null })),
       nextCursor: null,
-    }),
-    "job-invoice-list": answerOf("job-invoice-list", {
+    },
+    "job-invoice-list": {
       items: INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] })),
       nextCursor: null,
-    }),
-    "job-appointment-list": answerOf("job-appointment-list", { items: APPOINTMENTS, nextCursor: null }),
+    },
+    "job-appointment-list": { items: APPOINTMENTS, nextCursor: null },
     "job-referral-read": REFERRAL,
   };
 }
