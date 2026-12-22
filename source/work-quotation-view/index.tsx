@@ -30,7 +30,7 @@ function LoadedView({ locale, perform, quotation, termsHref }: WorkQuotationView
     <QuotationClientView
       locale={locale}
       quotation={quotation}
-      termsHref={found.terms ? documentFilePath(found.terms.fileId) : (termsHref ?? "#")}
+      {...(found.terms ? { termsHref: documentFilePath(found.terms.fileId) } : termsHref ? { termsHref } : {})}
       {...(found.file ? { pdfHref: documentFilePath(found.file.fileId) } : {})}
       {...answersTo({ locale, perform }, found.id)}
     />
@@ -39,7 +39,8 @@ function LoadedView({ locale, perform, quotation, termsHref }: WorkQuotationView
 
 /**
  * A quotation for its client, wired to the registry: work-web-library's `QuotationClientView` (the lines, discounts,
- * taxes and totals, the PDF and the terms it was sent with, `/file/<id>.pdf`, else the site's terms page), and while it
+ * taxes and totals, the PDF and the terms it was sent with, `/file/<id>.pdf`, else the site's terms page, else no terms
+ * link), and while it
  * is sent, Accept (the typed name, the terms ticked, the early start choice: `quotation-accept`, the proof from the
  * session) or Decline with a reason (`quotation-decline`). Each answer shows at once and goes back when refused, in
  * words. While on its way, the view's own skeleton.
@@ -54,7 +55,7 @@ export function WorkQuotationView(properties: WorkQuotationViewProperties) {
         <QuotationClientView
           locale={properties.locale}
           quotation={NEVER}
-          termsHref={properties.termsHref ?? "#"}
+          {...(properties.termsHref ? { termsHref: properties.termsHref } : {})}
           {...answersTo(properties, "")}
         />
       }

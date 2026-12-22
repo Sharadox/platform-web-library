@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.32
+
+Send freezes quotations under the company's current terms in the client's language (or refuses in words), so clients can accept them; the client's quotation never links its terms to nowhere and shows the real refusal; To Schedule's visits without an appointment get Offer Slots and Set Time; a visit with times offered waits in the client's To Do; readHomeDestination sends a signed-in account from the home to its area (Your Work for a client not linked yet); refusals in words on the client's visit choice; the quotation PDF says Subtotal.
+
 ## 0.3.31
 
 The client's job page ends its response when the job isn't the visitor's (signed out, another account's, missing): its sections' reads settle at once with empty values the gate never shows, where they used to wait forever and keep the streamed page loading.

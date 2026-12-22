@@ -8,6 +8,7 @@ import { createDiscount } from "@sharadox/work-web-library/discount-create";
 import { deleteDiscount } from "@sharadox/work-web-library/discount-delete";
 import { checkQuotationJob } from "@sharadox/work-web-library/quotation-job-check";
 import { freezeQuotation } from "@sharadox/work-web-library/quotation-freeze";
+import { readQuotationTerms } from "@sharadox/platform-web-library/quotation-terms-read";
 import { sendQuotation } from "@sharadox/work-web-library/quotation-send";
 import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
 import { runMessageChange } from "@sharadox/platform-web-library/message-change-run";
@@ -82,9 +83,15 @@ async function readOpenQuotation(database: Database, jobId: string) {
 /** Freezes and sends a new version of the job's quotation, as `quotation-send` does (its PDF, email and reminders). */
 async function sendNewVersion(database: Database, flow: PlatformFlow, jobId: string): Promise<string> {
   const work = database as unknown as Kysely<WorkDatabase>;
+  // The job has an open quotation, so it exists: its terms are known, or refused.
+  const termsVersionId = (await readQuotationTerms(flow.server, jobId, database))!;
   const { quotationId } = await freezeQuotation(
     work,
-    { jobId, validityDays: flow.server.configuration.quotation.validityDays },
+    {
+      jobId,
+      validityDays: flow.server.configuration.quotation.validityDays,
+      termsVersionId,
+    },
     flow.options.work,
   );
   await runMessageChange(database, flow, "quotation-send", { quotationId }, (inner) =>
