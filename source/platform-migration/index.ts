@@ -329,6 +329,10 @@ function messageMigration(): string {
         "error_text text not null check (length(error_text) between 1 and 1000)",
       ])}
       create index message_send_failed_message_id_index on message_send_failed (message_id);
+`;
+}
+
+/**
  * 0008: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
  * each is required, and the catalogue item it is by SKU when it names one (kept as text: the catalogue is staff's,
  * and may not have it yet).
@@ -375,7 +379,7 @@ function workTypeMigration(): string {
 /**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, the backups' grant, the work types, the tasks seen blocked the messages' outbox and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant, the work types, the tasks seen blocked, the messages' outbox and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example

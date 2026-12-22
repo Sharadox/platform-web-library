@@ -154,6 +154,8 @@ test("a message is for exactly one audience, its error is kept short, and it is 
     ),
   ).toBe("23514");
   await platform.database.deleteFrom("message").where("id", "=", id).execute();
+});
+
 test("an item type's usual material keeps its place once, and whether it is required and its SKU once each", async () => {
   const { id: taxRateId } = await platform.database
     .insertInto("tax_rate")
