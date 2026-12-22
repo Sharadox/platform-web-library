@@ -21,6 +21,7 @@ import { createCallerOperations } from "@sharadox/platform-web-library/caller-op
 import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
+import { createItemOrderStatusOperations } from "@sharadox/platform-web-library/item-order-status-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -67,6 +68,7 @@ test("holds every operation of every domain library, once each", () => {
     createCallerOperations(options, server),
     createFileOperations(server),
     createJobReferralOperations(createPlatformFlow(server)),
+    createItemOrderStatusOperations(),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);

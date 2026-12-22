@@ -18,6 +18,7 @@ import { createConfigurationOperations } from "@sharadox/platform-web-library/co
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
 import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
+import { createItemOrderStatusOperations } from "@sharadox/platform-web-library/item-order-status-operation";
 import { clientReferralArrival, staffReferralArrival } from "@sharadox/platform-web-library/referral-arrival-scope";
 import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
@@ -315,6 +316,10 @@ const ACCESS: Record<string, Access[]> = {
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "staff-role-list": [on("staff-access", "read")],
+  "item-order-status-list": [
+    ...ownWork(on("item", "read"), "read", ownThing("job", "jobId")),
+    on("open-job", "read", openJob()),
+  ],
   "job-referral-set": [
     on("referral", "write", staffReferralArrival()),
     on("job", "write", staffReferralArrival()),
@@ -408,6 +413,7 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
   (_options: PlatformOptions, _server: PlatformServer, flow: PlatformFlow) => createJobReferralOperations(flow),
+  () => createItemOrderStatusOperations(),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

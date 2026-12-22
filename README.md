@@ -212,6 +212,11 @@ all read it.
   `own-referral:create` for their own Party or `referral:create`: a code at once with `referral.selfService`, else a
   lead for staff, `source: "referral"`, message `referral-code-request`; `party-missing`). **`referral-arrival-scope`**
   `staffReferralArrival`, `clientReferralArrival`.
+- **`item-order-status-operation`** `createItemOrderStatusOperations()`: `item-order-status-list` (`{ jobId }`: each
+  item with the materials bought for it from suppliers, through `item_supplier_order_line` or its tasks'
+  `task_material_line`, once each: the material's name, the quantity ordered and arrived, and `to-order`, `ordered`,
+  `arrived` (in full) or `canceled`; never a cost or a supplier), for staff (`item:read`), the workshop's open jobs and
+  the job's client (`own-work`). Refused `job-missing`.
 - **`people-operation`** `createPeopleOperations(server, { send? })`: `party-choice-list` (accounts whose verified
   Emails match several clients, with their Name, Identifier, Emails and the clients; `client:read`),
   `party-choice-resolve` (staff choose: the account linked, the choice closed, `your-work-is-here` sent through
