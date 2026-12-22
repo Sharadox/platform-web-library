@@ -3,6 +3,7 @@ import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { linkPartyOnSignIn } from "@sharadox/party-web-library/party-sign-in-link";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { announceLinkedParty } from "@sharadox/platform-web-library/party-link-announce";
+import { deliverPlatformMessages } from "@sharadox/platform-web-library/platform-message-deliver";
 import type { PartySignInLink } from "@sharadox/party-web-library/party-sign-in-link/type";
 import type { PlatformMessageSend } from "@sharadox/platform-web-library/platform-message/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
@@ -16,17 +17,18 @@ export { YOUR_WORK_IS_HERE_COMMUNICATION } from "@sharadox/platform-web-library/
  * Account there and hasn't turned it off); several clients matching, staff are asked to choose (a `party_choice` with
  * its `party_choice_party` rows: the "Choose the Client of This Account" task), once while that choice is open.
  * With `send` (`createPlatformMessageSend`), the client also gets the email `your-work-is-here`, and staff the
- * Communication `party-link-ambiguous` when a choice opens. Answers what came of it.
+ * Communication `party-link-ambiguous` when a choice opens, sent once the link committed (`deliverPlatformMessages`).
+ * Answers what came of it.
  *
  * @example
  * const link = await linkAccountParty(server, access.accountId, { send }); // { outcome: "linked", partyId }
  */
-export function linkAccountParty(
+export async function linkAccountParty(
   server: PlatformServer,
   accountId: string,
   { send }: { send?: PlatformMessageSend } = {},
 ): Promise<PartySignInLink> {
-  return inTransaction(server.database, async (database) => {
+  const linked = await inTransaction(server.database, async (database) => {
     const link = await linkPartyOnSignIn(database, {
       accountId,
       readVerifiedEmails: (id) => onAccountPath(database, (account) => readVerifiedEmails(account, id)),
@@ -53,4 +55,6 @@ export function linkAccountParty(
     }
     return link;
   });
+  if (send) await deliverPlatformMessages(server);
+  return linked;
 }

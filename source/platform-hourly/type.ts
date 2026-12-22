@@ -1,4 +1,5 @@
 import type { ReminderSendSummary } from "@sharadox/reminder-web-library/reminder-send/type";
+import type { PlatformMessageDelivered } from "@sharadox/platform-web-library/platform-message-deliver/type";
 
 /** What one hourly run did. */
 export interface PlatformHourly {
@@ -10,4 +11,6 @@ export interface PlatformHourly {
   reminders: ReminderSendSummary;
   /** The tasks staff were told became ready (none without `message`). */
   readyTasks: string[];
+  /** The outbox's messages sent, and those that failed again (`deliverPlatformMessages`). */
+  messages: PlatformMessageDelivered;
 }
