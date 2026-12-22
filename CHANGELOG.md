@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.7
+
+The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes, links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens.
+
 ## 0.3.6
 
 Emails carry their legal documents: `payment-received` its invoice-receipt's PDF and `refund-sent` its credit note's (`payment-document-read`, `Fatura-Recibo FR 2027-14.pdf`). The outbox issues the draft invoices an email attaches before sending it (`message-document-issue`), and a reader waits for a document still being made (`message-wait`'s `MessageWait`, retried hourly; on the last attempt the email goes without it; `PlatformMessage` gains `attempt`). A refund that succeeded credits its payment's issued invoice-receipt (`refund-credit-note-plan`, migration `0008-refund-invoice`). The legal footer is one line again, as pdf-web-library 0.1.1's `PdfFooter` wraps it beside the page number, and the emails' signature carries all of it. Document words gain `invoiceReceipt` and `creditNote`.
