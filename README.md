@@ -176,6 +176,15 @@ all read it.
   (`appointment:read`; each appointment with the job's tasks it is for), and `job-referral-read` (`referral:read`
   only: the code, how it `arrived` (`link`, `coupon`, `manual`) and its commission, or null). Prices hidden without
   `price:read`, except to the client.
+- **`configuration-operation`** `createConfigurationOperations(server)`, the platform's own configuration
+  operations: `payment-schedule-read` (the steps in order with their row ids, `configuration:read`),
+  `payment-schedule-update` (replaces them: shares adding up to 10000 basis points, each key and gate once, refused as
+  `payment-schedule-share`, `-key-repeated`, `-gate-repeated`; a kept key keeps its row; marked edited, so preparing
+  never overwrites them; `configuration:write`, with a fresh Authentication) and `terms-version-list` (the recorded
+  terms PDFs, oldest first, or one language's, `configuration:read`). `configuration-read` also answers `ids`
+  (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
+  identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
+  `administrator`, `manager` and `manufacturer` Roles, for tests.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;

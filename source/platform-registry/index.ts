@@ -12,6 +12,8 @@ import { createReminderOperations } from "@sharadox/reminder-web-library/reminde
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
+import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -86,6 +88,8 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   reminder: "job",
   party: "client",
   "work-type": "configuration",
+  "payment-schedule": "configuration",
+  "terms-version": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -267,7 +271,7 @@ const PRICED = new Set([
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
-const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>)[] = [
+const LIBRARIES: ((options: PlatformOptions, server: PlatformServer) => Record<string, LibraryOperation>)[] = [
   (options: PlatformOptions) => createWorkOperations(options.workOperations),
   (options: PlatformOptions) => createStockOperations(options.stock),
   (options: PlatformOptions) => createPaymentOperations(options.payment),
@@ -279,7 +283,8 @@ const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>
   () => createPartyOperations(),
   () => createWorkTypeOperations(),
   (options: PlatformOptions) => createJobLinkOperations(options),
-] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
+  (_options: PlatformOptions, server: PlatformServer) => createConfigurationOperations(server),
+] as unknown as ((options: PlatformOptions, server: PlatformServer) => Record<string, LibraryOperation>)[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;
 
@@ -330,6 +335,28 @@ function namedFeed(operation: LibraryOperation, server: PlatformServer): Library
     }),
     run: (database, input, context) =>
       readPlatformFeed({ ...server, database: database as PlatformServer["database"] }, context, input as never),
+  };
+}
+
+/**
+ * The work's configuration with the ids of its rows (`readConfigurationIds`): `ids.taxRates`, `ids.taskTypes` and
+ * `ids.itemTypes`, each by identifier, as the operations that take them need.
+ */
+function configurationWithIds(operation: LibraryOperation): LibraryOperation {
+  return {
+    ...operation,
+    description: `${operation.description} With \`ids\`: each tax rate's, task type's and item type's row id by its identifier.`,
+    output: (operation.output as z.ZodObject).extend({
+      ids: z.object({
+        taxRates: z.record(z.string(), z.uuid()),
+        taskTypes: z.record(z.string(), z.uuid()),
+        itemTypes: z.record(z.string(), z.uuid()),
+      }),
+    }),
+    run: async (database, input, context) => ({
+      ...((await operation.run(database, input, context)) as object),
+      ids: await readConfigurationIds(database as Kysely<PlatformDatabase>),
+    }),
   };
 }
 
@@ -386,9 +413,14 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
     const on = database === server.database ? server : { ...server, database };
     const flow = createPlatformFlow(on, input);
     const operations = new Map<string, LibraryOperation>();
+    const wrap = (operation: LibraryOperation) =>
+      operation.name === "feed-read"
+        ? namedFeed(operation, on)
+        : operation.name === "configuration-read"
+          ? configurationWithIds(operation)
+          : operation;
     for (const library of LIBRARIES)
-      for (const operation of Object.values(library(flow.options)))
-        operations.set(operation.name, operation.name === "feed-read" ? namedFeed(operation, on) : operation);
+      for (const operation of Object.values(library(flow.options, on))) operations.set(operation.name, wrap(operation));
     return { flow, operations };
   };
   const built = new WeakMap<object, ReturnType<typeof build>>();
