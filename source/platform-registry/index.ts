@@ -16,10 +16,16 @@ import { createVisitOperations } from "@sharadox/platform-web-library/visit-oper
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
+import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
+import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
+import { createItemOrderStatusOperations } from "@sharadox/platform-web-library/item-order-status-operation";
+import { clientReferralArrival, staffReferralArrival } from "@sharadox/platform-web-library/referral-arrival-scope";
+import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
+import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -33,6 +39,7 @@ import {
   assignedMaterial,
   assignedTask,
   everyScope,
+  ownJob,
   ownParty,
   ownStaffMember,
   openJob,
@@ -101,9 +108,11 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "terms-version": "configuration",
   "item-type": "configuration",
   "party-choice": "client",
+  file: "job",
   account: "staff-access",
   // Opened by an email's link: no Action (see `link`).
   "document-link": "own-work",
+  "task-type": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -132,6 +141,23 @@ const partyAccess = (way: Way): Access[] => [
   on("client", way, partyRole("client")),
   on("supplier", way, partyRole("supplier")),
   on("referral", way, partyRole("referrer")),
+];
+
+/** Each thing's files, by the thing's own Action in a way (an invoice's document as invoices are recorded). */
+const fileAccess = (way: "read" | "write"): Access[] => [
+  on("job", way, fileOf(["job"])),
+  on("item", way, fileOf(["item"])),
+  on("task", way, fileOf(["task"])),
+  on("approval", way, fileOf(["approval"])),
+  on("supplier-order", way, fileOf(["supplier-order"])),
+  on("client", way, fileOf(["party"])),
+  on("invoice", way === "read" ? "read" : "create", fileOf(["invoice"])),
+  on("referral", way, fileOf(["commission-payout"])),
+];
+/** A file the workshop reads: an open job's, or one of a task it works on. */
+const workshopFileRead = (): Access[] => [
+  on("open-job", "read", openJobFile()),
+  on("assigned-task", "read", assignedTaskFile()),
 ];
 
 /**
@@ -187,7 +213,21 @@ const ACCESS: Record<string, Access[]> = {
   // Scheduling visits is the calendar's.
   "task-visit-list": [on("appointment", "read")],
   "task-appointment-create": [on("appointment", "create")],
-  "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
+  "task-list": [
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("open-job", "read", openJob()),
+    on("own-work", "read", ownJob()),
+  ],
+  // Who calls: any staff Role's reading; the task types' names for staff and clients alike.
+  "staff-own-read": [on("assigned-task", "read"), on("staff", "read"), on("time-entry", "read")],
+  "task-type-list": [
+    on("configuration", "read"),
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("own-work", "read"),
+  ],
+  "appointment-client-list": [on("appointment", "read"), on("own-work", "read", ownParty("clientPartyId"))],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
   "task-start": assigned(on("task", "write"), "write"),
@@ -276,6 +316,35 @@ const ACCESS: Record<string, Access[]> = {
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "staff-role-list": [on("staff-access", "read")],
+  "item-order-status-list": [
+    ...ownWork(on("item", "read"), "read", ownThing("job", "jobId")),
+    on("open-job", "read", openJob()),
+  ],
+  "job-referral-set": [
+    on("referral", "write", staffReferralArrival()),
+    on("job", "write", staffReferralArrival()),
+    on("own-work", "write", clientReferralArrival()),
+  ],
+  "job-referral-delete": [
+    on("referral", "write"),
+    on("job", "write"),
+    on("own-work", "write", ownThing("job", "jobId")),
+  ],
+  "referral-code-request": [on("referral", "create"), on("own-referral", "create", ownParty("referrerPartyId"))],
+  "file-list": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
+  "file-read": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
+  "file-upload-create": [
+    ...fileAccess("write"),
+    on("assigned-task", "write", assignedTaskFile()),
+    on("stock-arrival", "create", fileOf(["supplier-order"])),
+  ],
+  "file-upload-complete": [
+    ...fileAccess("write"),
+    on("assigned-task", "write", assignedTaskFile()),
+    on("stock-arrival", "create", fileOf(["supplier-order"])),
+  ],
+  "file-delete": [...fileAccess("write"), on("assigned-task", "write", assignedTaskFile())],
+  "file-visibility-set": fileAccess("write"),
   "staff-role-add": [on("staff-access", "write")],
   "staff-role-remove": [on("staff-access", "write")],
   "team-create": [on("staff", "write")],
@@ -287,6 +356,7 @@ const ACCESS: Record<string, Access[]> = {
 /** The operations whose output holds prices: shown only with `price:read`, or to the client whose work it is. */
 const PRICED = new Set([
   "job-read",
+  "job-referral-set",
   "job-payment-request-list",
   "job-invoice-list",
   "job-referral-read",
@@ -340,6 +410,10 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
   (options: PlatformOptions) => createMaterialOperations(options),
   (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
+  (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
+  (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
+  (_options: PlatformOptions, _server: PlatformServer, flow: PlatformFlow) => createJobReferralOperations(flow),
+  () => createItemOrderStatusOperations(),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

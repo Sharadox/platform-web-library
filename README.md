@@ -193,6 +193,30 @@ all read it.
   (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
   identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
   `administrator`, `manager` and `manufacturer` Roles, for tests.
+- **`file-operation`** `createFileOperations(server)`: files through file-web-library, each on a thing
+  (**`file-thing`** `FILE_THINGS`: `job`, `item`, `task`, `approval`, `supplier-order`, `party` linked by their tables;
+  `invoice` and `commission-payout` documents, unlinked, whose id goes to `invoice-record` or the payout):
+  `file-upload-create` (a presigned address for the bytes; refused `upload-<reason>`), `file-upload-complete` (checked,
+  stored, linked; `staffOnly` keeps it from the client), `file-list` (a thing's files), `file-read` (an address for 60
+  seconds), `file-delete` (object first, then row; refused `file-kept` while something holds it, `file-storage` when
+  the object stays) and `file-visibility-set`. Access goes by the thing's own Action (an invoice's document by
+  `invoice:create`, a payout's by `referral:write`); the workshop reads open jobs' files and adds its assigned tasks'
+  (`open-job`, `assigned-task`, through **`file-scope`**'s `openJobFile`, `assignedTaskFile`); a client reads the files
+  of their own work not kept for staff (`own-work`, `ownWorkFile`). No amounts.
+- **`job-referral-operation`** `createJobReferralOperations(flow)`: `job-referral-set` (a referral code on a job
+  before it is accepted: the client's typed coupon or remembered `link` on their own job through `own-work`, or staff's
+  through `referral:write` or `job:write`, always recorded as `manual`; its discount added (none at zero), replacing the
+  code before and its discount; a link never replaces a code already there, `job-referral-taken`; an open sent
+  quotation sent again as a new version, its id answered; priced), `job-referral-delete` (taking it away before
+  acceptance, its discount too; `job-referral-missing`) and `referral-code-request` (a referrer's Ask for a Code,
+  `own-referral:create` for their own Party or `referral:create`: a code at once with `referral.selfService`, else a
+  lead for staff, `source: "referral"`, message `referral-code-request`; `party-missing`). **`referral-arrival-scope`**
+  `staffReferralArrival`, `clientReferralArrival`.
+- **`item-order-status-operation`** `createItemOrderStatusOperations()`: `item-order-status-list` (`{ jobId }`: each
+  item with the materials bought for it from suppliers, through `item_supplier_order_line` or its tasks'
+  `task_material_line`, once each: the material's name, the quantity ordered and arrived, and `to-order`, `ordered`,
+  `arrived` (in full) or `canceled`; never a cost or a supplier), for staff (`item:read`), the workshop's open jobs and
+  the job's client (`own-work`). Refused `job-missing`.
 - **`people-operation`** `createPeopleOperations(server, { send? })`: `party-choice-list` (accounts whose verified
   Emails match several clients, with their Name, Identifier, Emails and the clients; `client:read`),
   `party-choice-resolve` (staff choose: the account linked, the choice closed, `your-work-is-here` sent through
@@ -256,11 +280,19 @@ stockItemIds)`.
   visit task's appointment through `appointment-create`, a time or slots, at the job's address unless another is
   given, once while it stands; refusals `task-missing`, `task-not-visit`, `task-appointment-exists`,
   `address-missing`). **`platform-scope`** also exports `isOpenJob(database, jobId)`.
+- **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
+  what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
+  or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type
+  with its words in `locale`, the company's first unless given, at `/api/task-type/list`; staff and clients alike) and
+  `appointment-client-list` (the visits booked for a client's jobs' tasks through `task_appointment`, by start, within
+  `from`/`to` when given: `appointment:read` for any client's or every one, `own-work:read` narrowed to the caller's
+  Party). `task-list` also takes `own-work:read` with `ownJob()`: a client lists the tasks of their own job, by the
+  job or one of its items.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
 - **`platform-scope`** `ownParty(field, unless?)`, `ownThing(thing, field)`, `everyScope(...scopes)`,
-  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
+  `assignedTask()`, `assignedMaterial()`, `ownStaffMember()`, `ownTimeEntry()`, `ownJob()` (the job named directly, by an item or by a task, is one of the caller's Parties'), `partyRole(role)`, `NO_PARTY_ID` (a client without a Party
   sees empty lists).
 - **`caller-party-read`** `readCallerParties(database, accountId)` → the Party linked to the account
   (`party_account`), then the companies it speaks for. **`owner-read`** `readOwnerParties(database, thing, id)` → the

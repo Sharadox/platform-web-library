@@ -2,9 +2,25 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.15
+## 0.3.18
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
+## 0.3.17
+
+`item-order-status-list`: the materials bought from suppliers for each of a job's items, to order, ordered, arrived or canceled, with no cost or supplier, for staff, the workshop's open jobs and the job's client.
+
+## 0.3.16
+
+Referral operations: `job-referral-set` (a code on a job before acceptance: the client's coupon or link on their own work, staff's by hand; its discount added and an open quotation sent again as a new version; priced), `job-referral-delete` and `referral-code-request` (Ask for a Code: a lead for staff, or a code at once with `referral.selfService`).
+
+## 0.3.15
+
+File operations: `file-upload-create`, `file-upload-complete`, `file-list`, `file-read`, `file-delete` and `file-visibility-set` on a job, item, task, approval, supplier order, client, invoice or commission payout, by the thing's own Action; the workshop's open jobs and assigned tasks; a client's own work, never a staff-only file. file-web-library 0.1.4's development build.
+
+## 0.3.14
+
+Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
 
 ## 0.3.13
 

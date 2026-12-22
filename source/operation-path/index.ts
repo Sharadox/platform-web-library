@@ -41,6 +41,8 @@ export const PLATFORM_OBJECTS = [
   "party-choice",
   "account",
   "document-link",
+  "task-type",
+  "file",
 ] as const;
 
 const LONGEST_FIRST = [...PLATFORM_OBJECTS].sort((first, second) => second.length - first.length);
