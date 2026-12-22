@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.29
+
+`llms.txt` names each module once, grouped (setup and API, tests, the flow, operations, files, screens), instead of one long line with repeated runs; a test keeps it so.
+
 ## 0.3.26
 
 interface-web-library 0.5.3: one copy.
