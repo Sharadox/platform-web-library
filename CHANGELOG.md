@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.14
+## 0.3.15
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
+
+## 0.3.13
+
+The Clients, Leads and Configuration screens: `ClientListPage`, `ClientPage`, `LeadPage` (Make a Quotation makes the client and a draft job) and `ConfigurationPage` (staff work types, and Account links for `staff-access:write`); staff edits marked `configuration_edited`; a way that only needs a fresh Authentication counts as the account's on screens.
 
 ## 0.3.12
 

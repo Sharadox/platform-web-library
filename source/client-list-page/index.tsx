@@ -1,0 +1,76 @@
+import { Suspense } from "react";
+import { ClientAdd } from "@sharadox/platform-web-library/client-add";
+import { ClientSearch } from "@sharadox/platform-web-library/client-search";
+import { CLIENT_LIST_SECTIONS } from "@sharadox/platform-web-library/client-words";
+import { PartyListView } from "@sharadox/platform-web-library/party-list-view";
+import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
+import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import styles from "./index.module.scss";
+import type { Page } from "@sharadox/interface-web-library/page/type";
+import type { PartyRole, PartySummary } from "@sharadox/party-web-library/party/type";
+import type { ClientListPageProperties } from "@sharadox/platform-web-library/client-list-page/type";
+
+/** Each section's role and the Action that reads it (parties are the client's, the supplier's or the referral's). */
+const LISTS: readonly { key: string; role: PartyRole; action: string }[] = [
+  { key: "clients", role: "client", action: "client" },
+  { key: "suppliers", role: "supplier", action: "supplier" },
+  { key: "referrers", role: "referrer", action: "referral" },
+];
+
+const NO_PAGE: Page<PartySummary> = { items: [], nextCursor: null };
+
+/**
+ * The Clients area's page body (`/<locale>/client`): the search and Add (party-web-library's `PartyForm`) first,
+ * then Clients, Suppliers and Referrers (`CLIENT_LIST_SECTIONS`), each its role's parties in party-web-library's
+ * table, a page at a time (`party-list`, narrowed by `search`). A list the account may not read is never read and
+ * says so; Add shows only to an account that may add a client, a supplier or a referrer.
+ *
+ * @example
+ * // src/app/[locale]/(platform)/client/page.tsx
+ * <ClientListPage screen={screen} search={(await searchParams).search} />
+ */
+export function ClientListPage({ screen, search }: ClientListPageProperties) {
+  const { locale, perform } = screen;
+  const adding = readScreenWays(screen, {
+    add: LISTS.map(({ action }) => ({ action, way: "create" as const })),
+  }).then(({ add }) => add);
+  const label = (key: string) => say(CLIENT_LIST_SECTIONS.find((section) => section.key === key)!.label, locale);
+  return (
+    <>
+      <div className={styles.toolbar}>
+        <div className={styles.search}>
+          <ClientSearch locale={locale} search={search} />
+        </div>
+        <Suspense>
+          <ClientAdd locale={locale} allowed={adding} perform={perform} />
+        </Suspense>
+      </div>
+      {LISTS.map(({ key, role, action }) => {
+        const allowed = screen.may(action, "read");
+        const parties = allowed.then((may) =>
+          may ? screen.read<Page<PartySummary>>("party-list", { role, ...(search ? { search } : {}) }) : NO_PAGE,
+        );
+        return (
+          <PlatformSection
+            key={key}
+            id={key}
+            title={label(key)}
+            loading={say(PLATFORM_WORDS.common.loading, locale)}
+            unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+          >
+            <PartyListView
+              locale={locale}
+              role={role}
+              caption={label(key)}
+              allowed={allowed}
+              parties={parties}
+              perform={perform}
+              {...(search ? { search } : {})}
+            />
+          </PlatformSection>
+        );
+      })}
+    </>
+  );
+}

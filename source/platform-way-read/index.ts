@@ -6,8 +6,9 @@ import type { PlatformWay, PlatformWays } from "@sharadox/platform-web-library/p
 
 /**
  * Whether an Access may do each way of the platform's Actions asked (the account system's `may`), for screens that
- * show what the account can't do as disabled up front. No Access may do nothing. The server still refuses every
- * operation itself.
+ * show what the account can't do as disabled up front. A way that only waits for a fresh Authentication
+ * (`configuration:write`, `staff:write`) is the account's: the screen shows it, and the server's `authentication`
+ * refusal asks to confirm it's you. No Access may do nothing. The server still refuses every operation itself.
  *
  * @example
  * await readPlatformWays(server, access, [{ action: "job", way: "create" }]); // { "job:create": true }
@@ -28,7 +29,7 @@ export async function readPlatformWays(
           way,
         }),
       );
-      return answer.allowed;
+      return answer.allowed || answer.reason === "authentication";
     }),
   );
   return Object.fromEntries(ways.map(({ action, way }, index) => [`${action}:${way}`, answers[index]!]));
