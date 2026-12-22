@@ -238,7 +238,9 @@ all read it.
   cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
   as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
   `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
-  `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
+  `report-ledger-export` (the payments received in a span), `report-invoice-export` (the documents dated in a span,
+  newest first, every state, with Finance's Download Documents columns: number, ATCUD, type, state, date, client,
+  total, VAT, currency; `report:read`, priced). **`payment-reference`** `paymentReference(source)`.
 - **`document-link-operation`** `createDocumentLinkOperations(options, server)`: the operations an email's link opens
   without signing in (`link: true` on the operation: no access alternatives, served without an Access, rate limited
   per address, `x-platform-access: ["link"]` and no security in OpenAPI): `document-link-read` (`{ link }` → the

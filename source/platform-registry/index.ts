@@ -366,6 +366,7 @@ const PRICED = new Set([
   "report-profit-export",
   "report-time-export",
   "report-ledger-export",
+  "report-invoice-export",
   "job-total-read",
   "item-list",
   "item-read",

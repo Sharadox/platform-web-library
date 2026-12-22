@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.23
+
+`report-invoice-export`: the documents (invoices, invoice-receipts, receipts and credit notes, every state) dated in a span as a CSV file, newest first, with Finance's Download Documents columns in the language asked for, formula cells kept as text (`report:read`, priced).
+
 ## 0.3.22
 
 A new item's usual materials: accepting a quotation or applying a change order puts each new item's item type materials whose SKU the catalogue has on the item's first task (taken from stock, the item's quantity); `copyItemTypeMaterials`.
