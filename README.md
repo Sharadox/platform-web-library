@@ -40,6 +40,7 @@ A company's whole setup is one `PlatformConfiguration` (`platform-configuration/
 | `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots |
 | `documents`                                                             | The legal details, look (logo, fonts, colors) and terms on its documents and emails (see Documents)                                                  |
 | `previewAccounts`                                                       | Test accounts and their Roles, made off production only                                                                                              |
+| `previewStaff`                                                          | Those test accounts (or the owner's) as staff members: work types and hourly cost, made off production only                                          |
 | `words`                                                                 | Every identifier's words in each locale                                                                                                              |
 
 ## Database
@@ -230,6 +231,14 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   gives the owner the `ownerRoles`, then writes the Role links, the work's configuration, the work types
   (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, and off `index` seeds
   once.
+- **`preview-staff-seed`** `seedPreviewStaff(server)` → how many it made: off `index`, the configuration's
+  `previewStaff` as staff members, each with the Name of the account whose Email it gives, linked to it, with its work
+  types and its hourly cost from today; an account with a staff member already, or an Email no account has yet, is
+  left. `seedPlatform` runs it every time (seeded or not), so `preparePlatform` and the test-data reset bring the
+  team back.
+- **`numbering-start-write`** `writeNumberingStart(database, configuration)`: a running count (`yearly: false`)
+  carries on from the company's own (`quotation.continueFrom`: `{ quotation: 53 }` makes the next quotation 54),
+  written once before the count starts, never moving it; `preparePlatform` and the reset run it.
 - **`work-type-configuration-write`** `writeWorkTypes(database, workTypes)`: the work types exactly the
   configuration's, each grouping exactly its task types; one left out goes with its staff members' links.
   **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.

@@ -1,4 +1,5 @@
 import { sql, type Kysely } from "kysely";
+import { writeNumberingStart } from "@sharadox/platform-web-library/numbering-start-write";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { removeFiles } from "@sharadox/file-web-library/file-delete";
 import { uploadKey } from "@sharadox/file-web-library/file-key";
@@ -114,7 +115,8 @@ async function deleteData(database: Kysely<PlatformDatabase>): Promise<void> {
  * `index`). It deletes every row but the configuration (`PLATFORM_CONFIGURATION_TABLES`) and the migration records,
  * then every file the configuration doesn't keep (`removeFiles`: each object deleted and confirmed gone before its row
  * goes, so a storage that fails leaves the files' rows to try again) and every unfinished upload (its object first),
- * then the addresses nothing uses, then seeds again (`seedPlatform`).
+ * then the addresses nothing uses, then starts the running counts where the company's stood
+ * (`writeNumberingStart`) and seeds again (`seedPlatform`).
  *
  * @example
  * const reset = await resetPlatform(server); // { reset: true, files: 12 }
@@ -151,6 +153,7 @@ export async function resetPlatform(server: PlatformServer): Promise<PlatformRes
     await database.deleteFrom("upload").where("id", "=", upload.id).execute();
   }
   await deleteUnusedAddresses(database);
+  await writeNumberingStart(database, server.configuration);
   await seedPlatform(server);
   return { reset: true, files: removed.count };
 }
