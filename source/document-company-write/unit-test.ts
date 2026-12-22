@@ -16,7 +16,7 @@ test("writes the company block and the legal footer from the configuration", () 
       { label: "IBAN", value: "PT50 0002 0123 1234 5678 9015 4" },
     ],
     footer:
-      "Example Workshop, Lda. · Rua do Comércio 1, 8135-000 Almancil · NIPC 501964843\nRegistada na Conservatória do Registo Comercial de Loulé · Capital Social 5 000,00 €",
+      "Example Workshop, Lda. · Rua do Comércio 1, 8135-000 Almancil · NIPC 501964843 · Registada na Conservatória do Registo Comercial de Loulé · Capital Social 5 000,00 €",
   });
 });
 
