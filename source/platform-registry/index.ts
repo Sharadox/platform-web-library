@@ -11,6 +11,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
@@ -85,6 +86,7 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   reminder: "job",
   party: "client",
   "work-type": "configuration",
+  "item-type": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -149,6 +151,15 @@ const ACCESS: Record<string, Access[]> = {
   "quotation-accept": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-decline": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-view-record": ownWork(on("quotation", "read"), "read", ownThing("quotation", "quotationId")),
+  "task-material-list": [
+    on("task", "read"),
+    on("assigned-task", "read", assignedTask()),
+    on("open-job", "read", openJob()),
+  ],
+  // Stock set aside and supplier lines (with costs) are the stock's and the orders' staff's.
+  "item-reservation-list": [on("stock", "read")],
+  "item-reservation-create": [on("stock", "write")],
+  "item-supplier-line-list": [on("supplier-order", "read")],
   "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
@@ -254,6 +265,7 @@ const PRICED = new Set([
   "supplier-order-arrival-record",
   "stock-item-list",
   "stock-item-read",
+  "item-supplier-line-list",
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
@@ -268,6 +280,7 @@ const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>
   () => createReminderOperations(),
   () => createPartyOperations(),
   () => createWorkTypeOperations(),
+  (options: PlatformOptions) => createMaterialOperations(options),
 ] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

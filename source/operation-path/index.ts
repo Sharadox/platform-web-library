@@ -35,6 +35,7 @@ export const PLATFORM_OBJECTS = [
   "reminder",
   "party",
   "work-type",
+  "item-type",
 ] as const;
 
 const LONGEST_FIRST = [...PLATFORM_OBJECTS].sort((first, second) => second.length - first.length);

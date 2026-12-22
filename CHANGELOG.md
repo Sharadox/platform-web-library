@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.5
+
+Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0007-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
 ## 0.2.4
 
 Preview staff: `previewStaff` (each test account's Email, work types and hourly cost) made off production by the new `seedPreviewStaff` (`preview-staff-seed`), which `seedPlatform` runs every time, so preparing and the test-data reset bring the team back; checked by `checkPlatformConfiguration`. And running counts that carry on from the company's own: `quotation.continueFrom` (`{ quotation: 53 }` makes the next quotation 54), written once by `writeNumberingStart` (`numbering-start-write`) on preparing and after a reset.
