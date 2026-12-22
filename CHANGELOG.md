@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.7
+
+Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0007-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
 ## 0.2.6
 
 Configuration operations: `configuration-read` answers the ids of its tax rates, task types and item types (`ids`); `payment-schedule-read` and `payment-schedule-update` (staff's schedule, kept by later preparing) and `terms-version-list`; `OWNER_ROLE_CONFIGURATION` for tests with the owner's three Roles.

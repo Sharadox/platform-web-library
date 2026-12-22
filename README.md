@@ -68,6 +68,10 @@ payment, invoice, referral, schedule, lead, reminder, then the platform's own (`
    schema, now and later.
 5. `0005-work-type`: `work_type`, `work_type_task_type` (from the configuration) and `work_type_staff_member` (set in
    the Staff area): what staff make, apart from their Roles.
+6. `0006-task-blocked`: `task_blocked_seen` (the open tasks seen blocked, so staff hear once each becomes ready).
+7. `0007-item-type-material`: `item_type_material` (the materials an item type usually needs, in order, from the
+   configuration's `itemTypes[].materials`) with the presences `item_type_material_required` and
+   `item_type_material_stock_item` (the catalogue item's SKU, kept as text: the catalogue is staff's).
 
 A lead's `lead_quoted.job_id` is the job–lead link (there is no `job_lead`).
 
@@ -189,6 +193,21 @@ all read it.
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
   `job-cancel` calls `onJobCanceled` after; anything else just runs.
+- **`material-operation`** `createMaterialOperations(options)`, the platform's own operations on materials (links no
+  domain library holds): `task-material-list` (a task's, an item's or a job's materials with `readTaskMaterials`'
+  states and places, no costs: `task:read`, `assigned-task:read` for the caller's tasks, `open-job:read`),
+  `task-material-add` (from stock, or bought on a supplier order line of the same stock item, which then names the
+  item too) and `task-material-remove` (`task:write`), `item-reservation-list` (`stock:read`) and
+  `item-reservation-create` (`stock:write`: `item_stock_reservation`; `stock-reservation-release` frees it),
+  `item-supplier-line-list` (`supplier-order:read`, priced), `item-type-material-list` (`configuration:read`, at
+  `/api/item-type/material-list`). The owner's manufacturer reads its tasks' and open jobs' materials and nothing more
+  of stock. **`task-material-read`** `readTaskMaterials(database, taskIds)` → `TaskMaterial[]` (bought: its line's
+  `pending`, `partly-arrived` or `arrived`, with the expected day; from stock: `in-stock`, or `short` when the free
+  stock less other items' open reservations doesn't cover it), which `readOutsideBlockers` reads too.
+  **`item-type-material-write`** `writeItemTypeMaterials(database, itemTypes)` (by `preparePlatform`),
+  **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
+  stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
+stockItemIds)`.
 - **`operation-path`** `operationPath(name)` (`payment-request-checkout-create` → `/api/payment-request/checkout-create`,
   the longest of `PLATFORM_OBJECTS` first), `operationMethods(name)` (`GET` and `POST` for reads and lists).
 - **`operation-index`** `indexPlatformOperations(operations)` → a `PlatformRegistry`, refusing a duplicate name or path.
