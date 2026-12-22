@@ -4,7 +4,7 @@ import { createTestPdf } from "@sharadox/file-web-library/test-pdf";
 import { insertFile } from "@sharadox/file-web-library/file-record";
 import { createParty } from "@sharadox/party-web-library/party-create";
 import { linkAccountParty } from "@sharadox/platform-web-library/account-party-link";
-import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
+import { createFileOperations, PLATFORM_UPLOAD_LIMITS } from "@sharadox/platform-web-library/file-operation";
 import { answerPlatformApi } from "@sharadox/platform-web-library/platform-api-answer";
 import { createPlatformRegistry } from "@sharadox/platform-web-library/platform-registry";
 import { createTestAcceptedJob } from "@sharadox/platform-web-library/test-platform-flow";
@@ -338,4 +338,113 @@ test("lets a client upload to their own job, its items and approvals, checked fo
     (await call(client, "/api/file/upload-complete", { uploadId: started.uploadId, thing: "job", thingId: otherJobId }))
       .status,
   ).toBe(403);
+});
+
+test("refuses SVG on every thing, by its declared type and by its bytes", async () => {
+  const svg = await createTestImage("svg");
+  for (const [thing, thingId] of [
+    ["item", itemId],
+    ["task", taskId],
+    ["job", jobId],
+  ] as const)
+    expect(
+      await upload(manager, { thing, thingId }, svg, { fileName: "logo.svg", contentType: "image/svg+xml" }),
+      thing,
+    ).toMatchObject({ status: 409, body: { refused: "upload-type" } });
+  // An SVG named and declared as a photo is refused by what its bytes are.
+  expect(
+    (await upload(manager, { thing: "item", thingId: itemId }, svg, { fileName: "logo.png", contentType: "image/png" }))
+      .body.refused,
+  ).toMatch(/^upload-(type|mismatch)$/);
+});
+
+test("takes the Files section's limits: images 25 MiB and 12,000 px a side, PDFs 20 MiB", async () => {
+  expect(PLATFORM_UPLOAD_LIMITS).toEqual({
+    maximumBytes: 25 * 1024 * 1024,
+    maximumPdfBytes: 20 * 1024 * 1024,
+    maximumWidth: 12_000,
+    maximumHeight: 12_000,
+    maximumPixels: 12_000 * 12_000,
+    maximumFilesPerThing: 50,
+  });
+  const start = (input: object) => call(manager, "/api/file/upload-create", { thing: "job", thingId: jobId, ...input });
+  const photo = { fileName: "wall.jpg", contentType: "image/jpeg" };
+  const pdf = { fileName: "plan.pdf", contentType: "application/pdf" };
+  expect((await start({ ...photo, byteSize: 25 * 1024 * 1024 })).status).toBe(200);
+  expect((await start({ ...photo, byteSize: 25 * 1024 * 1024 + 1 })).body).toEqual({ refused: "upload-size" });
+  expect((await start({ ...pdf, byteSize: 20 * 1024 * 1024 })).status).toBe(200);
+  expect((await start({ ...pdf, byteSize: 20 * 1024 * 1024 + 1 })).body).toEqual({ refused: "upload-size" });
+  // Completing checks with the same limits: wider than file-web-library's 4096 px and larger than its 5 MiB pass.
+  const wide = await upload(
+    manager,
+    { thing: "item", thingId: itemId },
+    await createTestImage("png", { width: 5000, height: 1 }),
+  );
+  expect(wide.status).toBe(200);
+  const tall = await upload(
+    manager,
+    { thing: "item", thingId: itemId },
+    await createTestImage("heic", { width: 12_000, height: 12_000 }),
+    {
+      fileName: "wall.heic",
+      contentType: "image/heic",
+    },
+  );
+  expect(tall.status).toBe(200);
+  const tooTall = await upload(
+    manager,
+    { thing: "item", thingId: itemId },
+    await createTestImage("heic", { width: 1, height: 12_001 }),
+    {
+      fileName: "wall.heic",
+      contentType: "image/heic",
+    },
+  );
+  expect(tooTall.body).toEqual({ refused: "upload-dimensions" });
+  const big = createTestPdf({ objects: [`(${"a".repeat(6 * 1024 * 1024)})`] });
+  expect((await upload(manager, { thing: "job", thingId: jobId }, big, pdf)).status).toBe(200);
+});
+
+test("keeps at most 50 files per thing, at the start and again at the end of an upload", async () => {
+  const { approvalId } = (
+    await call(manager, "/api/approval/create", { jobId, title: "Legs", kind: "material", itemIds: [itemId] })
+  ).body.result! as { approvalId: string };
+  const fileServer = { database: test_.platform.database, ...test_.server.files, area: "platform" };
+  const add = async () => {
+    const { fileId } = await insertFile(fileServer, { thing: "approval-file", contentType: "image/png", byteSize: 4 });
+    await test_.platform.database
+      .insertInto("file_approval")
+      .values({ file_id: fileId, approval_id: approvalId })
+      .execute();
+  };
+  for (let count = 0; count < 49; count += 1) await add();
+  const photo = await createTestImage("png");
+  const started = (
+    await call(manager, "/api/file/upload-create", {
+      thing: "approval",
+      thingId: approvalId,
+      fileName: "sofa.png",
+      contentType: "image/png",
+      byteSize: photo.length,
+    })
+  ).body.result! as { uploadId: string; address: { url: string } };
+  // Another file arrives in between: the 50th is the one already there, so this one is refused at completion.
+  await add();
+  await storage().put(new URL(started.address.url).pathname.slice(1), photo, "image/png");
+  expect(
+    await call(manager, "/api/file/upload-complete", {
+      uploadId: started.uploadId,
+      thing: "approval",
+      thingId: approvalId,
+    }),
+  ).toEqual({ status: 409, body: { refused: "file-limit", detail: { thing: "approval", maximum: 50 } } });
+  expect((await call(manager, "/api/file/list", { thing: "approval", thingId: approvalId })).body.result).toMatchObject(
+    {
+      items: { length: 50 },
+    },
+  );
+  expect((await upload(manager, { thing: "approval", thingId: approvalId }, photo)).body).toEqual({
+    refused: "file-limit",
+    detail: { thing: "approval", maximum: 50 },
+  });
 });
