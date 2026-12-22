@@ -195,6 +195,15 @@ all read it.
   `invoice:create`, a payout's by `referral:write`); the workshop reads open jobs' files and adds its assigned tasks'
   (`open-job`, `assigned-task`, through **`file-scope`**'s `openJobFile`, `assignedTaskFile`); a client reads the files
   of their own work not kept for staff (`own-work`, `ownWorkFile`). No amounts.
+- **`job-referral-operation`** `createJobReferralOperations(flow)`: `job-referral-set` (a referral code on a job
+  before it is accepted: the client's typed coupon or remembered `link` on their own job through `own-work`, or staff's
+  through `referral:write` or `job:write`, always recorded as `manual`; its discount added (none at zero), replacing the
+  code before and its discount; a link never replaces a code already there, `job-referral-taken`; an open sent
+  quotation sent again as a new version, its id answered; priced), `job-referral-delete` (taking it away before
+  acceptance, its discount too; `job-referral-missing`) and `referral-code-request` (a referrer's Ask for a Code,
+  `own-referral:create` for their own Party or `referral:create`: a code at once with `referral.selfService`, else a
+  lead for staff, `source: "referral"`, message `referral-code-request`; `party-missing`). **`referral-arrival-scope`**
+  `staffReferralArrival`, `clientReferralArrival`.
 - **`people-operation`** `createPeopleOperations(server, { send? })`: `party-choice-list` (accounts whose verified
   Emails match several clients, with their Name, Identifier, Emails and the clients; `client:read`),
   `party-choice-resolve` (staff choose: the account linked, the choice closed, `your-work-is-here` sent through

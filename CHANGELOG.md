@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.7
+
+Referral operations: `job-referral-set` (a code on a job before acceptance: the client's coupon or link on their own work, staff's by hand; its discount added and an open quotation sent again as a new version; priced), `job-referral-delete` and `referral-code-request` (Ask for a Code: a lead for staff, or a code at once with `referral.selfService`).
+
 ## 0.3.6
 
 File operations: `file-upload-create`, `file-upload-complete`, `file-list`, `file-read`, `file-delete` and `file-visibility-set` on a job, item, task, approval, supplier order, client, invoice or commission payout, by the thing's own Action; the workshop's open jobs and assigned tasks; a client's own work, never a staff-only file. file-web-library 0.1.4's development build.
