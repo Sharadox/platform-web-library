@@ -614,6 +614,44 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
 - Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
   Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
 
+#### Your Work (Clients)
+
+The client's own pages, in plain, friendly words, phone first. Every read and change goes through the registry's
+`own-work` operations, which narrow them to the account's Parties; amounts are the client's own, so they always show.
+Each single-thing page shows its thing once it is the caller's, else one card (**`work-sign-in-gate`**
+`WorkSignInGate({ locale, access, signInHref?, quiet?, children })`, from **`work-access-read`** `readWorkAccess(read)`
+→ `open`, `sign-in`, `not-yours` or `missing`): a visitor without a session is asked to sign in and comes back.
+
+- **`platform-welcome-page`** `PlatformWelcomePage({ locale, signInHref })`: the signed-out `/<locale>`, what the
+  platform is for a client, with Sign In.
+- **`work-page`** `WorkPage({ screen })` (`/<locale>/work`) and `WORK_SECTIONS`: To Do (overdue payments, quotations to
+  answer, approvals waiting, payments due), Active Jobs, Past Jobs and Quotations, as cards (**`work-entry-list`**
+  `WorkEntryList`, written by **`work-entry-write`** `writeWorkEntries`). Reads `job-list`, `quotation-list`,
+  `payment-request-list`, and `approval-list` (sent) per open job. An account with no linked Party gets empty lists
+  that say to ask for the link.
+- **`work-job-page`** `WorkJobPage({ screen, jobId, signInHref?, methods? })` (`/<locale>/work/<jobId>`) and
+  `WORK_JOB_SECTIONS`: Status (**`work-job-status`**: state, start, estimated finish, tasks done over all), Pieces
+  (**`work-item-list`**: each with its steps as a `TaskStrip` and what it waits for, `BlockerList` for the client),
+  Approvals, Payments (**`work-payment-list`**, client `PaymentRequestCard`s with Pay), Invoices (`InvoiceLedger`) and
+  Documents (the job's quotations and the terms accepted, **`work-job-entry-write`**). Reads `job-read`, `item-list`,
+  `task-list` and `feed-read` (names; refused for a client today, so the pieces show alone), `approval-list`,
+  `payment-request-list`, `invoice-list`, `quotation-list`, `quotation-read`.
+- **`quotation-page`** `QuotationPage({ screen, quotationId, signInHref?, termsHref? })` (`/<locale>/quotation/<id>`):
+  **`work-quotation-view`** `WorkQuotationView`, work-web-library's `QuotationClientView` with `quotation-accept`
+  (typed name, terms, early start) and `quotation-decline`; the PDF and terms at `/file/<id>.pdf`
+  (**`document-file-path`** `documentFilePath`).
+- **`payment-request-page`** `PaymentRequestPage({ screen, paymentRequestId, signInHref?, methods? })`: a client
+  `PaymentRequestCard` with Pay (`payment-request-read`, `payment-request-checkout-create`).
+- **`approval-page`** `ApprovalPage({ screen, approvalId, signInHref? })`: **`work-approval-view`** `WorkApprovalView`,
+  work-web-library's `ApprovalView` with `approval-approve` and `approval-reject` (with a comment); reads
+  `approval-read` and `change-order-read`.
+- **`appointment-page`** `AppointmentPage({ screen, appointmentId, timeZone, durationMinutes, slotsOffered,
+signInHref? })`: a client `AppointmentCard` to pick an offered time (`appointment-read`, `appointment-slot-choose`).
+- Words: **`work-area-words`** `WORK_AREA_WORDS`, `WORK_SECTIONS`, `WORK_JOB_SECTIONS` (for `platformAreas({ sections })`), `sectionTitle(sections, key, locale)`.
+- Not yet, as no operation does it: reading or paying by an email's `?link=` without a session (the pages ask to sign
+  in), a client's tasks and task names, a job's own payment requests and invoices (the client's of every job show),
+  the client's visits and files and photos, and setting a referral code before accepting.
+
 ### Emails and Communications
 
 Every email in English and Portuguese, in email-web-library's one layout and the company's look

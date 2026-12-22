@@ -1,0 +1,39 @@
+import { Button } from "@sharadox/interface-web-library/button";
+import { say } from "@sharadox/platform-web-library/platform-words";
+import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words";
+import styles from "./index.module.scss";
+import type { PlatformWelcomePageProperties } from "@sharadox/platform-web-library/platform-welcome-page/type";
+
+/**
+ * The platform's signed-out home (`/<locale>` without a session): what the platform is for a client, what they do
+ * there (accept quotations, pay, approve, choose visit times, follow each piece, download invoices), and Sign In. No
+ * hooks and no data: the site draws it at once.
+ *
+ * @example
+ * // src/app/[locale]/page.tsx, signed out
+ * <PlatformWelcomePage locale={locale} signInHref={signInAddress(`/${locale}`)} />
+ */
+export function PlatformWelcomePage({ locale, signInHref }: PlatformWelcomePageProperties) {
+  const words = WORK_AREA_WORDS.welcome;
+  return (
+    <section className={styles.welcome} aria-labelledby="platform-welcome-title">
+      <h1 id="platform-welcome-title" className={styles.title}>
+        {say(words.title, locale)}
+      </h1>
+      <p className={styles.text}>{say(words.text, locale)}</p>
+      <ul className={styles.points}>
+        {words.points[locale].map((point) => (
+          <li key={point} className={styles.point}>
+            {point}
+          </li>
+        ))}
+      </ul>
+      <div className={styles["sign-in"]}>
+        <Button href={signInHref} look="primary">
+          {say(WORK_AREA_WORDS.gate.signIn, locale)}
+        </Button>
+        <p className={styles.note}>{say(words.signInText, locale)}</p>
+      </div>
+    </section>
+  );
+}

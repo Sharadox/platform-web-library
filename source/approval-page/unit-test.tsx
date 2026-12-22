@@ -1,0 +1,43 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { ApprovalPage } from "@sharadox/platform-web-library/approval-page";
+import { createFixtureScreen } from "../test-fixture/screen-fixture";
+import { WORK_APPROVAL } from "../test-fixture/work-fixture";
+
+afterEach(cleanup);
+
+const draw = async (results: Record<string, unknown>) =>
+  act(async () =>
+    render(
+      <ApprovalPage screen={createFixtureScreen({ results })} approvalId={WORK_APPROVAL.id} signInHref="/en/sign-in" />,
+    ),
+  );
+
+test("the approval with Approve and Reject", async () => {
+  await draw({
+    "approval-read": (input: unknown) => {
+      expect(input).toEqual({ approvalId: WORK_APPROVAL.id });
+      return WORK_APPROVAL;
+    },
+  });
+  expect(screen.getByRole("region", { name: "Approval" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+});
+
+test("a change order's approval reads its change order", async () => {
+  const asked: unknown[] = [];
+  await draw({
+    "approval-read": { ...WORK_APPROVAL, kind: "change-order", changeOrderId: "change" },
+    "change-order-read": (input: unknown) => {
+      asked.push(input);
+      return Promise.reject(Object.assign(new Error("scope"), { reason: "scope" }));
+    },
+  });
+  expect(asked).toEqual([{ changeOrderId: "change" }]);
+});
+
+test("signed out: Sign In", async () => {
+  await draw({ "approval-read": () => Promise.reject(Object.assign(new Error("access"), { reason: "access" })) });
+  expect(screen.getByRole("link", { name: /Sign In/ })).toBeTruthy();
+});

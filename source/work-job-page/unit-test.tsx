@@ -1,0 +1,82 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
+import { createFixtureScreen } from "../test-fixture/screen-fixture";
+import {
+  WORK_APPROVALS,
+  WORK_INVOICES,
+  WORK_ITEMS,
+  WORK_JOB,
+  WORK_QUOTATION,
+  WORK_QUOTATIONS,
+  WORK_REQUESTS,
+  WORK_TASK_TYPES,
+  WORK_TASKS,
+} from "../test-fixture/work-fixture";
+
+afterEach(cleanup);
+
+const page = <Item,>(items: readonly Item[]) => ({ items, nextCursor: null });
+const refused = (reason: string) => () => Promise.reject(Object.assign(new Error(reason), { reason }));
+
+const RESULTS = {
+  "job-read": (input: unknown) => {
+    expect(input).toEqual({ jobId: WORK_JOB.id });
+    return WORK_JOB;
+  },
+  "item-list": page(WORK_ITEMS),
+  "task-list": page(WORK_TASKS),
+  "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
+  "approval-list": page(WORK_APPROVALS),
+  "payment-request-list": page(WORK_REQUESTS),
+  "invoice-list": page(WORK_INVOICES),
+  "quotation-list": page(WORK_QUOTATIONS.slice(1)),
+  "quotation-read": (input: unknown) => {
+    expect(input).toEqual({ quotationId: WORK_QUOTATIONS[1]!.id });
+    return WORK_QUOTATION;
+  },
+};
+
+const draw = async (results: Record<string, unknown>) => {
+  await act(async () =>
+    render(<WorkJobPage screen={createFixtureScreen({ results })} jobId={WORK_JOB.id} signInHref="/en/sign-in" />),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+};
+
+test("every section of the client's job, from its own reads", async () => {
+  await draw(RESULTS);
+  for (const name of ["Status", "Pieces", "Approvals", "Payments", "Invoices", "Documents"])
+    expect(screen.getByRole("region", { name })).toBeTruthy();
+  expect(screen.getByRole("progressbar")).toBeTruthy();
+  expect(screen.getByText("Strip Old Fabric")).toBeTruthy();
+  expect(screen.getAllByText("Waiting for Your Approval").length).toBe(2);
+  expect(screen.getByText("Terms and Conditions")).toBeTruthy();
+  expect(screen.getAllByText(/2027-0004/).length).toBeGreaterThan(0);
+});
+
+test("without the tasks or their names, the pieces alone; no quotation, no documents", async () => {
+  await draw({
+    ...RESULTS,
+    "task-list": refused("action"),
+    "feed-read": refused("action"),
+    "quotation-list": page([]),
+  });
+  expect(screen.getByText(WORK_ITEMS[0]!.description)).toBeTruthy();
+  expect(screen.queryByText("Strip Old Fabric")).toBeNull();
+  expect(screen.getByText("No Documents Yet")).toBeTruthy();
+});
+
+test("the newest quotation's terms when none is accepted, and its refusal leaves the quotations", async () => {
+  await draw({ ...RESULTS, "quotation-list": page([WORK_QUOTATIONS[2]!]), "quotation-read": refused("scope") });
+  expect(screen.getByText(/Q-2026-0118/)).toBeTruthy();
+  expect(screen.queryByText("Terms and Conditions")).toBeNull();
+});
+
+test("a visitor without a session is asked to sign in, and nothing else shows", async () => {
+  await draw({ ...RESULTS, "job-read": refused("access") });
+  expect(screen.getByRole("heading", { name: "Sign In to Continue" })).toBeTruthy();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(screen.queryByText("No Documents Yet")).toBeNull();
+});

@@ -1,0 +1,11 @@
+@use "style/platform" as *;
+
+:where(.gate) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
