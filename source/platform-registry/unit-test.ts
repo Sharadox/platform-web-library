@@ -11,6 +11,7 @@ import { createPartyOperations } from "@sharadox/party-web-library/party-operati
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
@@ -56,6 +57,7 @@ test("holds every operation of every domain library, once each", () => {
     createPaymentLinkOperations(options),
     createReportOperations(options, server.configuration.company.locales),
     createDocumentLinkOperations(options, server),
+    createMaterialOperations(options),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
@@ -173,6 +175,19 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
   expect(registry.byName.get("item-read")?.prices).toBe(true);
   expect(registry.byName.get("task-read")?.prices).toBe(false);
+  // Materials: the workshop reads its tasks' and open jobs'; stock set aside and supplier lines are staff's.
+  expect(access("task-material-list")).toEqual([
+    ["task", "read", undefined],
+    ["assigned-task", "read", "assigned"],
+    ["open-job", "read", "open-job"],
+  ]);
+  expect(access("task-material-add")).toEqual([["task", "write", undefined]]);
+  expect(access("item-reservation-create")).toEqual([["stock", "write", undefined]]);
+  expect(access("item-supplier-line-list")).toEqual([["supplier-order", "read", undefined]]);
+  expect(registry.byName.get("item-supplier-line-list")?.prices).toBe(true);
+  expect(registry.byName.get("task-material-list")?.prices).toBe(false);
+  expect(access("item-type-material-list")).toEqual([["configuration", "read", undefined]]);
+  expect(registry.byName.get("item-type-material-list")?.path).toBe("/api/item-type/material-list");
 });
 
 test("pages every list: { items, nextCursor }", () => {

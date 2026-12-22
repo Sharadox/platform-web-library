@@ -65,6 +65,9 @@ export const PLATFORM_TABLES = [
   "message_sent",
   "message_send_failed",
   "refund_invoice",
+  "item_type_material",
+  "item_type_material_required",
+  "item_type_material_stock_item",
 ] as const;
 
 /**
@@ -338,6 +341,26 @@ function refundInvoiceMigration(): string {
 }
 
 /**
+ * 0009: the materials an item type usually needs (the configuration's `itemTypes[].materials`), in order: whether
+ * each is required, and the catalogue item it is by SKU when it names one (kept as text: the catalogue is staff's,
+ * and may not have it yet).
+ */
+function itemTypeMaterialMigration(): string {
+  return `
+      ${link(
+        "item_type_material",
+        [key("item_type_id", "item_type"), "position integer not null check (position >= 0)"],
+        ["unique (item_type_id, position)"],
+      )}
+      ${createTypeTable("item_type_material_required", "item_type_material")}
+      ${link("item_type_material_stock_item", [
+        key("item_type_material_id", "item_type_material", "cascade", true),
+        "sku text not null check (length(sku) between 1 and 64)",
+      ])}
+`;
+}
+
+/**
  * 0005: work types (owner's decision, 2026-12-21): what staff make (upholstery, sewing, carpentry), apart from their
  * Roles, which say what they may do. A work type groups task types (`work_type_task_type`, from the configuration) and
  * staff members have work types (`work_type_staff_member`, set in the Staff area); the feed is filtered by them.
@@ -364,7 +387,7 @@ function workTypeMigration(): string {
 /**
  * platform-web-library's own migrations, forward only, applied after every domain library's (`migratePlatform`
  * runs them all in order): the platform's configuration tables, the link tables, the foreign keys the domain
- * libraries leave out, the backups' grant, the work types, the tasks seen blocked, the messages' outbox and the refunds' credit notes, in `schema` (`platform` unless told). The same options must be given
+ * libraries leave out, the backups' grant, the work types, the tasks seen blocked, the messages' outbox, the refunds' credit notes and the item types' usual materials, in `schema` (`platform` unless told). The same options must be given
  * every time, or the migrations read as changed.
  *
  * @example
@@ -389,5 +412,6 @@ export function createPlatformMigrations({
     { name: "0006-task-blocked", sql: taskBlockedMigration() },
     { name: "0007-message", sql: messageMigration() },
     { name: "0008-refund-invoice", sql: refundInvoiceMigration() },
+    { name: "0009-item-type-material", sql: itemTypeMaterialMigration() },
   ];
 }

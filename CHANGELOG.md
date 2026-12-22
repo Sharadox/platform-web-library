@@ -6,6 +6,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 A refund lowers the referred job's commission to what stayed (`adjustJobCommission`, run by the flow on `refund-succeeded`), pending or already earned; `readJobCommissionBase` (the net less the refunds' net share) is shared with `updateJobCommission`. referral-web-library 0.1.3 (`commission-adjust`, staff's `referral:write`).
 
+## 0.3.8
+
+Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0009-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
 ## 0.3.7
 
 The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes, links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens. The visual harness draws monospaced text in its own font too, so pictures match on every machine.

@@ -98,7 +98,7 @@ async function isAssigned(database: Database, taskId: string, caller: PlatformCa
 
 /**
  * The task the input names (`taskId`) is the caller's to work on: assigned to them, or of a task type one of their
- * Roles performs (`task_type_role`), as their feed shows it.
+ * Roles performs (`task_type_role`), as their feed shows it; an input naming no task (a job's or an item's) is not.
  *
  * @example
  * { action: "assigned-task", way: "write", scope: assignedTask() } // task-start
@@ -106,8 +106,10 @@ async function isAssigned(database: Database, taskId: string, caller: PlatformCa
 export function assignedTask<Input>(): PlatformScope<Input> {
   return {
     name: "assigned",
-    apply: async (database, input, caller) =>
-      (await isAssigned(database, String((input as Fields).taskId), caller)) ? input : null,
+    apply: async (database, input, caller) => {
+      const taskId = text((input as Fields).taskId);
+      return taskId !== undefined && (await isAssigned(database, taskId, caller)) ? input : null;
+    },
   };
 }
 
