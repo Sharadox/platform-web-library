@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.29
+
+`llms.txt` names each module once, grouped (setup and API, tests, the flow, operations, files, screens), instead of one long line with repeated runs; a test keeps it so.
+
 ## 0.3.28
 
 The welcome page is centered by flex in the whole width it is given, so a site's reset (`* { margin: 0 }`) no longer leaves it in the left half (Luis Pires Decor's platform at 1440 px); visual tests at 1440, 1280 and 320 px under such a reset.
