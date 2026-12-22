@@ -1,4 +1,5 @@
 import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
+import type { Appointment } from "@sharadox/schedule-web-library/schedule/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
 import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
@@ -13,11 +14,13 @@ export interface WorkEntrySource {
   requests: readonly ShownPaymentRequest[];
   /** The approvals waiting for the client (sent). */
   approvals: readonly ApprovalSummary[];
+  /** The visits booked for the client's jobs (`appointment-client-list`): those with times offered wait for a choice. */
+  appointments?: readonly { appointment: Pick<Appointment, "id" | "state" | "slots"> }[];
 }
 
 /** Your Work's lists, as cards. */
 export interface WorkEntries {
-  /** Quotations to answer, payments due, approvals waiting: the most pressing first. */
+  /** Quotations to answer, payments due, approvals and visit times waiting: the most pressing first. */
   toDo: WorkEntry[];
   /** Accepted, booked, in progress or delivered, newest first. */
   active: WorkEntry[];

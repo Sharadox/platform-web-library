@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { WorkQuotationView } from "@sharadox/platform-web-library/work-quotation-view";
 import { WORK_QUOTATION } from "../test-fixture/work-fixture";
 import type { Quotation } from "@sharadox/work-web-library/quotation-read/type";
@@ -24,7 +25,7 @@ test("the lines and totals, the PDF and the terms of its own", async () => {
   expect(hrefs).toContain(`/file/${WORK_QUOTATION.terms!.fileId}.pdf`);
 });
 
-test("without its own terms nor the site's, the terms link goes nowhere", async () => {
+test("without its own terms nor the site's, no terms link (never one to nowhere)", async () => {
   await act(async () =>
     render(
       <WorkQuotationView
@@ -34,7 +35,8 @@ test("without its own terms nor the site's, the terms link goes nowhere", async 
       />,
     ),
   );
-  expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toContain("#");
+  expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).not.toContain("#");
+  expect(screen.queryByRole("link", { name: "Terms and Conditions" })).toBeNull();
 });
 
 test("without its own terms or PDF, the site's terms and no download", async () => {
@@ -75,4 +77,31 @@ test("declining without a reason sends none", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Decline" })));
   await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Decline" }).at(-1)!));
   expect(perform).toHaveBeenCalledWith("quotation-decline", { quotationId: WORK_QUOTATION.id });
+});
+
+/** Types the name, ticks the terms and presses Accept, inside the notifications. */
+const accept = async (perform: (name: string, input?: unknown) => Promise<never>) => {
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <WorkQuotationView locale="en" perform={perform} quotation={Promise.resolve(WORK_QUOTATION)} />
+      </ToastProvider>,
+    ),
+  );
+  await act(async () => fireEvent.change(screen.getAllByRole("textbox")[0]!, { target: { value: "Maria" } }));
+  await act(async () => fireEvent.click(screen.getAllByRole("checkbox")[0]!));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /Accept/ })));
+};
+
+test("accepting says so in a notification", async () => {
+  await accept(vi.fn(async () => ({ result: null }) as never));
+  expect(screen.getByRole("status").textContent).toContain("Quotation accepted. Thank you.");
+});
+
+test("a refused acceptance shows the refusal's own words, the platform's too", async () => {
+  await accept(vi.fn(async () => ({ reason: "quotation-incomplete" }) as never));
+  expect(screen.getByRole("alert").textContent).toContain("This quotation can't be accepted online yet");
+  cleanup();
+  await accept(vi.fn(async () => ({ reason: "authentication" }) as never));
+  expect(screen.getByRole("alert").textContent).toContain("Please confirm it's you first, then try again.");
 });

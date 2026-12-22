@@ -51,7 +51,7 @@ function requestEntry(request: ShownPaymentRequest, locale: PlatformLocale): Wor
 
 /**
  * Your Work's lists as cards, in the client's words: To Do (overdue payments, then quotations waiting for an answer,
- * approvals waiting, and the other payments due), the active jobs (accepted, booked, in progress, delivered) and past
+ * approvals waiting, visits whose times were offered for the client to choose, and the other payments due), the active jobs (accepted, booked, in progress, delivered) and past
  * ones (closed, canceled), each opening its page, and every quotation with its state and total. A job still being
  * quoted shows only through its quotation. Amounts are the client's own, so they show whenever the registry gives
  * them.
@@ -59,7 +59,14 @@ function requestEntry(request: ShownPaymentRequest, locale: PlatformLocale): Wor
  * @example
  * const { toDo, active, past, quotations } = writeWorkEntries({ locale: "pt", jobs, quotations, requests, approvals });
  */
-export function writeWorkEntries({ locale, jobs, quotations, requests, approvals }: WorkEntrySource): WorkEntries {
+export function writeWorkEntries({
+  locale,
+  jobs,
+  quotations,
+  requests,
+  approvals,
+  appointments = [],
+}: WorkEntrySource): WorkEntries {
   const due = DUE.map((state) => requests.filter((request) => request.state === state));
   const toDo: WorkEntry[] = [
     ...due[0]!.map((request) => requestEntry(request, locale)),
@@ -83,6 +90,17 @@ export function writeWorkEntries({ locale, jobs, quotations, requests, approvals
       action: say(words.review, locale),
       primary: true,
     })),
+    ...appointments
+      .filter(({ appointment }) => appointment.state === "tentative" && appointment.slots.length > 0)
+      .map(({ appointment }) => ({
+        key: `appointment-${appointment.id}`,
+        title: say(words.visit, locale),
+        href: `/${locale}/appointment/${appointment.id}`,
+        state: { text: say(words.visitWaiting, locale), tone: "warning" as const },
+        details: [fillText(words.visitSlots, locale, { count: String(appointment.slots.length) })],
+        action: say(words.choose, locale),
+        primary: true,
+      })),
     ...due.slice(1).flatMap((list) => list.map((request) => requestEntry(request, locale))),
   ];
   return {

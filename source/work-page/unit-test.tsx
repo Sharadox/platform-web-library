@@ -64,3 +64,38 @@ test("approvals refused for one job leave the rest of To Do", async () => {
   });
   expect(screen.getByRole("list", { name: "To Do" }).textContent).toContain("Payment");
 });
+
+test("a visit with times offered waits in To Do for the client to choose", async () => {
+  const asked: unknown[] = [];
+  await draw({
+    "job-list": page(WORK_JOBS),
+    "quotation-list": page([]),
+    "payment-request-list": page([]),
+    "approval-list": page([]),
+    "appointment-client-list": (input: unknown) => {
+      asked.push(input);
+      return page([
+        {
+          taskId: "task",
+          jobId: WORK_JOBS[0]!.id,
+          appointment: {
+            id: "visit",
+            state: "tentative",
+            slots: [
+              {
+                id: "slot",
+                startsAt: new Date("2027-01-12T09:00:00Z"),
+                endsAt: new Date("2027-01-12T11:00:00Z"),
+                chosen: false,
+              },
+            ],
+          },
+        },
+      ]);
+    },
+  });
+  expect(asked).toEqual([{}]);
+  const toDo = screen.getByRole("list", { name: "To Do" });
+  expect(toDo.textContent).toContain("Choose a Visit Time");
+  expect(screen.getByRole("link", { name: /Choose/ }).getAttribute("href")).toBe("/en/appointment/visit");
+});

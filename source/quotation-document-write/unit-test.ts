@@ -57,7 +57,7 @@ test("writes a quotation in the client's language, line by line, with its totals
   ]);
   expect(document.totals.map((row) => ({ ...row, value: space(row.value) }))).toEqual([
     { label: "Referral RUICOSTA", value: "-47,50 €" },
-    { label: "Total", value: "733,74 €" },
+    { label: "Subtotal", value: "733,74 €" },
     { label: "IVA (23%)", value: "168,76 €" },
     { label: "Total + IVA", value: "902,50 €", emphasis: true },
   ]);

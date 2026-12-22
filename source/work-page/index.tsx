@@ -9,7 +9,7 @@ import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
 import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
-import type { WorkEntries } from "@sharadox/platform-web-library/work-entry-write/type";
+import type { WorkEntries, WorkEntrySource } from "@sharadox/platform-web-library/work-entry-write/type";
 import type { WorkPageProperties } from "@sharadox/platform-web-library/work-page/type";
 
 const LIMIT = 100;
@@ -18,9 +18,10 @@ const OPEN = new Set(["accepted", "booked", "in-progress", "delivered"]);
 
 /**
  * The client's Your Work (`/<locale>/work`), for the site's route: To Do (quotations to answer, payments due, approvals
- * waiting), Active Jobs, Past Jobs and Quotations, each a list of cards opening the thing's page. Every read goes
+ * and visit times waiting), Active Jobs, Past Jobs and Quotations, each a list of cards opening the thing's page. Every read goes
  * through the registry's `own-work` operations, which narrow it to the account's Parties: `job-list`,
- * `quotation-list`, `payment-request-list` and, for each open job, `approval-list` of the sent ones. An account with
+ * `quotation-list`, `payment-request-list`, `appointment-client-list` (a visit with times offered waits in To Do for
+ * the client's choice) and, for each open job, `approval-list` of the sent ones. An account with
  * no linked Party gets empty lists, which say what brings something there and to ask for the account to be linked.
  *
  * @example
@@ -48,15 +49,23 @@ export function WorkPage({ screen }: WorkPageProperties) {
         ),
     ).then((lists) => lists.flat()),
   );
+  const appointments = screen
+    .read<Page<NonNullable<WorkEntrySource["appointments"]>[number]>>("appointment-client-list", {})
+    .then(
+      (answer) => answer.items,
+      () => [],
+    );
   const entries = handleRejection(
-    Promise.all([jobs, quotations, requests, approvals]).then(([jobList, quotationList, requestList, approvalList]) =>
-      writeWorkEntries({
-        locale,
-        jobs: jobList,
-        quotations: quotationList,
-        requests: requestList,
-        approvals: approvalList,
-      }),
+    Promise.all([jobs, quotations, requests, approvals, appointments]).then(
+      ([jobList, quotationList, requestList, approvalList, appointmentList]) =>
+        writeWorkEntries({
+          locale,
+          jobs: jobList,
+          quotations: quotationList,
+          requests: requestList,
+          approvals: approvalList,
+          appointments: appointmentList,
+        }),
     ),
   );
   const words = {

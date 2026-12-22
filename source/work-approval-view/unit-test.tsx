@@ -1,20 +1,22 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { WorkApprovalView } from "@sharadox/platform-web-library/work-approval-view";
 import { WORK_APPROVAL } from "../test-fixture/work-fixture";
 
 afterEach(cleanup);
 
-const draw = async () => {
-  const perform = vi.fn(async () => ({ result: null }));
+const draw = async (perform = vi.fn(async (): Promise<object> => ({ result: null }))) => {
   await act(async () =>
     render(
-      <WorkApprovalView
-        locale="en"
-        perform={perform}
-        approvals={Promise.resolve([{ approval: WORK_APPROVAL, changeOrder: null }])}
-      />,
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <WorkApprovalView
+          locale="en"
+          perform={perform as never}
+          approvals={Promise.resolve([{ approval: WORK_APPROVAL, changeOrder: null }])}
+        />
+      </ToastProvider>,
     ),
   );
   return perform;
@@ -38,4 +40,14 @@ test("Reject asks why and sends the comment", async () => {
     approvalId: WORK_APPROVAL.id,
     comment: "Neither, a darker one please.",
   });
+});
+
+test("approving says so in a notification; a refusal in the platform's words", async () => {
+  await draw();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Approve" })));
+  expect(screen.getByRole("status").textContent).toContain("Approved.");
+  cleanup();
+  await draw(vi.fn(async () => ({ reason: "authentication" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Approve" })));
+  expect(screen.getByRole("alert").textContent).toContain("Please confirm it's you first, then try again.");
 });

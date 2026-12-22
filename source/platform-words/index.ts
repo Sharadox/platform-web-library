@@ -68,6 +68,22 @@ export const PLATFORM_WORDS = {
       pt: "Esse endereço não é nosso.",
     },
     "rate-limit": { en: "Too many tries. Please wait a moment.", pt: "Demasiadas tentativas. Aguarde um momento." },
+    bot: {
+      en: "We couldn't tell this was you. Please reload the page and try again.",
+      pt: "Não conseguimos confirmar que foi você. Recarregue a página e tente novamente.",
+    },
+    "address-missing": {
+      en: "This job has no address yet: add the client's address to it first.",
+      pt: "Este trabalho ainda não tem morada: adicione-lhe primeiro a morada do cliente.",
+    },
+    "task-appointment-exists": {
+      en: "This visit is already booked: change or cancel its appointment instead.",
+      pt: "Esta visita já está marcada: altere ou cancele a marcação.",
+    },
+    "terms-version-missing": {
+      en: "The company's terms aren't ready in this client's language yet, so the quotation can't be sent. Please try again after the next update, or ask the administrator.",
+      pt: "Os termos da empresa ainda não estão prontos na língua deste cliente, por isso o orçamento não pode ser enviado. Tente depois da próxima atualização ou fale com o administrador.",
+    },
   },
 } as const satisfies Record<string, Record<string, PlatformText>>;
 
