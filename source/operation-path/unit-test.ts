@@ -7,6 +7,7 @@ test("serves an operation at /api/<object>/<verb>, the longest object first", ()
   expect(operationPath("payment-list")).toBe("/api/payment/list");
   expect(operationPath("commission-payout-create")).toBe("/api/commission/payout-create");
   expect(operationPath("time-entry-running-read")).toBe("/api/time-entry/running-read");
+  expect(operationPath("item-type-material-list")).toBe("/api/item-type/material-list");
   expect(PLATFORM_OBJECTS).toContain("storage-location");
 });
 

@@ -2,6 +2,10 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { createTestAccount } from "@sharadox/account-web-library/test-account";
 import { joinTestApplication } from "@sharadox/account-web-library/test-application";
 import { createParty } from "@sharadox/party-web-library/party-create";
+import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
+import { recordPayment } from "@sharadox/payment-web-library/payment-record";
+import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payment-request-list";
+import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { readPlatformApplicationId } from "@sharadox/platform-web-library/platform-application-read";
 import { createPlatformMessageSend } from "@sharadox/platform-web-library/platform-message-send";
@@ -11,7 +15,11 @@ import {
   sendPlatformMessage,
 } from "@sharadox/platform-web-library/platform-message-deliver";
 import { createTestEmailSender } from "@sharadox/platform-web-library/test-email-sender";
-import { createTestAcceptedJob, createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
+import {
+  acceptTestJob,
+  createTestAcceptedJob,
+  createTestPlatformFlow,
+} from "@sharadox/platform-web-library/test-platform-flow";
 import type { PlatformMessageIdentifier } from "@sharadox/platform-web-library/platform-message/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
 import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
@@ -151,4 +159,52 @@ test("a message sent or gone between the list and its turn isn't sent", async ()
     jobId: job.jobId,
   });
   expect(messages).toHaveLength(count + 2);
+});
+
+test("issues a payment's invoice-receipt before its email and attaches it, waiting while the provider makes the PDF", async () => {
+  const provider = createMemoryInvoicingProvider({ pdfPending: MESSAGE_ATTEMPTS });
+  const slow = { ...server, invoicingProvider: provider };
+  const paid = async (on: PlatformServer = slow) => {
+    const flow = createPlatformFlow(on, { send: createPlatformMessageSend() });
+    const job = await acceptTestJob(platform, [{ itemType: "cushion", quantity: 1, unitAmount: 10_000 }], { flow });
+    const [deposit] = await listJobPaymentRequests(on.database, job.jobId, flow.options.payment);
+    await recordPayment(
+      on.database,
+      {
+        payerPartyId: job.clientPartyId,
+        amount: deposit!.request.owed,
+        method: "cash",
+        reference: `R-${deposit!.request.number}`,
+        paymentRequestIds: [deposit!.request.id],
+      },
+      flow.options.payment,
+    );
+  };
+  await deliverPlatformMessages(slow, { retry: true });
+  const count = messages.length;
+  await paid();
+  // The PDF still being made: it waits, then goes without it on its last attempt.
+  // The payment's other messages go; its receipt waits.
+  expect(await deliverPlatformMessages(slow)).toMatchObject({ failed: 1 });
+  for (let attempt = 1; attempt < MESSAGE_ATTEMPTS - 1; attempt++)
+    expect(await deliverPlatformMessages(slow, { retry: true })).toEqual({ sent: 0, failed: 1 });
+  expect(await deliverPlatformMessages(slow, { retry: true })).toEqual({ sent: 1, failed: 0 });
+  expect(messages.length).toBeGreaterThan(count);
+  expect(messages.at(-1)!.attachments ?? []).toEqual([]);
+  const failures = await slow.database
+    .selectFrom("message_send_failed")
+    .select("error_text")
+    .orderBy("id", "desc")
+    .limit(1)
+    .execute();
+  expect(failures[0]!.error_text).toBe("wait: pdf-pending");
+
+  // A PDF made after one wait goes with the email's next attempt.
+  const quicker = { ...slow, invoicingProvider: createMemoryInvoicingProvider({ pdfPending: 1 }) };
+  await paid(quicker);
+  expect(await deliverPlatformMessages(quicker)).toMatchObject({ failed: 1 });
+  expect(await deliverPlatformMessages(quicker, { retry: true })).toEqual({ sent: 1, failed: 0 });
+  expect(messages.at(-1)!.attachments).toEqual([
+    expect.objectContaining({ filename: expect.stringMatching(/^Fatura-Recibo FR M-\d+\.pdf$/) }),
+  ]);
 });

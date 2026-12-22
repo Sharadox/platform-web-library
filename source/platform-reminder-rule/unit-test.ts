@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { createParty } from "@sharadox/party-web-library/party-create";
 import { createJob } from "@sharadox/work-web-library/job-create";
+import { createLead } from "@sharadox/lead-web-library/lead-create";
+import { addLeadFollowUp } from "@sharadox/lead-web-library/lead-follow-up-add";
+import { finishLeadFollowUp } from "@sharadox/lead-web-library/lead-follow-up-finish";
 import { createTestQuotation } from "@sharadox/work-web-library/test-quotation";
 import { createTestQuotationJob } from "@sharadox/work-web-library/test-quotation-job";
 import { createMoney } from "@sharadox/money-web-library/money";
@@ -54,6 +57,7 @@ test("has a rule for every reminder the platform plans, each sending through the
       "approval-reminder",
       "appointment-reminder",
       "review-request",
+      "lead-follow-up",
     ]),
   );
   const due = reminder("review-request", clientPartyId);
@@ -101,6 +105,15 @@ test("the review request holds once the job is delivered, unless it was canceled
   expect(await holds("review-request", jobId)).toBe(false);
   await subject.platform.database.insertInto("job_delivered").values({ job_id: jobId }).execute();
   expect(await holds("review-request", jobId)).toBe(true);
+});
+
+test("a lead's follow-up email holds until the follow-up is done", async () => {
+  const { database } = subject.platform;
+  const lead = await createLead(database, { source: "manual", messageText: "Sofá.", partyId: clientPartyId });
+  const followUp = await addLeadFollowUp(database, { leadId: lead.id, dueAt: new Date(), noteText: "Ligar." });
+  expect(await holds("lead-follow-up", followUp.id)).toBe(true);
+  await finishLeadFollowUp(database, { followUpId: followUp.id });
+  expect(await holds("lead-follow-up", followUp.id)).toBe(false);
 });
 
 test("a payment reminder holds while the request is sent and not paid", async () => {
