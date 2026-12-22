@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.1
+
+Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.
+
 ## 0.3.0
 
 Emails sent after the commit, once: the flow's `send` (`createPlatformMessageSend()`, now without arguments, as `createPlatformReminderSend()`) writes each message to an outbox in the change's transaction (migration `0007-message`: `message`, its audience `message_client`/`message_referrer`/`message_staff`, `message_job`, `message_sent`, `message_send_failed`), and the new `deliverPlatformMessages` (`platform-message-deliver`) sends each once after it commits: `runPlatformOperation` right after each change, `linkAccountParty` after its link, and `runPlatformHourly` (its new `messages`) tries again what failed, up to `MESSAGE_ATTEMPTS` (5). A failed email no longer undoes a change, nor is a change rolled back told; staff Communications go the same way.
