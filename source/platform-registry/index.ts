@@ -14,6 +14,8 @@ import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-ty
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
+import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
+import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
@@ -93,6 +95,7 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "payment-schedule": "configuration",
   "terms-version": "configuration",
   "party-choice": "client",
+  file: "job",
   account: "staff-access",
 };
 
@@ -122,6 +125,23 @@ const partyAccess = (way: Way): Access[] => [
   on("client", way, partyRole("client")),
   on("supplier", way, partyRole("supplier")),
   on("referral", way, partyRole("referrer")),
+];
+
+/** Each thing's files, by the thing's own Action in a way (an invoice's document as invoices are recorded). */
+const fileAccess = (way: "read" | "write"): Access[] => [
+  on("job", way, fileOf(["job"])),
+  on("item", way, fileOf(["item"])),
+  on("task", way, fileOf(["task"])),
+  on("approval", way, fileOf(["approval"])),
+  on("supplier-order", way, fileOf(["supplier-order"])),
+  on("client", way, fileOf(["party"])),
+  on("invoice", way === "read" ? "read" : "create", fileOf(["invoice"])),
+  on("referral", way, fileOf(["commission-payout"])),
+];
+/** A file the workshop reads: an open job's, or one of a task it works on. */
+const workshopFileRead = (): Access[] => [
+  on("open-job", "read", openJobFile()),
+  on("assigned-task", "read", assignedTaskFile()),
 ];
 
 /**
@@ -253,6 +273,20 @@ const ACCESS: Record<string, Access[]> = {
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "staff-role-list": [on("staff-access", "read")],
+  "file-list": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
+  "file-read": [...fileAccess("read"), ...workshopFileRead(), on("own-work", "read", ownWorkFile())],
+  "file-upload-create": [
+    ...fileAccess("write"),
+    on("assigned-task", "write", assignedTaskFile()),
+    on("stock-arrival", "create", fileOf(["supplier-order"])),
+  ],
+  "file-upload-complete": [
+    ...fileAccess("write"),
+    on("assigned-task", "write", assignedTaskFile()),
+    on("stock-arrival", "create", fileOf(["supplier-order"])),
+  ],
+  "file-delete": [...fileAccess("write"), on("assigned-task", "write", assignedTaskFile())],
+  "file-visibility-set": fileAccess("write"),
   "staff-role-add": [on("staff-access", "write")],
   "staff-role-remove": [on("staff-access", "write")],
   "team-create": [on("staff", "write")],
@@ -307,6 +341,7 @@ const LIBRARIES: Library[] = [
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
   (options: PlatformOptions) => createPaymentLinkOperations(options),
+  (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
 ] as unknown as Library[];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;

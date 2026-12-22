@@ -185,6 +185,16 @@ all read it.
   (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
   identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
   `administrator`, `manager` and `manufacturer` Roles, for tests.
+- **`file-operation`** `createFileOperations(server)`: files through file-web-library, each on a thing
+  (**`file-thing`** `FILE_THINGS`: `job`, `item`, `task`, `approval`, `supplier-order`, `party` linked by their tables;
+  `invoice` and `commission-payout` documents, unlinked, whose id goes to `invoice-record` or the payout):
+  `file-upload-create` (a presigned address for the bytes; refused `upload-<reason>`), `file-upload-complete` (checked,
+  stored, linked; `staffOnly` keeps it from the client), `file-list` (a thing's files), `file-read` (an address for 60
+  seconds), `file-delete` (object first, then row; refused `file-kept` while something holds it, `file-storage` when
+  the object stays) and `file-visibility-set`. Access goes by the thing's own Action (an invoice's document by
+  `invoice:create`, a payout's by `referral:write`); the workshop reads open jobs' files and adds its assigned tasks'
+  (`open-job`, `assigned-task`, through **`file-scope`**'s `openJobFile`, `assignedTaskFile`); a client reads the files
+  of their own work not kept for staff (`own-work`, `ownWorkFile`). No amounts.
 - **`people-operation`** `createPeopleOperations(server, { send? })`: `party-choice-list` (accounts whose verified
   Emails match several clients, with their Name, Identifier, Emails and the clients; `client:read`),
   `party-choice-resolve` (staff choose: the account linked, the choice closed, `your-work-is-here` sent through

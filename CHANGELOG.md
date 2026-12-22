@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.3
+
+File operations: `file-upload-create`, `file-upload-complete`, `file-list`, `file-read`, `file-delete` and `file-visibility-set` on a job, item, task, approval, supplier order, client, invoice or commission payout, by the thing's own Action; the workshop's open jobs and assigned tasks; a client's own work, never a staff-only file. file-web-library 0.1.4's development build.
+
 ## 0.3.1
 
 Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.

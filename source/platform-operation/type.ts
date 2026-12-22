@@ -19,7 +19,7 @@ export interface PlatformCaller {
  * narrowed to the caller's own), or null when the caller may not.
  */
 export interface PlatformScope<Input = unknown> {
-  name: "assigned" | "own" | "party-role" | "open-job";
+  name: "assigned" | "own" | "party-role" | "open-job" | "file";
   apply: (database: Kysely<PlatformDatabase>, input: Input, caller: PlatformCaller) => Promise<Input | null>;
 }
 

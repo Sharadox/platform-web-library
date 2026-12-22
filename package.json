@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/platform-web-library",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "description": "A generic work-management platform for web applications: quotations, jobs, tasks, stock, payments, invoices and teams composed from the domain libraries, with its screens, API and migrations, configured per company.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -77,7 +77,7 @@
     "@sharadox/account-web-library": "0.30.0-development.264",
     "@sharadox/database-web-library": "0.8.0-development.56",
     "@sharadox/email-web-library": "0.10.0-development.95",
-    "@sharadox/file-web-library": "0.1.2-development.10",
+    "@sharadox/file-web-library": "0.1.4-development.16",
     "@sharadox/interface-web-library": "0.5.0-development.43",
     "@sharadox/invoice-web-library": "0.2.1-development.7",
     "@sharadox/lead-web-library": "0.1.1-development.7",

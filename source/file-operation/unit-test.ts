@@ -1,0 +1,286 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { createTestImage } from "@sharadox/file-web-library/test-image";
+import { createTestPdf } from "@sharadox/file-web-library/test-pdf";
+import { insertFile } from "@sharadox/file-web-library/file-record";
+import { createParty } from "@sharadox/party-web-library/party-create";
+import { linkAccountParty } from "@sharadox/platform-web-library/account-party-link";
+import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
+import { answerPlatformApi } from "@sharadox/platform-web-library/platform-api-answer";
+import { createPlatformRegistry } from "@sharadox/platform-web-library/platform-registry";
+import { createTestAcceptedJob } from "@sharadox/platform-web-library/test-platform-flow";
+import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
+import { OWNER_ROLE_CONFIGURATION } from "@sharadox/platform-web-library/test-owner-role-configuration";
+import type { MemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage/type";
+import type { PlatformApiOptions } from "@sharadox/platform-web-library/platform-api-answer/type";
+import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
+import type { TestPlatformCaller, TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
+
+const MISSING = "0195f2a4-0000-7000-8000-000000000001";
+let test_: TestPlatformServer;
+let options: PlatformApiOptions;
+let manager: TestPlatformCaller;
+let manufacturer: TestPlatformCaller;
+let client: TestPlatformCaller;
+let stranger: TestPlatformCaller;
+let jobId: string;
+let itemId: string;
+let taskId: string;
+let otherJobId: string;
+
+type Answer = { status: number; body: { result?: never; refused?: string; detail?: unknown } };
+const call = async (caller: TestPlatformCaller, path: string, input: unknown = {}): Promise<Answer> => {
+  const response = await answerPlatformApi(
+    new Request(`https://platform.example.com${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${caller.token}` },
+      body: JSON.stringify(input),
+    }),
+    options,
+  );
+  return { status: response.status, body: await response.json() };
+};
+const storage = () => test_.server.files.fileStorage as MemoryFileStorage;
+
+/** Uploads bytes as an agent does: start, PUT them to the address (the memory storage's key), complete. */
+async function upload(
+  caller: TestPlatformCaller,
+  where: { thing: string; thingId?: string; staffOnly?: boolean },
+  bytes: Uint8Array,
+  { fileName = "sofa.png", contentType = "image/png" } = {},
+) {
+  const { staffOnly, ...thing } = where;
+  const started = await call(caller, "/api/file/upload-create", {
+    ...thing,
+    fileName,
+    contentType,
+    byteSize: bytes.length,
+  });
+  if (started.status !== 200) return started;
+  const { uploadId, address } = started.body.result! as { uploadId: string; address: { url: string } };
+  const key = new URL(address.url).pathname.slice(1);
+  await storage().put(key, bytes, contentType);
+  return call(caller, "/api/file/upload-complete", { uploadId, ...thing, ...(staffOnly ? { staffOnly } : {}) });
+}
+
+beforeAll(async () => {
+  test_ = await createTestPlatformServer(OWNER_ROLE_CONFIGURATION);
+  options = { server: test_.server, registry: createPlatformRegistry(test_.server) };
+  const agent = { type: "artificial-intelligence" as const, authenticatedAt: new Date(Date.now() + 60_000) };
+  manager = await test_.createCaller("vera", { ...agent, roles: ["manager"] });
+  manufacturer = await test_.createCaller("nilson", { ...agent, roles: ["manufacturer"] });
+  client = await test_.createCaller("eva", agent);
+  stranger = await test_.createCaller("rui", agent);
+  const job = await createTestAcceptedJob({ server: test_.server } as TestPlatformFlow, [
+    { itemType: "curtain", quantity: 1, unitAmount: 10_000 },
+  ]);
+  ({ jobId } = job);
+  [itemId] = job.itemIds as [string];
+  [taskId] = job.taskIds as [string];
+  await linkAccountParty(test_.server, client.accountId);
+  await call(manager, "/api/task/assign", { taskId, accountId: manufacturer.accountId });
+  const other = await createParty(test_.platform.database, { name: "Rita", kind: "person", roles: ["client"] });
+  otherJobId = (
+    (await call(manager, "/api/job/create", { clientPartyId: other, title: "Chair" })).body.result! as {
+      jobId: string;
+    }
+  ).jobId;
+});
+afterAll(() => test_.close());
+
+test("uploads an item's photo straight to the storage, lists it, reads it and keeps it from the client", async () => {
+  const photo = await createTestImage("png");
+  const done = await upload(manager, { thing: "item", thingId: itemId }, photo);
+  expect(done).toEqual({
+    status: 200,
+    body: {
+      result: {
+        fileId: expect.any(String),
+        contentType: "image/png",
+        byteSize: photo.length,
+        originalName: "sofa.png",
+        staffOnly: false,
+        createdAt: expect.any(String),
+      },
+    },
+  });
+  const { fileId } = done.body.result! as { fileId: string };
+  expect([...storage().objects.keys()]).toContain(`development/platform/item-photo/${fileId}.png`);
+  const listed = await call(manager, "/api/file/list", { thing: "item", thingId: itemId });
+  expect(listed.body.result).toEqual({ items: [done.body.result], nextCursor: null });
+  const read = await call(manager, "/api/file/read", { fileId, download: true });
+  expect((read.body.result! as { address: string }).address).toContain(`item-photo/${fileId}.png`);
+  // The client of the job sees it, until staff keep it from them.
+  expect((await call(client, "/api/file/list", { thing: "item", thingId: itemId })).body.result).toMatchObject({
+    items: [{ fileId }],
+  });
+  expect((await call(client, "/api/file/read", { fileId })).status).toBe(200);
+  expect(await call(manager, "/api/file/visibility-set", { fileId, staffOnly: true })).toEqual({
+    status: 200,
+    body: { result: null },
+  });
+  await call(manager, "/api/file/visibility-set", { fileId, staffOnly: true });
+  expect((await call(client, "/api/file/list", { thing: "item", thingId: itemId })).body.result).toMatchObject({
+    items: [],
+  });
+  expect((await call(client, "/api/file/read", { fileId })).status).toBe(403);
+  await call(manager, "/api/file/visibility-set", { fileId, staffOnly: false });
+  expect((await call(client, "/api/file/read", { fileId })).status).toBe(200);
+});
+
+test("lets the workshop see an open job's photos and add photos of its own tasks, nothing more", async () => {
+  const photo = await createTestImage("jpeg");
+  const done = await upload(manufacturer, { thing: "task", thingId: taskId, staffOnly: true }, photo, {
+    fileName: "seam.jpg",
+    contentType: "image/jpeg",
+  });
+  expect(done.body.result).toMatchObject({ contentType: "image/jpeg", staffOnly: true });
+  expect((await call(manufacturer, "/api/file/list", { thing: "item", thingId: itemId })).status).toBe(200);
+  expect((await call(manufacturer, "/api/file/list", { thing: "job", thingId: jobId })).status).toBe(200);
+  // Not an item's photo, not a job that isn't open, not the visibility.
+  expect((await upload(manufacturer, { thing: "item", thingId: itemId }, photo)).status).toBe(403);
+  expect((await call(manufacturer, "/api/file/list", { thing: "job", thingId: otherJobId })).status).toBe(403);
+  const { fileId } = done.body.result! as { fileId: string };
+  expect((await call(manufacturer, "/api/file/visibility-set", { fileId, staffOnly: false })).status).toBe(403);
+  // The client never sees what staff keep, and a stranger nothing.
+  expect((await call(client, "/api/file/list", { thing: "task", thingId: taskId })).body.result).toMatchObject({
+    items: [],
+  });
+  expect((await call(stranger, "/api/file/list", { thing: "job", thingId: jobId })).status).toBe(403);
+  expect((await call(client, "/api/file/list", { thing: "job", thingId: otherJobId })).status).toBe(403);
+  expect(
+    (
+      await call(client, "/api/file/upload-create", {
+        thing: "job",
+        thingId: jobId,
+        fileName: "a.png",
+        contentType: "image/png",
+        byteSize: 1,
+      })
+    ).status,
+  ).toBe(403);
+  // A task's photo the manufacturer took is theirs to delete.
+  expect(await call(manufacturer, "/api/file/delete", { fileId })).toEqual({ status: 200, body: { result: null } });
+});
+
+test("takes a recorded invoice's PDF by upload, and keeps it while the invoice holds it", async () => {
+  const pdf = createTestPdf();
+  const done = await upload(manager, { thing: "invoice" }, pdf, {
+    fileName: "FT-1.pdf",
+    contentType: "application/pdf",
+  });
+  const { fileId } = done.body.result! as { fileId: string };
+  const customerPartyId = await createParty(test_.platform.database, {
+    name: "Lia",
+    kind: "person",
+    roles: ["client"],
+  });
+  const recorded = await call(manager, "/api/invoice/record", {
+    kind: "invoice",
+    customerPartyId,
+    number: "FT 2027/1",
+    atcud: "ABCD1234-1",
+    issuedOn: "2027-01-04",
+    total: { amount: 12_300, currency: "EUR" },
+    tax: { amount: 2300, currency: "EUR" },
+    fileId,
+  });
+  expect(recorded.status).toBe(200);
+  expect((await call(manager, "/api/file/read", { fileId })).status).toBe(200);
+  expect((await call(manufacturer, "/api/file/read", { fileId })).status).toBe(403);
+  expect(await call(manager, "/api/file/delete", { fileId })).toEqual({
+    status: 409,
+    body: { refused: "file-kept", detail: { fileId } },
+  });
+  // A payout's document is uploaded the same way, without a thing's id.
+  const payout = await upload(manager, { thing: "commission-payout" }, pdf, {
+    fileName: "recibo.pdf",
+    contentType: "application/pdf",
+  });
+  expect(payout.status).toBe(200);
+});
+
+test("refuses what can't be uploaded, and files that aren't there", async () => {
+  const start = (input: object) =>
+    call(manager, "/api/file/upload-create", { fileName: "a.png", contentType: "image/png", byteSize: 10, ...input });
+  expect(
+    (await start({ thing: "item", thingId: itemId, fileName: "a.pdf", contentType: "application/pdf" })).body,
+  ).toEqual({
+    refused: "upload-type",
+  });
+  expect((await start({ thing: "item", thingId: MISSING })).body).toEqual({
+    refused: "thing-missing",
+    detail: { thing: "item", thingId: MISSING },
+  });
+  expect((await start({ thing: "item" })).body).toEqual({ refused: "thing-id-missing", detail: { thing: "item" } });
+  expect((await start({ thing: "invoice", thingId: MISSING })).body).toEqual({
+    refused: "thing-id-unexpected",
+    detail: { thing: "invoice" },
+  });
+  const started = (await start({ thing: "job", thingId: jobId })).body.result! as { uploadId: string };
+  expect(
+    (await call(manager, "/api/file/upload-complete", { uploadId: started.uploadId, thing: "job", thingId: jobId }))
+      .body,
+  ).toEqual({ refused: "upload-object" });
+  expect((await call(manager, "/api/file/read", { fileId: MISSING })).body).toEqual({
+    refused: "file-missing",
+    detail: { fileId: MISSING },
+  });
+  for (const path of ["delete", "visibility-set"])
+    expect((await call(manager, `/api/file/${path}`, { fileId: MISSING, staffOnly: true })).status).toBe(409);
+  expect((await call(client, "/api/file/read", { fileId: MISSING })).status).toBe(403);
+  expect((await call(manager, "/api/file/list", { thing: "party", thingId: MISSING })).body.result).toEqual({
+    items: [],
+    nextCursor: null,
+  });
+});
+
+test("keeps the row when the storage won't let the object go", async () => {
+  const done = await upload(manager, { thing: "job", thingId: jobId }, await createTestImage("png"));
+  const { fileId } = done.body.result! as { fileId: string };
+  const stubborn = { ...storage(), remove: async () => undefined };
+  const operations = createFileOperations({ files: { ...test_.server.files, fileStorage: stubborn } });
+  await expect(operations["file-delete"].run(test_.platform.database, { fileId })).rejects.toMatchObject({
+    reason: "file-storage",
+  });
+  expect((await call(manager, "/api/file/read", { fileId })).status).toBe(200);
+});
+
+test("lists a file the platform wrote itself, which has no original name", async () => {
+  const { fileId } = await insertFile(
+    { database: test_.platform.database, ...test_.server.files, area: "platform" },
+    {
+      thing: "job-file",
+      contentType: "application/pdf",
+      byteSize: 4,
+    },
+  );
+  await test_.platform.database.insertInto("file_job").values({ file_id: fileId, job_id: jobId }).execute();
+  const listed = await call(manager, "/api/file/list", { thing: "job", thingId: jobId });
+  expect(
+    (listed.body.result as unknown as { items: { fileId: string; originalName: unknown }[] }).items,
+  ).toContainEqual(expect.objectContaining({ fileId, originalName: null }));
+});
+
+test("shows the client the photos of their approvals and tasks, the job's own tasks too", async () => {
+  const { approvalId } = (
+    await call(manager, "/api/approval/create", { jobId, title: "Fabric", kind: "material", itemIds: [itemId] })
+  ).body.result! as { approvalId: string };
+  const taskTypeId = (await test_.platform.database.selectFrom("task_type").select("id").executeTakeFirstOrThrow()).id;
+  const { taskId: jobTaskId } = (await call(manager, "/api/task/create", { jobId, taskTypeId })).body.result! as {
+    taskId: string;
+  };
+  // The workshop adds photos only to the tasks it works on.
+  expect((await upload(manufacturer, { thing: "task", thingId: jobTaskId }, await createTestImage("png"))).status).toBe(
+    403,
+  );
+  for (const [thing, thingId] of [
+    ["approval", approvalId],
+    ["task", taskId],
+    ["task", jobTaskId],
+  ] as const) {
+    const done = await upload(manager, { thing, thingId }, await createTestImage("png"));
+    const { fileId } = done.body.result! as { fileId: string };
+    expect((await call(client, "/api/file/read", { fileId })).status).toBe(200);
+    expect((await call(stranger, "/api/file/read", { fileId })).status).toBe(403);
+  }
+});

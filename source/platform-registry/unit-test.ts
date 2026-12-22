@@ -13,6 +13,7 @@ import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
 import { PLATFORM_ACTIONS } from "@sharadox/platform-web-library/platform-action";
@@ -52,6 +53,7 @@ test("holds every operation of every domain library, once each", () => {
     createConfigurationOperations(server),
     createPeopleOperations(server),
     createPaymentLinkOperations(options),
+    createFileOperations(server),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
