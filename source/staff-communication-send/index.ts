@@ -4,6 +4,7 @@ import { createApplicationCommunication } from "@sharadox/account-web-library/co
 import { isCommunicationEnabled } from "@sharadox/account-web-library/communication-disabled";
 import type { Way } from "@sharadox/account-web-library/way/type";
 import { readAppointment } from "@sharadox/schedule-web-library/appointment-read";
+import { createMoney } from "@sharadox/money-web-library/money";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { pickCompanyLocale } from "@sharadox/platform-web-library/company-locale-pick";
 import { createEmailFormat } from "@sharadox/platform-web-library/email-format";
@@ -25,7 +26,11 @@ const STAFF: Readonly<Record<PlatformStaffIdentifier, { access: [string, Way][];
     ],
     page: "feed",
   },
-  "invoice-failed": { access: [["invoice", "write"]], page: "finance" },
+  // Invoices are made, never edited: the Roles making them hear of a failure (the Action has no write).
+  "invoice-failed": { access: [["invoice", "create"]], page: "finance" },
+  // The Roles recording payments (Finance) answer a dispute.
+  "dispute-opened": { access: [["payment", "create"]], page: "finance" },
+  "lead-created": { access: [["lead", "write"]], page: "lead" },
   "approval-answered": { access: [["approval", "write"]], page: "job" },
   "task-ready": { access: [], page: "feed" },
   "party-link-ambiguous": { access: [["client", "write"]], page: "client" },
@@ -75,6 +80,26 @@ async function readValues(
       .where("id", "=", message.subjectId)
       .executeTakeFirstOrThrow();
     values.title = approval.title;
+  }
+  if (message.identifier === "dispute-opened") {
+    const dispute = await database
+      .selectFrom("dispute")
+      .select("amount")
+      .where("id", "=", message.subjectId)
+      .executeTakeFirst();
+    if (dispute) {
+      const { currency, timeZone } = server.configuration.company;
+      values.amount = createEmailFormat(locale, timeZone).money(createMoney(Number(dispute.amount), currency));
+    }
+  }
+  if (message.identifier === "lead-created") {
+    const party = await database
+      .selectFrom("lead_party")
+      .innerJoin("party", "party.id", "lead_party.party_id")
+      .select("party.name")
+      .where("lead_party.lead_id", "=", message.subjectId)
+      .executeTakeFirst();
+    if (party) values.name = party.name;
   }
   if (message.identifier === "slot-chosen") {
     const appointment = (await readAppointment(database, message.subjectId))!;

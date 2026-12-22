@@ -35,6 +35,8 @@ const FACT_CONDITIONS: Readonly<Record<string, FactCondition>> = {
     absent: ["appointment_canceled", "appointment_done"],
   },
   "review-request": { subject: "job", present: ["job_delivered"], absent: ["job_canceled"] },
+  // A follow-up done (by hand, or as its lead was quoted or lost) sends nothing.
+  "lead-follow-up": { subject: "lead_follow_up", present: [], absent: ["lead_follow_up_done"] },
 };
 
 /** The payment reminder's identifier: it holds while its request is sent and unpaid. */
@@ -59,7 +61,7 @@ async function factsHold(database: Kysely<PlatformDatabase>, condition: FactCond
  * The reminder engine's rules for the platform's reminders (reminder-web-library's `sendDueReminders`), by
  * identifier: each checks, just before sending, that its subject still needs it (a quotation sent and unanswered, a
  * payment request sent and unpaid, an approval sent and unanswered, an appointment confirmed and neither canceled nor
- * done, a job delivered and not canceled; else it is canceled), then sends through `send`, the platform's emails.
+ * done, a job delivered and not canceled, a lead's follow-up not done; else it is canceled), then sends through `send`, the platform's emails.
  *
  * @example
  * await sendDueReminders(database, { now, rules: createPlatformReminderRules(server, sendReminderEmail), quietTime });

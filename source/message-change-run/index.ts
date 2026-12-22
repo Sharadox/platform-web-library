@@ -22,9 +22,14 @@ export const MESSAGE_CHANGES: readonly string[] = [
   "approval-send",
   "approval-approve",
   "approval-reject",
+  "lead-create",
+  "lead-follow-up-add",
 ];
 
 const APPROVAL_REMINDER = "approval-reminder";
+
+/** The email a lead's follow-up sends its Party when it comes due (planned by `lead-follow-up-add`). */
+const LEAD_FOLLOW_UP = "lead-follow-up";
 
 /** Plans a reminder of `subjectId` on each of `days` (a day, `YYYY-MM-DD`) at the start of the working day. */
 async function planOn(database: Database, flow: Flow, identifier: string, subjectId: string, days: string[]) {
@@ -62,7 +67,10 @@ async function attachQuotationPdf(database: Database, flow: Flow, quotationId: s
  * follow-ups (`quotation.followUpDays` after today) and its expiry warning (`expiringDaysBefore` its last day; none
  * past its last day or before today), ends the reminders of the version it replaced, and sends `quotation-sent`;
  * `approval-send` sends `approval-requested` and plans its reminders (`reminders.approvalDays`); `approval-approve` and
- * `approval-reject` end them and tell staff (`approval-answered`). Every other operation runs as it is.
+ * `approval-reject` end them and tell staff (`approval-answered`); `lead-create` tells staff (`lead-created`), and
+ * `lead-follow-up-add` plans the follow-up's email to the lead's Party when it comes due (`lead-follow-up`, through
+ * the reminder engine: not sent once the follow-up is done, as quoting or losing the lead does). Every other operation
+ * runs as it is.
  *
  * @example
  * await runMessageChange(database, flow, "quotation-send", { quotationId }, (transaction) => sendQuotation(transaction, quotationId, options));
@@ -79,6 +87,22 @@ export function runMessageChange<Result>(
   return inTransaction(database, async (transaction) => {
     const today = readPlatformToday(flow.server);
     const { configuration } = flow.server;
+    if (name === "lead-create") {
+      const result = await run(transaction);
+      const { id } = result as { id: string };
+      await flow.send({ identifier: "lead-created", audience: "staff", subjectId: id, jobId: null }, transaction);
+      return result;
+    }
+    if (name === "lead-follow-up-add") {
+      const result = await run(transaction);
+      const { id, dueAt } = result as { id: string; dueAt: Date };
+      await planReminder(
+        transaction as unknown as Kysely<ReminderDatabase>,
+        { identifier: LEAD_FOLLOW_UP, subjectId: id, dueAt },
+        { quietTime: flow.options.quietTime },
+      );
+      return result;
+    }
     if (name === "quotation-send") {
       const quotationId = fields.quotationId!;
       const quotation = await attachQuotationPdf(transaction, flow, quotationId);
