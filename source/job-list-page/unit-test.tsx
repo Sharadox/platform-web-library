@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { JOB_LIST_SECTIONS, JobListPage } from "@sharadox/platform-web-library/job-list-page";
-import { ANA, createJobScreen, HOTEL, JOBS, RUI } from "../test-fixture/job-fixture";
+import { ANA, createJobScreen, HOTEL, jobResults, JOBS, RUI } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
 
 const push = vi.fn();
@@ -50,6 +50,12 @@ test("declares its sections for the side menu, in both languages", () => {
     "canceled",
   ]);
   expect(JOB_LIST_SECTIONS[2]!.label).toEqual({ en: "Accepted and Booked", pt: "Aceites e Marcados" });
+  expect(JOB_LIST_SECTIONS.filter((one) => one.requires).map((one) => one.key)).toEqual([
+    "draft",
+    "quoted",
+    "closed",
+    "canceled",
+  ]);
 });
 
 test("lists each stage's jobs with their clients, each leading to its page; several states show each one's", async () => {
@@ -213,4 +219,25 @@ test("Add Job: a refused client list shows none, and an account that may not cre
   await waitFor(() => expect((enabled as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(enabled);
   expect(await screen.findByText("No Clients Match")).toBeTruthy();
+});
+
+test("an account reading only open jobs sees their sections, each asking for its own open states", async () => {
+  const asked: string[] = [];
+  const list = jobResults()["job-list"] as (input: unknown) => unknown;
+  await open({
+    denied: ["job:read", "job:create"],
+    results: {
+      "job-list": (input: unknown) => {
+        const { state } = input as { state: string };
+        asked.push(state);
+        if (!["accepted", "booked", "in-progress", "delivered"].includes(state)) throw new Error("authorization");
+        return list(input);
+      },
+    },
+  });
+  for (const name of ["Drafts", "Quoted", "Closed", "Canceled"])
+    expect(screen.queryByRole("region", { name })).toBeNull();
+  expect(within(section("In Progress")).getAllByText("2027-0012").length).toBeGreaterThan(0);
+  // Booked is read once Accepted runs out, when the section pages on.
+  expect(new Set(asked)).toEqual(new Set(["accepted", "in-progress", "delivered"]));
 });

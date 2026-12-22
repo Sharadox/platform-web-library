@@ -558,7 +558,9 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 - **`job-list-page`** `JobListPage({ screen })` (`/<locale>/job`): Drafts, Quoted, Accepted and Booked, In Progress,
   Delivered, Closed and Canceled, each a paged list (`job-list` by state, `party-read` for the clients' names), with a
   search by number, title or client (`party-list` of clients) and filters by deadline and priority; Add Job
-  (`job-add`: choose a client, type a title, `job-create`, then open it). `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS`.
+  (`job-add`: choose a client, type a title, `job-create`, then open it). An account that reads only open jobs
+  (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
+  state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
 - **`job-page`** `JobPage({ screen, jobId, currency, validityDays })` (`/<locale>/job/<jobId>`, showing the number): Summary
   (`job-summary`: client, state, address, progress; dates and priority editable with `priority:write`, the estimate
   with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with

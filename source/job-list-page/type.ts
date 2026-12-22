@@ -7,6 +7,8 @@ export interface JobListGroup {
   key: string;
   label: PlatformText;
   states: readonly JobState[];
+  /** Only open states (`OPEN_JOB_STATES`): readable with `open-job:read` too; the others need `job:read`. */
+  open: boolean;
 }
 
 export interface JobListPageProperties {
