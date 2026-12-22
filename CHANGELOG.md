@@ -6,6 +6,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
 
+## 0.3.12
+
+Scheduling visits through the registry: `task-visit-list` (Schedule's To Schedule: the open visit tasks of open jobs, titled "<task type> · <job number>" in the reader's language, with the client, the day it can be done and the standing appointment) and `task-appointment-create` (a visit task's appointment through `appointment-create`, at the job's address unless another is given, once while it stands), from the new `visit-operation`; `isOpenJob` is exported from `platform-scope`.
+
 ## 0.3.8
 
 Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0009-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.

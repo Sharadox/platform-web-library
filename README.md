@@ -243,6 +243,13 @@ all read it.
   **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
   stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
 stockItemIds)`.
+- **`visit-operation`** `createVisitOperations(options, server)`, the platform's own scheduling of the work's visits
+  (`task_appointment`): `task-visit-list` (`appointment:read`: the open visit tasks of open jobs, each titled "<task
+  type> · <job number>" in `locale`, the company's first unless given, with its client's name, the day it can be done
+  and its standing appointment: Schedule's To Schedule) and `task-appointment-create` (`appointment:create`: books a
+  visit task's appointment through `appointment-create`, a time or slots, at the job's address unless another is
+  given, once while it stands; refusals `task-missing`, `task-not-visit`, `task-appointment-exists`,
+  `address-missing`). **`platform-scope`** also exports `isOpenJob(database, jobId)`.
 - **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
   what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
   or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type

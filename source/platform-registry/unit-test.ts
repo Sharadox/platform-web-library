@@ -9,6 +9,7 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
@@ -59,6 +60,7 @@ test("holds every operation of every domain library, once each", () => {
     createReportOperations(options, server.configuration.company.locales),
     createDocumentLinkOperations(options, server),
     createMaterialOperations(options),
+    createVisitOperations(options, server),
     createCallerOperations(options, server),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
@@ -188,6 +190,9 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(registry.byName.get("task-material-list")?.prices).toBe(false);
   expect(access("item-type-material-list")).toEqual([["configuration", "read", undefined]]);
   expect(registry.byName.get("item-type-material-list")?.path).toBe("/api/item-type/material-list");
+  // Scheduling visits is the calendar's.
+  expect(access("task-visit-list")).toEqual([["appointment", "read", undefined]]);
+  expect(access("task-appointment-create")).toEqual([["appointment", "create", undefined]]);
   // A client lists their own job's tasks; who calls and the task types' names; a client's visits.
   expect(access("task-list")).toContainEqual(["own-work", "read", "own"]);
   expect(access("staff-own-read")).toEqual([
