@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { FINANCE_SECTIONS, FinancePage } from "@sharadox/platform-web-library/finance-page";
@@ -13,13 +13,15 @@ import {
   PARTLY_PAID_REQUEST,
   PARTY_NAMES,
   PAYMENTS,
+  RECORDED_DRAFT_INVOICE,
   SENT_REQUEST,
 } from "@sharadox/platform-web-library/test-fixture/finance-data";
 
-// The fixture draws the platform's shell, which reads the address.
+// The fixture draws the platform's shell, which reads the address; Record Payment refreshes the page.
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en",
+  useRouter: () => ({ refresh: () => {} }),
 }));
 
 afterEach(cleanup);
@@ -110,4 +112,45 @@ test("the requests refused: Owed says so, the payments still show with their pay
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+test("Record Payment refused on the page: the row goes back and an error notification says why", async () => {
+  const fixture = createFixtureScreen({
+    results: {
+      ...results,
+      "invoice-list": (input: unknown) => ({
+        items: (input as { states?: string[] }).states ? [RECORDED_DRAFT_INVOICE] : INVOICES,
+        nextCursor: null,
+      }),
+    },
+  });
+  const perform = vi.fn(async () => ({ reason: "payment-request-canceled" }));
+  fixture.perform = perform;
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FinancePage screen={fixture} currency="EUR" today="2026-12-21" />
+      </ToastProvider>,
+    ),
+  );
+  // A draft made elsewhere offers Record in To Invoice.
+  expect(
+    within(screen.getByRole("region", { name: "To Invoice" })).getByRole("button", { name: "Record Invoice-Receipt" }),
+  ).toBeTruthy();
+  const received = screen.getByRole("region", { name: "Received" });
+  const rows = () => within(received).queryAllByRole("listitem").length;
+  const before = rows();
+  await act(async () => fireEvent.click(within(received).getByRole("button", { name: "Record Payment" })));
+  fireEvent.change(within(received).getByRole("textbox", { name: "Amount" }), { target: { value: "50" } });
+  fireEvent.change(within(received).getByRole("textbox", { name: "Reference" }), { target: { value: "Cash" } });
+  await act(async () => {
+    fireEvent.click(within(received).getByRole("button", { name: "Save" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(perform).toHaveBeenCalledWith(
+    "payment-record",
+    expect.objectContaining({ payerPartyId: OVERDUE_REQUEST.payerPartyId, reference: "Cash" }),
+  );
+  expect(screen.getAllByText("That request is canceled.").length).toBeGreaterThan(0);
+  expect(rows()).toBe(before);
 });

@@ -8,6 +8,7 @@ import { createDiscount } from "@sharadox/work-web-library/discount-create";
 import { deleteDiscount } from "@sharadox/work-web-library/discount-delete";
 import { checkQuotationJob } from "@sharadox/work-web-library/quotation-job-check";
 import { freezeQuotation } from "@sharadox/work-web-library/quotation-freeze";
+import { readQuotationTerms } from "@sharadox/platform-web-library/quotation-terms-read";
 import { sendQuotation } from "@sharadox/work-web-library/quotation-send";
 import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
 import { runMessageChange } from "@sharadox/platform-web-library/message-change-run";
@@ -82,9 +83,15 @@ async function readOpenQuotation(database: Database, jobId: string) {
 /** Freezes and sends a new version of the job's quotation, as `quotation-send` does (its PDF, email and reminders). */
 async function sendNewVersion(database: Database, flow: PlatformFlow, jobId: string): Promise<string> {
   const work = database as unknown as Kysely<WorkDatabase>;
+  // The job has an open quotation, so it exists: its terms are known, or refused.
+  const termsVersionId = (await readQuotationTerms(flow.server, jobId, database))!;
   const { quotationId } = await freezeQuotation(
     work,
-    { jobId, validityDays: flow.server.configuration.quotation.validityDays },
+    {
+      jobId,
+      validityDays: flow.server.configuration.quotation.validityDays,
+      termsVersionId,
+    },
     flow.options.work,
   );
   await runMessageChange(database, flow, "quotation-send", { quotationId }, (inner) =>
@@ -211,7 +218,7 @@ export function createJobReferralOperations(flow: PlatformFlow) {
       name: "job-referral-set",
       way: "write" as const,
       description:
-        "Sets a job's referral code before the job is accepted: as typed (`coupon`), from a remembered link (`link`, which never replaces a code already there), or by staff (always recorded as set by hand). Checked (disabled, expired, used up, the client's own, a way the code doesn't allow), replacing the code before and its discount; the code's discount becomes one of the job's discounts (none at zero). A quotation sent and still open is sent again as a new version (`quotationId`).",
+        "Sets a job's referral code before the job is accepted: as typed (`coupon`), from a remembered link (`link`, which never replaces a code already there), or by staff (a coupon the client gave them when said as `coupon`, otherwise recorded as set by hand, `manual`). Checked (disabled, expired, used up, the client's own, a way the code doesn't allow), replacing the code before and its discount; the code's discount becomes one of the job's discounts (none at zero). A quotation sent and still open is sent again as a new version (`quotationId`).",
       input: z.object({
         jobId: id,
         code: z.string().min(1).max(40),

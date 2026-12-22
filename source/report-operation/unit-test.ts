@@ -64,7 +64,13 @@ const result = async (caller: TestPlatformCaller, path: string, input: unknown) 
 beforeAll(async () => {
   test_ = await createTestPlatformServer({
     ...EXAMPLE_PLATFORM_CONFIGURATION,
-    roles: [...EXAMPLE_PLATFORM_CONFIGURATION.roles, MANAGER, MANUFACTURER],
+    roles: [
+      ...EXAMPLE_PLATFORM_CONFIGURATION.roles,
+      MANAGER,
+      MANUFACTURER,
+      // Reports without prices.
+      { identifier: "reporter", actions: { report: ["read"] } },
+    ],
   });
   options = { server: test_.server, registry: createPlatformRegistry(test_.server), cookieNames: COOKIES };
   agent = await test_.createCaller("agent", {
@@ -178,6 +184,12 @@ test("reads a job's profit: its net against labor at hourly cost and materials a
   expect((await result(agent, "/api/report/profit-read", { jobId: empty })).marginBasisPoints).toBeNull();
   const exported = await result(agent, "/api/report/profit-export", { jobIds: [empty], locale: "en" });
   expect(exported.text.split("\r\n")[1]).toMatch(/,0\.00,0\.00,,0,0,EUR$/);
+});
+
+test("a caller without price:read gets no amount and no margin, as a ratio of prices tells them", async () => {
+  const reader = await test_.createCaller("reader", { roles: ["reporter"] });
+  const profit = await result(reader, "/api/report/profit-read", { jobId: job.jobId });
+  expect(profit).toMatchObject({ net: null, profit: null, marginBasisPoints: null });
 });
 
 test("reads a job's history, newest first, with who did each thing", async () => {

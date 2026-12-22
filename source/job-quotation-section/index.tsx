@@ -9,6 +9,7 @@ import { say as sayWork, STATE_TONES, WORK_WORDS, writeDay, writeMoney } from "@
 import { useJobAction, useJobCall } from "@sharadox/platform-web-library/job-action";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { resultOf } from "@sharadox/platform-web-library/platform-screen-answer";
+import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
@@ -58,7 +59,8 @@ export function JobQuotationSection({
   const send = async () => {
     const frozen = await perform("quotation-freeze", { jobId: job.id, validityDays });
     const created = resultOf<{ quotationId: string }>(frozen);
-    if (!created) return frozen as { reason: string };
+    // The editor says a work refusal itself; any other (the terms not ready yet) comes in words.
+    if (!created) return explainScreenAnswer(Promise.resolve(frozen), locale, WORK_WORDS.refusal);
     return call("quotation-send", { quotationId: created.quotationId });
   };
   return (

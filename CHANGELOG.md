@@ -2,9 +2,17 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.33
+## 0.3.35
 
 Every page's response ends: no fallback waits on a promise that never settles (feed, schedule, stock, finance, referrals, a job's pages, payment requests). A job's payments, invoices and visits, the schedule's calendar, the feed's work types and materials read what their operations really answer. A job's page and a client's job page list their own sections in the side menu, without the Jobs heading over a job. A document's file link never prefetches.
+
+## 0.3.34
+
+Payments and Finance on a records-only company: payments record through the API and the provider's webhook (invoice-web-library 0.2.4-development.16), each document planned waits in To Invoice with a Record action (the document made elsewhere, invoice-record with draftInvoiceId) and staff hear once (invoice-queued); an invoice that fails tells staff once, not at every retry. Record Payment asks for the payer on Finance and the job (payment-web-library 0.1.5-development.19), Oldest Open First works. Staff can set a referral code as a coupon, and referral-code-check no longer needs arrival. SAF-T refusals are explained, the export month defaults to the current one, files read a fresh address when opened, and the 50-files limit holds when two uploads complete at once. A caller without price:read no longer gets margins (marginBasisPoints is nulled with the prices).
+
+## 0.3.33
+
+Send freezes quotations under the company's current terms in the client's language (or refuses in words), so clients can accept them; the client's quotation never links its terms to nowhere and shows the real refusal; To Schedule's visits without an appointment get Offer Slots and Set Time; a visit with times offered waits in the client's To Do; readHomeDestination sends a signed-in account from the home to its area (Your Work for a client not linked yet); refusals in words on the client's visit choice; the quotation PDF says Subtotal.
 
 ## 0.3.32
 

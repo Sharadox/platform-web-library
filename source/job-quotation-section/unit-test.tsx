@@ -100,6 +100,14 @@ test("a refused freeze sends nothing; a refused change reads nothing again", asy
   expect(refresh).not.toHaveBeenCalled();
 });
 
+test("Send refused for terms not ready in the client's language says so in words", async () => {
+  await open({ answers: { "quotation-freeze": { reason: "terms-version-missing" } } });
+  expect(await editor!.onSend()).toEqual({
+    reason:
+      "The company's terms aren't ready in this client's language yet, so the quotation can't be sent. Please try again after the next update, or ask the administrator.",
+  });
+});
+
 test("accepted, or without quotation:write, everything is read-only; no version yet says how to start", async () => {
   await open({ state: "accepted" });
   expect(screen.getByText("Editor read-only")).toBeTruthy();

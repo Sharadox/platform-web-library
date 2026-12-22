@@ -28,6 +28,8 @@ const STAFF: Readonly<Record<PlatformStaffIdentifier, { access: [string, Way][];
   },
   // Invoices are made, never edited: the Roles making them hear of a failure (the Action has no write).
   "invoice-failed": { access: [["invoice", "create"]], page: "finance" },
+  // A document to make in the invoicing program and record (a provider that can't issue): the same Roles.
+  "invoice-queued": { access: [["invoice", "create"]], page: "finance#to-invoice" },
   // The Roles recording payments (Finance) answer a dispute.
   "dispute-opened": { access: [["payment", "create"]], page: "finance" },
   "lead-created": { access: [["lead", "write"]], page: "lead" },

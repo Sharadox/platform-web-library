@@ -23,3 +23,14 @@ test("makes every amount null and empties every discount list, wherever they are
   expect(redactPrices([{ amount: 1, currency: "EUR" }])).toEqual([null]);
   expect(redactPrices("text")).toBe("text");
 });
+
+test("makes every margin null too: a ratio of prices tells them", () => {
+  expect(
+    redactPrices({
+      jobId: "job",
+      profit: { amount: 4000, currency: "EUR" },
+      marginBasisPoints: 3_650,
+      jobs: [{ marginBasisPoints: 1_200, hours: 3 }],
+    }),
+  ).toEqual({ jobId: "job", profit: null, marginBasisPoints: null, jobs: [{ marginBasisPoints: null, hours: 3 }] });
+});

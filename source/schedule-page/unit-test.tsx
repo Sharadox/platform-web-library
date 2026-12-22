@@ -12,6 +12,9 @@ import { createRealScreens } from "../test-fixture/real-screen";
 import { createTestAddress } from "@sharadox/platform-web-library/test-platform-flow";
 import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
 
+// To Schedule's Offer Slots and Set Time read the page again once a visit is booked.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();

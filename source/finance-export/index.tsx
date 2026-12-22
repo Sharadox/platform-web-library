@@ -23,6 +23,11 @@ import type { PlatformLocale } from "@sharadox/platform-web-library/platform-wor
 
 const MONTHS = 24;
 
+/** The refusals the Exports card words itself: a provider without SAF-T (records-only) makes it in its own program. */
+const EXPORT_REFUSALS: Readonly<Record<string, Record<PlatformLocale, string>>> = {
+  "provider-unsupported": FINANCE_WORDS.export.saftElsewhere,
+};
+
 /** A refusal met on the way, so the export stops and says why. */
 class Refused extends Error {
   readonly refusal: ScreenRefusal;
@@ -44,7 +49,7 @@ function ExportView({
   navigate = (url) => window.location.assign(url),
 }: Omit<FinanceExportProperties, "allowed"> & { may: FinanceExportAllowed | undefined }) {
   const { notify } = useToast();
-  const [month, setMonth] = useState(() => monthBefore(today, 1));
+  const [month, setMonth] = useState(() => monthBefore(today, 0));
   const [busy, setBusy] = useState<"saft" | "documents" | "payments" | null>(null);
   const text = (words: Record<PlatformLocale, string>) => say(words, locale);
 
@@ -81,7 +86,9 @@ function ExportView({
       if (done) notify(done, "success");
     } catch (error) {
       notify(
-        error instanceof Refused ? explainPlatformRefusal(error.refusal, locale) : text(PLATFORM_WORDS.common.failed),
+        error instanceof Refused
+          ? (EXPORT_REFUSALS[error.refusal.reason]?.[locale] ?? explainPlatformRefusal(error.refusal, locale))
+          : text(PLATFORM_WORDS.common.failed),
         "error",
       );
     } finally {
@@ -218,9 +225,10 @@ function LoadedExport({ allowed, ...properties }: FinanceExportProperties) {
 }
 
 /**
- * Finance's Exports section, for the accountant: a month (the last 24, the one before today's chosen), then Download
- * SAF-T (the invoicing provider's file through `invoice-saft-export`: opened once ready, or "being prepared" and "no
- * documents" said; a provider without it says so), Download Documents (CSV: the month's invoices, receipts and credit
+ * Finance's Exports section, for the accountant: a month (the last 24, today's on the company's clock chosen),
+ * then Download SAF-T (the invoicing provider's file through `invoice-saft-export`: opened once ready, or "being
+ * prepared" and "no documents" said; a provider without it, a records-only company's, says the SAF-T comes from its
+ * invoicing program; any other refusal says its words), Download Documents (CSV: the month's invoices, receipts and credit
  * notes through every page of `invoice-list`, each client named) and Download Payments (CSV: the month's payments
  * through `payment-list`), each as the account may. A spinner on the button pressed; every result a notification.
  *

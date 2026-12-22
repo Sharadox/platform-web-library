@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import { FileList, writeByteSize } from "@sharadox/platform-web-library/file-list";
 
 afterEach(cleanup);
@@ -74,4 +74,37 @@ test("with no file it says so, and the empty state can be replaced", () => {
   cleanup();
   render(<FileList locale="en" caption="Files" files={[]} empty={<p>Nothing yet.</p>} />);
   expect(screen.getByText("Nothing yet.")).toBeTruthy();
+});
+
+test("with readAddress, Open and the viewer read a fresh address when used, as the listed one lasts a minute", async () => {
+  const tab = { opener: {} as unknown, location: { href: "" } };
+  const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+  const readAddress = vi.fn(async (file: { id: string }) =>
+    file.id === "f3" ? `https://fresh.example/${file.id}` : null,
+  );
+  render(<FileList locale="en" caption="Files" files={FILES} readAddress={readAddress} />);
+  await act(async () => fireEvent.click(screen.getByRole("link", { name: "Open Measurements.pdf" })));
+  expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+  expect(tab.opener).toBeNull();
+  expect(tab.location.href).toBe("https://fresh.example/f3");
+  // An address it can't read again keeps the listed one.
+  await act(async () => fireEvent.click(screen.getByRole("link", { name: "Open Fabric sample.png" })));
+  expect(tab.location.href).toBe(FILES[1]!.address);
+  // A tab the browser blocked: nothing to send it to.
+  open.mockReturnValue(null);
+  await act(async () => fireEvent.click(screen.getByRole("link", { name: "Open Measurements.pdf" })));
+  // A viewed image whose address can't be read again keeps the listed one.
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "View Sofa before reupholstering.jpg" })));
+  expect(screen.getByRole("img", { name: "Sofa before reupholstering.jpg" }).getAttribute("src")).toBe(
+    FILES[0]!.address,
+  );
+  await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]!));
+  readAddress.mockImplementation(async (file) => `https://fresh.example/${file.id}`);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "View Fabric sample.png" })));
+  expect(screen.getByRole("img", { name: "Fabric sample.png" }).getAttribute("src")).toBe("https://fresh.example/f2");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
+  expect(screen.getByRole("img", { name: "Sofa before reupholstering.jpg" }).getAttribute("src")).toBe(
+    "https://fresh.example/f1",
+  );
+  open.mockRestore();
 });

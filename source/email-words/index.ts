@@ -186,6 +186,14 @@ const ENGLISH: EmailWords = {
       () => ["The invoicing service refused an invoice. It is tried again every hour; check its details."],
       "Open the Invoices",
     ),
+    "invoice-queued": text(
+      ({ number }) => `Invoice To Record${after(number)}`,
+      () => "Invoice To Record",
+      () => [
+        "A document waits in To Invoice: make it in your invoicing program, then record it there with its number, ATCUD and PDF.",
+      ],
+      "Open To Invoice",
+    ),
     "approval-answered": text(
       ({ number }) => `Approval Answered${after(number)}`,
       () => "Approval Answered",
@@ -402,6 +410,14 @@ const PORTUGUESE: EmailWords = {
       () => "Fatura Não Emitida",
       () => ["O serviço de faturação recusou uma fatura. É tentada de novo a cada hora; verifique os dados."],
       "Abrir as Faturas",
+    ),
+    "invoice-queued": text(
+      ({ number }) => `Fatura Por Registar${after(number)}`,
+      () => "Fatura Por Registar",
+      () => [
+        "Um documento espera em Por Faturar: emita-o no seu programa de faturação e registe-o aí com o número, o ATCUD e o PDF.",
+      ],
+      "Abrir Por Faturar",
     ),
     "approval-answered": text(
       ({ number }) => `Aprovação Respondida${after(number)}`,

@@ -26,4 +26,9 @@ export interface FileListProperties {
   actions?: (file: PlatformFile) => ReactNode;
   /** What shows when there is no file; an empty state unless told. */
   empty?: ReactNode;
+  /**
+   * Reads a file's address again (`file-read`), when Open is pressed or an image viewed: the listed addresses last a
+   * minute. Null keeps the listed one. Left out, the listed addresses are used.
+   */
+  readAddress?: (file: PlatformFile) => Promise<string | null>;
 }

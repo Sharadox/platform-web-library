@@ -3,7 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { JobPaymentSection } from "@sharadox/platform-web-library/job-payment-section";
 import { renderJob } from "../test-fixture/job-render";
-import { PAYMENT_REQUESTS, PAYMENTS } from "../test-fixture/job-fixture";
+import { ANA, PAYMENT_REQUESTS, PAYMENTS } from "../test-fixture/job-fixture";
 import type { PaymentRequestSectionProperties } from "@sharadox/payment-web-library/payment-request-section/type";
 import type { PaymentSectionProperties } from "@sharadox/payment-web-library/payment-section/type";
 
@@ -75,4 +75,66 @@ test("without the ways, no buttons", async () => {
   expect(requestSection!.onSend).toBeUndefined();
   expect(requestSection!.onCancel).toBeUndefined();
   expect(paymentSection!.onRefund).toBeUndefined();
+});
+
+test("Record Payment for the job's client or another payer, on a request or the payer's open ones, due first first", async () => {
+  const perform = vi.fn<(name: string, input?: unknown) => Promise<{ result: unknown } | { reason: string }>>(
+    async () => ({ result: null }),
+  );
+  const OTHER = "01940000-0000-7000-8000-00000000b009";
+  const [paid, draft] = PAYMENT_REQUESTS as unknown as { id: string; dueDate: string }[];
+  const later = { ...paid!, id: "01940000-0000-7000-8000-0000000ee003", number: "2027-0003", state: "sent" };
+  const sooner = {
+    ...paid!,
+    id: "01940000-0000-7000-8000-0000000ee004",
+    number: "2027-0004",
+    state: "overdue",
+    dueDate: "2027-01-02",
+  };
+  const theirs = {
+    ...paid!,
+    id: "01940000-0000-7000-8000-0000000ee005",
+    number: "2027-0005",
+    state: "partly-paid",
+    payerPartyId: OTHER,
+  };
+  await renderJob(
+    <JobPaymentSection
+      locale="en"
+      perform={perform}
+      currency="EUR"
+      requests={Promise.resolve([paid, draft, later, sooner, theirs] as never)}
+      payments={Promise.resolve(PAYMENTS as never)}
+      payers={Promise.resolve([
+        { partyId: ANA, name: "Ana Reis" },
+        { partyId: OTHER, name: "Hotel Mar" },
+      ])}
+      maySend={Promise.resolve(false)}
+      mayCancel={Promise.resolve(false)}
+      mayRecord={Promise.resolve(true)}
+      mayRefund={Promise.resolve(false)}
+    />,
+  );
+  expect(paymentSection!.payers).toEqual([
+    { partyId: ANA, name: "Ana Reis" },
+    { partyId: OTHER, name: "Hotel Mar" },
+  ]);
+  // Only the open ones, each with its payer.
+  expect(paymentSection!.requests).toEqual([
+    { id: later.id, label: "2027-0003", payerPartyId: ANA },
+    { id: sooner.id, label: "2027-0004", payerPartyId: ANA },
+    { id: theirs.id, label: "2027-0005", payerPartyId: OTHER },
+  ]);
+  const money = { amount: { amount: 5000, currency: "EUR" }, method: "cash" as const, reference: "Shop" };
+  expect(await paymentSection!.onRecord!({ ...money, payerPartyId: ANA })).toBeNull();
+  expect(await paymentSection!.onRecord!({ ...money, payerPartyId: OTHER, paymentRequestId: theirs.id })).toBeNull();
+  expect(perform.mock.calls).toEqual([
+    ["payment-record", { payerPartyId: ANA, ...money, paymentRequestIds: [sooner.id, later.id] }],
+    ["payment-record", { payerPartyId: OTHER, ...money, paymentRequestIds: [theirs.id] }],
+  ]);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  // A refusal goes back to the section, which reverts the row and says why.
+  perform.mockResolvedValueOnce({ reason: "amount-invalid" });
+  expect(await paymentSection!.onRecord!({ ...money, payerPartyId: ANA })).toEqual({ reason: "amount-invalid" });
+  expect(await paymentSection!.onRecord!(money)).toEqual({ reason: "Choose who paid." });
 });

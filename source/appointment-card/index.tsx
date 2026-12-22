@@ -3,7 +3,8 @@ import { Suspense, use, useMemo } from "react";
 import { AppointmentCard as ScheduleAppointmentCard } from "@sharadox/schedule-web-library/appointment-card";
 import { SlotPicker } from "@sharadox/schedule-web-library/slot-picker";
 import { appointmentHandlers } from "@sharadox/platform-web-library/appointment-handler";
-import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
+import { SCHEDULE_WORDS } from "@sharadox/schedule-web-library/schedule-words";
+import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import type { AppointmentCardProperties } from "@sharadox/platform-web-library/appointment-card/type";
 
 type StaffProperties = Omit<AppointmentCardProperties, "mode" | "mayWrite"> & { mayWrite: boolean };
@@ -35,7 +36,8 @@ function AllowedStaffCard({ mayWrite, ...properties }: Omit<AppointmentCardPrope
  * the client's pages. `staff`: schedule-web-library's card with its state, time, address, teams, people and vehicles,
  * and, for an account that may (`appointment:write`), Confirm, Mark Done, Offer Slots (filled with the free slots for
  * what it books: the client picks), Set Time and Cancel Visit, each through its operation. `client`: the times
- * offered, one picked and confirmed (`appointment-slot-choose`), or the visit's state and time.
+ * offered, one picked and confirmed (`appointment-slot-choose`, with its notification, a refusal in words), or the
+ * visit's state and time.
  *
  * @example
  * <AppointmentCard mode="staff" locale="en" timeZone="Europe/Lisbon" appointmentId={id} appointment={read} title="Curtain Installation · Job 1024" durationMinutes={120} slotsOffered={3} mayWrite={may} perform={perform} />
@@ -50,7 +52,13 @@ export function AppointmentCard({ mode, ...properties }: AppointmentCardProperti
         timeZone={timeZone}
         appointment={appointment}
         title={title}
-        onChoose={(slotId) => toScreenAnswer(perform("appointment-slot-choose", { appointmentId, slotId }))}
+        onChoose={(slotId) =>
+          explainScreenAnswer(
+            perform("appointment-slot-choose", { appointmentId, slotId }),
+            locale,
+            SCHEDULE_WORDS.refusal,
+          )
+        }
       />
     );
   }

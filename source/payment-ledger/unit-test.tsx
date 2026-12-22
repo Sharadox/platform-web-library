@@ -49,8 +49,17 @@ test("the ledger: the payments, the open requests named by number and payer, Rec
   expect(section.currency).toBe("EUR");
   expect(await section.payments).toEqual(PAYMENTS);
   expect(section.requests).toEqual([
-    { id: OVERDUE_REQUEST.id, label: `2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}` },
-    { id: SENT_REQUEST.id, label: "2026-0047" },
+    {
+      id: OVERDUE_REQUEST.id,
+      label: `2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`,
+      payerPartyId: OVERDUE_REQUEST.payerPartyId,
+    },
+    { id: SENT_REQUEST.id, label: "2026-0047", payerPartyId: SENT_REQUEST.payerPartyId },
+  ]);
+  // Every payer of an open request, once, named (one without a name by its request's number).
+  expect(section.payers).toEqual([
+    { partyId: OVERDUE_REQUEST.payerPartyId, name: PARTY_NAMES[OVERDUE_REQUEST.payerPartyId] },
+    { partyId: SENT_REQUEST.payerPartyId, name: "2026-0047" },
   ]);
   expect(section.onRecord).toBeTypeOf("function");
   expect(section.onRefund).toBeTypeOf("function");
@@ -74,11 +83,13 @@ test("while the data is on its way: the section without actions", async () => {
   expect(shown.at(-1)!.onRecord).toBeUndefined();
 });
 
-test("a payment recorded on a request is that request's payer's", async () => {
+test("a payment recorded on a request is the payer's chosen", async () => {
   const perform = vi.fn<PlatformPerform>(async () => ({ result: null }));
   const section = await draw(perform);
   const record = { amount: euro(5000), method: "cash" as const, reference: "Cash at the shop" };
-  expect(await section.onRecord!({ ...record, paymentRequestId: SENT_REQUEST.id })).toBeNull();
+  expect(
+    await section.onRecord!({ ...record, payerPartyId: SENT_REQUEST.payerPartyId, paymentRequestId: SENT_REQUEST.id }),
+  ).toBeNull();
   expect(perform).toHaveBeenCalledWith("payment-record", {
     payerPartyId: SENT_REQUEST.payerPartyId,
     amount: euro(5000),
@@ -88,11 +99,50 @@ test("a payment recorded on a request is that request's payer's", async () => {
   });
 });
 
-test("a payment without a request is refused before asking: whose it is must be known", async () => {
-  const perform = vi.fn<PlatformPerform>();
+test("Oldest Open First places it on the chosen payer's open requests, the one due first first", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ result: null }));
+  const later = { ...OVERDUE_REQUEST, id: "01940000-0000-7000-8000-00000000c0ff", dueDate: "2026-12-20" };
+  await act(async () =>
+    render(
+      <PaymentLedger
+        locale="en"
+        currency="EUR"
+        perform={perform}
+        payments={Promise.resolve(PAYMENTS)}
+        requests={Promise.resolve([later, SENT_REQUEST, OVERDUE_REQUEST])}
+        names={Promise.resolve(PARTY_NAMES)}
+        allowed={Promise.resolve({ record: true, refund: true })}
+      />,
+    ),
+  );
+  const section = shown.at(-1)!;
+  const payerPartyId = OVERDUE_REQUEST.payerPartyId;
+  expect(await section.onRecord!({ payerPartyId, amount: euro(5000), method: "bank-transfer", reference: "T" })).toBe(
+    null,
+  );
+  expect(perform).toHaveBeenCalledWith("payment-record", {
+    payerPartyId,
+    amount: euro(5000),
+    method: "bank-transfer",
+    reference: "T",
+    paymentRequestIds: [OVERDUE_REQUEST.id, later.id],
+  });
+});
+
+test("a payment refused gives the section its reason, and one without a payer is refused before asking", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ reason: "amount-invalid" }));
   const section = await draw(perform);
+  expect(
+    await section.onRecord!({
+      payerPartyId: SENT_REQUEST.payerPartyId,
+      amount: euro(0),
+      method: "cash",
+      reference: "",
+    }),
+  ).toEqual({ reason: "amount-invalid" });
+  perform.mockClear();
   expect(await section.onRecord!({ amount: euro(5000), method: "cash", reference: "" })).toEqual({
-    reason: "Choose the request it pays.",
+    reason: "Choose who paid.",
   });
   expect(perform).not.toHaveBeenCalled();
 });

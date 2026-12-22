@@ -192,3 +192,11 @@ export const DRAFT_INVOICES: InvoiceSummary[] = [
     fileId: null,
   }),
 ];
+
+/** A draft planned while the company makes its documents elsewhere (the `recorded` provider): one to record. */
+export const RECORDED_DRAFT_INVOICE: InvoiceSummary = {
+  ...DRAFT_INVOICES[0]!,
+  id: "018f0000-0000-7000-8000-00000000d005",
+  customerPartyId: PARTY.maria,
+  providerIdentifier: "recorded",
+};
