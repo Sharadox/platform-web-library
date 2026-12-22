@@ -50,8 +50,8 @@ test("holds every operation of every domain library, once each", () => {
     createWorkTypeOperations(),
     createJobLinkOperations(options),
     createConfigurationOperations(server),
-    createMaterialOperations(options),
     createPeopleOperations(server),
+    createMaterialOperations(options),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
   expect(registry.operations.map(({ name }) => name)).toEqual(names);
