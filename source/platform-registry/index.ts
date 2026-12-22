@@ -107,6 +107,13 @@ const ownTime = (way: Way, ownWay: Way, scope: Access["scope"]): Access[] => [
   on("assigned-task", ownWay, scope),
 ];
 
+/** A party operation's alternatives: the client's, the supplier's or the referrer's Action, by the Party's roles. */
+const partyAccess = (way: Way): Access[] => [
+  on("client", way, partyRole("client")),
+  on("supplier", way, partyRole("supplier")),
+  on("referral", way, partyRole("referrer")),
+];
+
 /**
  * Each operation's access alternatives where its object's Action in its own way isn't the one (see the plan's
  * Permissions): clients' and referrers' own things, the tasks and time people work on, priorities, prices, reports,
@@ -212,6 +219,15 @@ const ACCESS: Record<string, Access[]> = {
   "supplier-order-read": [on("supplier-order", "read"), on("stock-arrival", "read")],
   "supplier-order-line-list": [on("supplier-order", "read"), on("stock-arrival", "read")],
   "supplier-order-arrival-record": [on("supplier-order", "write"), on("stock-arrival", "create")],
+  // Receiving goods needs the shelves and the items' names (costs hidden without `price:read`).
+  "storage-location-list": [on("stock", "read"), on("stock-arrival", "read")],
+  "storage-location-read": [on("stock", "read"), on("stock-arrival", "read")],
+  "warehouse-list": [on("stock", "read"), on("stock-arrival", "read")],
+  "stock-item-list": [on("stock", "read"), on("stock-arrival", "read")],
+  "stock-item-read": [on("stock", "read"), on("stock-arrival", "read")],
+  // And the suppliers' names.
+  "party-list": [...partyAccess("read"), on("stock-arrival", "read", partyRole("supplier"))],
+  "party-read": [...partyAccess("read"), on("stock-arrival", "read", partyRole("supplier"))],
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "team-create": [on("staff", "write")],
@@ -235,6 +251,8 @@ const PRICED = new Set([
   "supplier-order-read",
   "supplier-order-line-list",
   "supplier-order-arrival-record",
+  "stock-item-list",
+  "stock-item-read",
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
@@ -250,13 +268,6 @@ const LIBRARIES: ((options: PlatformOptions) => Record<string, LibraryOperation>
   () => createPartyOperations(),
   () => createWorkTypeOperations(),
 ] as unknown as ((options: PlatformOptions) => Record<string, LibraryOperation>)[];
-
-/** A party operation's alternatives: the client's, the supplier's or the referrer's Action, by the Party's roles. */
-const partyAccess = (way: Way): Access[] => [
-  on("client", way, partyRole("client")),
-  on("supplier", way, partyRole("supplier")),
-  on("referral", way, partyRole("referrer")),
-];
 
 const objectOf = (name: string) => operationPath(name).split("/")[2] as PlatformObject;
 

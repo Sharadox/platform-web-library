@@ -13,8 +13,14 @@ export async function openScreen(page: Page, screen: string, { theme = "plain", 
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** How far the page reaches past the screen's width (0 or less: nothing sideways). */
-const overflowOf = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+/**
+ * How far the page reaches past the screen's width (0 or less: nothing sideways), measured against the screen's set
+ * width: a phone's browser widens its layout to fit what overflows, so its own width would hide it.
+ */
+const overflowOf = async (page: Page) => {
+  const width = page.viewportSize()!.width;
+  return (await page.evaluate(() => document.documentElement.scrollWidth)) - width;
+};
 
 /**
  * The visual tests of a screen: its fixture in both looks, on the project's screen (a desktop or a phone) and at

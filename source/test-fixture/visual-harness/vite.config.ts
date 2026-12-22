@@ -22,6 +22,9 @@ export default defineConfig({
       { find: /^next\/navigation$/, replacement: `${harness}navigation.ts` },
     ],
   },
+  // Every fixture's dependencies bundled before the first page, so Vite never reloads a page under a test (the first
+  // screens' pictures came out half drawn).
+  optimizeDeps: { entries: ["index.html", "../../*/test-fixture/index.tsx"] },
   css: { preprocessorOptions: { scss: { loadPaths: [source] } } },
   server: { fs: { allow: [root] } },
   logLevel: "warn",
