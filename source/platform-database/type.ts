@@ -73,6 +73,20 @@ export interface DocumentLinkAppointmentTable extends Row {
   document_link_id: string;
   appointment_id: string;
 }
+/** A material an item type usually needs, at its place in the type's list. */
+export interface ItemTypeMaterialTable extends Row {
+  item_type_id: string;
+  position: number;
+}
+/** Presence: the item type's material is required. */
+export interface ItemTypeMaterialRequiredTable extends Row {
+  item_type_material_id: string;
+}
+/** Presence: the catalogue item (by SKU) the item type's material is. */
+export interface ItemTypeMaterialStockItemTable extends Row {
+  item_type_material_id: string;
+  sku: string;
+}
 export interface TaskBlockedSeenTable extends Row {
   task_id: string;
 }
@@ -107,6 +121,11 @@ export interface JobPaymentRequestTable extends Row {
 }
 export interface JobInvoiceTable extends Row {
   job_id: string;
+  invoice_id: string;
+}
+/** The credit note a refund made. */
+export interface RefundInvoiceTable extends Row {
+  refund_id: string;
   invoice_id: string;
 }
 export interface PaymentInvoiceTable extends Row {
@@ -214,10 +233,14 @@ export interface PlatformOwnDatabase {
   message_job: MessageJobTable;
   message_sent: MessageMarkTable;
   message_send_failed: MessageSendFailedTable;
+  item_type_material: ItemTypeMaterialTable;
+  item_type_material_required: ItemTypeMaterialRequiredTable;
+  item_type_material_stock_item: ItemTypeMaterialStockItemTable;
   party_choice_party: PartyChoicePartyTable;
   job_payment_request: JobPaymentRequestTable;
   job_invoice: JobInvoiceTable;
   payment_invoice: PaymentInvoiceTable;
+  refund_invoice: RefundInvoiceTable;
   job_referral: JobReferralTable;
   job_referral_link: JobReferralMarkTable;
   job_referral_coupon: JobReferralMarkTable;

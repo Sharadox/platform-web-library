@@ -9,12 +9,15 @@ import { createLeadOperations } from "@sharadox/lead-web-library/lead-operation"
 import { createReminderOperations } from "@sharadox/reminder-web-library/reminder-operation";
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
+import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
+import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
@@ -60,6 +63,9 @@ test("holds every operation of every domain library, once each", () => {
     createPaymentLinkOperations(options),
     createReportOperations(options, server.configuration.company.locales),
     createDocumentLinkOperations(options, server),
+    createMaterialOperations(options),
+    createVisitOperations(options, server),
+    createCallerOperations(options, server),
     createFileOperations(server),
     createJobReferralOperations(createPlatformFlow(server)),
     createItemOrderStatusOperations(),
@@ -178,6 +184,35 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
   expect(registry.byName.get("item-read")?.prices).toBe(true);
   expect(registry.byName.get("task-read")?.prices).toBe(false);
+  // Materials: the workshop reads its tasks' and open jobs'; stock set aside and supplier lines are staff's.
+  expect(access("task-material-list")).toEqual([
+    ["task", "read", undefined],
+    ["assigned-task", "read", "assigned"],
+    ["open-job", "read", "open-job"],
+  ]);
+  expect(access("task-material-add")).toEqual([["task", "write", undefined]]);
+  expect(access("item-reservation-create")).toEqual([["stock", "write", undefined]]);
+  expect(access("item-supplier-line-list")).toEqual([["supplier-order", "read", undefined]]);
+  expect(registry.byName.get("item-supplier-line-list")?.prices).toBe(true);
+  expect(registry.byName.get("task-material-list")?.prices).toBe(false);
+  expect(access("item-type-material-list")).toEqual([["configuration", "read", undefined]]);
+  expect(registry.byName.get("item-type-material-list")?.path).toBe("/api/item-type/material-list");
+  // Scheduling visits is the calendar's.
+  expect(access("task-visit-list")).toEqual([["appointment", "read", undefined]]);
+  expect(access("task-appointment-create")).toEqual([["appointment", "create", undefined]]);
+  // A client lists their own job's tasks; who calls and the task types' names; a client's visits.
+  expect(access("task-list")).toContainEqual(["own-work", "read", "own"]);
+  expect(access("staff-own-read")).toEqual([
+    ["assigned-task", "read", undefined],
+    ["staff", "read", undefined],
+    ["time-entry", "read", undefined],
+  ]);
+  expect(access("task-type-list")).toContainEqual(["own-work", "read", undefined]);
+  expect(registry.byName.get("task-type-list")?.path).toBe("/api/task-type/list");
+  expect(access("appointment-client-list")).toEqual([
+    ["appointment", "read", undefined],
+    ["own-work", "read", "own"],
+  ]);
 });
 
 test("pages every list: { items, nextCursor }", () => {

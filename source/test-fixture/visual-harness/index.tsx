@@ -14,10 +14,12 @@ const screen = query.get("screen") ?? "";
 const look = HARNESS_THEMES[query.get("theme") ?? "plain"] ?? HARNESS_THEMES.plain!;
 const load = FIXTURES[`../../${screen}/test-fixture/index.tsx`];
 
-// What every site's reset does: borders and padding inside the size; form elements in the page's font.
+// What every site's reset does: borders and padding inside the size; form elements in the page's font. Monospaced text
+// takes the harness's font too: a system monospace differs between machines, and so would the pictures.
 const reset = document.createElement("style");
 reset.textContent =
-  "*, *::before, *::after { box-sizing: border-box } @layer reset { button, input, textarea, select { font: inherit } }";
+  "*, *::before, *::after { box-sizing: border-box } @layer reset { button, input, textarea, select { font: inherit } }" +
+  " :root { --interface-font-mono: Harness, monospace } code, kbd, samp, pre { font-family: Harness, monospace }";
 document.head.append(reset);
 
 // One font, shipped with Next.js, so screenshots match on every machine.

@@ -12,6 +12,7 @@ import { createReminderOperations } from "@sharadox/reminder-web-library/reminde
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
+import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
@@ -23,11 +24,14 @@ import { assignedTaskFile, fileOf, openJobFile, ownWorkFile } from "@sharadox/pl
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
+import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
+import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { readPlatformFeed } from "@sharadox/platform-web-library/platform-feed-read";
 import { runMessageChange } from "@sharadox/platform-web-library/message-change-run";
 import { runWorkChange } from "@sharadox/platform-web-library/work-change-run";
+import { editConfiguration } from "@sharadox/platform-web-library/configuration-edited-write";
 import type { PlatformFlow, PlatformFlowInput } from "@sharadox/platform-web-library/platform-flow/type";
 import { indexPlatformOperations } from "@sharadox/platform-web-library/operation-index";
 import { operationMethods, operationPath, PLATFORM_OBJECTS } from "@sharadox/platform-web-library/operation-path";
@@ -35,6 +39,7 @@ import {
   assignedMaterial,
   assignedTask,
   everyScope,
+  ownJob,
   ownParty,
   ownStaffMember,
   openJob,
@@ -101,11 +106,13 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "work-type": "configuration",
   "payment-schedule": "configuration",
   "terms-version": "configuration",
+  "item-type": "configuration",
   "party-choice": "client",
   file: "job",
   account: "staff-access",
   // Opened by an email's link: no Action (see `link`).
   "document-link": "own-work",
+  "task-type": "configuration",
 };
 
 type Access = PlatformAccess;
@@ -194,7 +201,33 @@ const ACCESS: Record<string, Access[]> = {
   "quotation-accept": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-decline": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-view-record": ownWork(on("quotation", "read"), "read", ownThing("quotation", "quotationId")),
-  "task-list": [on("task", "read"), on("assigned-task", "read"), on("open-job", "read", openJob())],
+  "task-material-list": [
+    on("task", "read"),
+    on("assigned-task", "read", assignedTask()),
+    on("open-job", "read", openJob()),
+  ],
+  // Stock set aside and supplier lines (with costs) are the stock's and the orders' staff's.
+  "item-reservation-list": [on("stock", "read")],
+  "item-reservation-create": [on("stock", "write")],
+  "item-supplier-line-list": [on("supplier-order", "read")],
+  // Scheduling visits is the calendar's.
+  "task-visit-list": [on("appointment", "read")],
+  "task-appointment-create": [on("appointment", "create")],
+  "task-list": [
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("open-job", "read", openJob()),
+    on("own-work", "read", ownJob()),
+  ],
+  // Who calls: any staff Role's reading; the task types' names for staff and clients alike.
+  "staff-own-read": [on("assigned-task", "read"), on("staff", "read"), on("time-entry", "read")],
+  "task-type-list": [
+    on("configuration", "read"),
+    on("task", "read"),
+    on("assigned-task", "read"),
+    on("own-work", "read"),
+  ],
+  "appointment-client-list": [on("appointment", "read"), on("own-work", "read", ownParty("clientPartyId"))],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
   "task-update": assigned(on("task", "write"), "write"),
   "task-start": assigned(on("task", "write"), "write"),
@@ -347,6 +380,7 @@ const PRICED = new Set([
   "supplier-order-arrival-record",
   "stock-item-list",
   "stock-item-read",
+  "item-supplier-line-list",
 ]);
 
 /** Every domain library's operations, built with the flow's options. */
@@ -374,6 +408,9 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions, server: PlatformServer) =>
     createReportOperations(options, server.configuration.company.locales),
   (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
+  (options: PlatformOptions) => createMaterialOperations(options),
+  (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
+  (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
   (_options: PlatformOptions, _server: PlatformServer, flow: PlatformFlow) => createJobReferralOperations(flow),
   () => createItemOrderStatusOperations(),
@@ -461,6 +498,7 @@ function configurationWithIds(operation: LibraryOperation): LibraryOperation {
 function platformOperation(
   operation: LibraryOperation,
   onDatabase: (database: Kysely<PlatformDatabase>) => { flow: PlatformFlow; operation: LibraryOperation },
+  currency: string,
 ): PlatformOperation {
   const { output } = paged(operation);
   const object = objectOf(operation.name);
@@ -477,14 +515,16 @@ function platformOperation(
         (object === "party" ? partyAccess(operation.way) : [on(OBJECT_ACTIONS[object], operation.way)])),
     prices: PRICED.has(operation.name),
     ...(operation.link ? { link: true as const } : {}),
-    run: ({ database, input, context }) => {
-      const built = onDatabase(database);
-      return runWorkChange(database, built.flow, operation.name, input, (transaction) =>
-        runMessageChange(transaction, built.flow, operation.name, input, (inner) =>
-          paged(built.operation).run(inner as never, input as never, context),
-        ),
-      );
-    },
+    // A change to what `preparePlatform` syncs marks its rows edited (`editConfiguration`), so preparing keeps them.
+    run: ({ database, input, context }) =>
+      editConfiguration(database, { name: operation.name, currency }, (on) => {
+        const built = onDatabase(on);
+        return runWorkChange(on, built.flow, operation.name, input, (transaction) =>
+          runMessageChange(transaction, built.flow, operation.name, input, (inner) =>
+            paged(built.operation).run(inner as never, input as never, context),
+          ),
+        );
+      }),
   };
 }
 
@@ -493,7 +533,8 @@ function platformOperation(
  * invoices, referrals, scheduling, leads, reminders and parties), each built with the company's options and the
  * platform's flow plugged in (`createPlatformFlow`, with `input`'s `send`, `readOptionalTaskKeys` and `roleIds`), so
  * accepting, paying, finishing the last task or canceling moves the rest (`runWorkChange` tells the flow of the work
- * changes the work library tells nobody of), and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
+ * changes the work library tells nobody of; `editConfiguration` marks the configuration rows staff change, so
+ * `preparePlatform` keeps them), and mapped to the platform's Actions (`PLATFORM_ACTIONS`) with its access alternatives:
  * the object's Action in the operation's way, or as the plan's Permissions say (a client's `own-work` and a
  * referrer's `own-referral` scoped to their Parties, `assigned-task` scoped to the tasks the caller works on and
  * their own time, `priority`, `price`, `report`, parties by their roles). Every list answers `{ items, nextCursor }`.
@@ -527,10 +568,14 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
   const { operations } = onDatabase(server.database);
   return indexPlatformOperations(
     [...operations.values()].map((operation) =>
-      platformOperation(operation, (database) => {
-        const on = onDatabase(database);
-        return { flow: on.flow, operation: on.operations.get(operation.name)! };
-      }),
+      platformOperation(
+        operation,
+        (database) => {
+          const on = onDatabase(database);
+          return { flow: on.flow, operation: on.operations.get(operation.name)! };
+        },
+        server.configuration.company.currency,
+      ),
     ),
   );
 }

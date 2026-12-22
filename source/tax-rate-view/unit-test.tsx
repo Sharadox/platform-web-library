@@ -1,0 +1,104 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
+import { TaxRateView } from "@sharadox/platform-web-library/tax-rate-view";
+import {
+  CONFIGURATION_FIXTURE_WORDS,
+  testWorkConfiguration,
+} from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
+import type { WorkConfiguration } from "@sharadox/work-web-library/work-configuration-write/type";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+beforeEach(() => refresh.mockClear());
+afterEach(cleanup);
+
+type Answer = { result: unknown } | { reason: string };
+type Perform = (name: string, input?: unknown) => Promise<Answer>;
+const draw = async (
+  configuration: WorkConfiguration | null = testWorkConfiguration(),
+  writable = true,
+  perform = vi.fn<Perform>(async () => ({ result: { kept: [] } })),
+) => {
+  await act(async () => {
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <TaxRateView
+          locale="en"
+          words={CONFIGURATION_FIXTURE_WORDS}
+          configuration={Promise.resolve(configuration)}
+          writable={Promise.resolve(writable)}
+          perform={perform}
+        />
+      </ToastProvider>,
+    );
+  });
+  return perform;
+};
+
+const card = (name: string) => screen.getByText(name).closest("li")!;
+const typeRate = (within_: ReturnType<typeof within>, value: string) => {
+  const field = within_.getByRole("spinbutton", { name: "Rate" });
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+
+test("each rate with its percentage, the default marked; Edit, then Save sends the rates", async () => {
+  const perform = await draw();
+  expect(within(card("Standard")).getByText("23%")).toBeTruthy();
+  expect(within(card("Standard")).getByText("Default")).toBeTruthy();
+  expect(within(card("Reduced")).queryByText("Default")).toBeNull();
+  fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Edit" }));
+  typeRate(within(card("Reduced")), "13");
+  await act(async () => fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Save" })));
+  expect(perform).toHaveBeenCalledWith("configuration-update", {
+    taxRates: [
+      { identifier: "standard-23", basisPoints: 2300 },
+      { identifier: "reduced-6", basisPoints: 1300 },
+    ],
+  });
+  expect(refresh).toHaveBeenCalled();
+});
+
+test("Add Tax Rate checks the identifier, then adds it", async () => {
+  const perform = await draw();
+  fireEvent.click(screen.getByRole("button", { name: "Add Tax Rate" }));
+  const identifier = screen.getByLabelText("Identifier");
+  const save = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  fireEvent.change(identifier, { target: { value: "Intermediate 13" } });
+  await save();
+  expect(screen.getByRole("alert").textContent).toBe("Use lowercase letters, digits and hyphens.");
+  fireEvent.change(identifier, { target: { value: "standard-23" } });
+  await save();
+  expect(screen.getByRole("alert").textContent).toBe("That identifier is taken.");
+  fireEvent.change(identifier, { target: { value: "intermediate-13" } });
+  await save();
+  expect(perform).toHaveBeenCalledTimes(1);
+  expect((perform.mock.calls[0]![1] as WorkConfiguration).taxRates.at(-1)).toEqual({
+    identifier: "intermediate-13",
+    basisPoints: 0,
+  });
+});
+
+test("read-only without the way; none yet; not for the account; a refusal said", async () => {
+  await draw(testWorkConfiguration(), false);
+  expect(screen.queryByRole("button", { name: /Edit|Add Tax Rate/ })).toBeNull();
+  cleanup();
+  await draw({ ...testWorkConfiguration(), taxRates: [] });
+  expect(screen.getByText("No Tax Rates Yet")).toBeTruthy();
+  cleanup();
+  await draw(null);
+  expect(screen.getByRole("note")).toBeTruthy();
+  cleanup();
+  await draw(
+    testWorkConfiguration(),
+    true,
+    vi.fn(async (): Promise<Answer> => ({ reason: "tax-rate-used" })),
+  );
+  fireEvent.click(within(card("Standard")).getByRole("button", { name: "Edit" }));
+  await act(async () => fireEvent.click(within(card("Standard")).getByRole("button", { name: "Save" })));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(refresh).not.toHaveBeenCalled();
+});

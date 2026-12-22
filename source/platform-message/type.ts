@@ -22,6 +22,11 @@ export interface PlatformMessage {
   audience: PlatformMessageAudience;
   subjectId: string;
   jobId: string | null;
+  /**
+   * How many times its delivery failed or waited before (`deliverPlatformMessages` gives it): a reader waiting for a
+   * document (`MessageWait`) sends without it on the last attempt.
+   */
+  attempt?: number;
 }
 
 /**

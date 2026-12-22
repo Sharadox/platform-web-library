@@ -1,4 +1,5 @@
 import { readQuotation } from "@sharadox/work-web-library/quotation-read";
+import { PLATFORM_OPTIONAL_EMAILS } from "@sharadox/platform-web-library/email-words";
 import { readDocumentFile } from "@sharadox/platform-web-library/document-file-read";
 import { readDocumentWords } from "@sharadox/platform-web-library/document-words";
 import { createEmailFormat } from "@sharadox/platform-web-library/email-format";
@@ -6,9 +7,6 @@ import { readPartyLanguage } from "@sharadox/platform-web-library/party-language
 import type { EmailAttachment } from "@sharadox/email-web-library/email-message/type";
 import type { ClientEmailRead } from "@sharadox/platform-web-library/client-email-send/type";
 import type { PlatformEmailIdentifier } from "@sharadox/platform-web-library/email-words/type";
-
-/** The reminders a client may turn off. */
-const OPTIONAL = new Set(["quotation-follow-up", "quotation-expiring"]);
 
 /**
  * A quotation's email (`quotation-sent`, `-follow-up`, `-expiring`, `-expired`, `-accepted`; `subjectId` the quotation)
@@ -57,6 +55,6 @@ export const readQuotationEmail: ClientEmailRead = async (server, database, mess
       ? { path: `work/${jobNumber}` }
       : { path: `quotation/${quotation.id}`, link: { type: "quotation", subjectId: quotation.id } },
     attachments,
-    optional: OPTIONAL.has(identifier),
+    optional: PLATFORM_OPTIONAL_EMAILS.includes(identifier),
   };
 };

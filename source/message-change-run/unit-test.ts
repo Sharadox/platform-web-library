@@ -9,6 +9,8 @@ import { readQuotation } from "@sharadox/work-web-library/quotation-read";
 import { sendQuotation } from "@sharadox/work-web-library/quotation-send";
 import { createTestQuotationJob } from "@sharadox/work-web-library/test-quotation-job";
 import { createParty } from "@sharadox/party-web-library/party-create";
+import { createLead } from "@sharadox/lead-web-library/lead-create";
+import { addLeadFollowUp } from "@sharadox/lead-web-library/lead-follow-up-add";
 import { storeDocumentFile } from "@sharadox/platform-web-library/document-file-store";
 import { renderQuotationPdf } from "@sharadox/platform-web-library/quotation-pdf-render";
 import { MESSAGE_CHANGES, runMessageChange } from "@sharadox/platform-web-library/message-change-run";
@@ -156,8 +158,34 @@ test("keeps a PDF attached before, and lets the operation refuse a quotation tha
 });
 
 test("runs every other operation as it is", async () => {
-  expect(MESSAGE_CHANGES).toEqual(["quotation-send", "approval-send", "approval-approve", "approval-reject"]);
+  expect(MESSAGE_CHANGES).toEqual([
+    "quotation-send",
+    "approval-send",
+    "approval-approve",
+    "approval-reject",
+    "lead-create",
+    "lead-follow-up-add",
+  ]);
   expect(await runMessageChange(platform.server.database, platform.flow, "job-read", {}, async () => "read")).toBe(
     "read",
   );
+});
+
+test("a new lead tells staff, and a follow-up plans its email to the lead for when it comes due", async () => {
+  const { server, flow } = platform;
+  const { database } = server;
+  const count = platform.messages.length;
+  const lead = await runMessageChange(database, flow, "lead-create", {}, (transaction) =>
+    createLead(transaction, { source: "contact-form", messageText: "Cortinados para a sala." }),
+  );
+  expect(platform.messages.slice(count)).toEqual([
+    { identifier: "lead-created", audience: "staff", subjectId: lead.id, jobId: null },
+  ]);
+  // On a Wednesday morning, outside the quiet time.
+  const dueAt = new Date("2027-01-13T10:30:00Z");
+  const followUp = await runMessageChange(database, flow, "lead-follow-up-add", {}, (transaction) =>
+    addLeadFollowUp(transaction, { leadId: lead.id, dueAt, noteText: "Ligar." }),
+  );
+  expect(await planned(database, followUp.id)).toEqual([{ identifier: "lead-follow-up", due_at: dueAt }]);
+  expect(platform.messages).toHaveLength(count + 1);
 });

@@ -1,4 +1,9 @@
-import type { EmailText, EmailValues, EmailWords } from "@sharadox/platform-web-library/email-words/type";
+import type {
+  EmailText,
+  EmailValues,
+  EmailWords,
+  PlatformEmailIdentifier,
+} from "@sharadox/platform-web-library/email-words/type";
 
 /** ` · <value>` when there is one. */
 const after = (value: string | undefined) => (value ? ` · ${value}` : "");
@@ -123,6 +128,20 @@ const ENGLISH: EmailWords = {
       ({ company }) => [`We hope you are happy with your work. A short review of ${company} would help us a lot.`],
       "Leave a Review",
     ),
+    "referral-code-created": text(
+      () => "Your Referral Code",
+      () => "Your Referral Code",
+      ({ code, company }) => [
+        `Your referral code is ${code}. Whoever you recommend ${company} to can use it when they contact us, and you earn a commission on their work.`,
+      ],
+      "See Your Referrals",
+    ),
+    "commission-paid": text(
+      () => "Commission Paid",
+      () => "Commission Paid",
+      ({ amount }) => [`We paid you ${amount} in commissions. Thank you for recommending us.`],
+      "See Your Referrals",
+    ),
     "commission-earned": text(
       () => "You Earned a Commission",
       () => "You Earned a Commission",
@@ -184,6 +203,20 @@ const ENGLISH: EmailWords = {
       () => "Choose the Client of This Account",
       ({ name }) => [`${name ?? "An account"} signed in with an email several clients have. Choose which is theirs.`],
       "Open the Clients",
+    ),
+    "dispute-opened": text(
+      ({ number }) => `Payment Disputed${after(number)}`,
+      () => "Payment Disputed",
+      ({ amount }) => [
+        `A client disputed a payment${amount ? ` of ${amount}` : ""} with their bank. Answer it in the payment provider before its deadline.`,
+      ],
+      "Open Finance",
+    ),
+    "lead-created": text(
+      () => "New Lead",
+      () => "New Lead",
+      ({ name }) => [`${name ?? "Someone"} asked about our work. Answer them and plan a follow-up.`],
+      "Open the Leads",
     ),
   },
   number: "Number",
@@ -310,6 +343,20 @@ const PORTUGUESE: EmailWords = {
       ({ company }) => [`Esperamos que esteja satisfeito. Uma breve avaliação da ${company} ajudava-nos muito.`],
       "Deixar uma Avaliação",
     ),
+    "referral-code-created": text(
+      () => "O Seu Código de Recomendação",
+      () => "O Seu Código de Recomendação",
+      ({ code, company }) => [
+        `O seu código de recomendação é ${code}. Quem recomendar à ${company} pode usá-lo ao contactar-nos, e ganha uma comissão pelo trabalho dessa pessoa.`,
+      ],
+      "Ver as Suas Recomendações",
+    ),
+    "commission-paid": text(
+      () => "Comissão Paga",
+      () => "Comissão Paga",
+      ({ amount }) => [`Pagámos-lhe ${amount} em comissões. Obrigado pelas recomendações.`],
+      "Ver as Suas Recomendações",
+    ),
     "commission-earned": text(
       () => "Ganhou uma Comissão",
       () => "Ganhou uma Comissão",
@@ -374,6 +421,20 @@ const PORTUGUESE: EmailWords = {
       ({ name }) => [`${name ?? "Uma conta"} entrou com um email que vários clientes têm. Escolha qual é o seu.`],
       "Abrir os Clientes",
     ),
+    "dispute-opened": text(
+      ({ number }) => `Pagamento Contestado${after(number)}`,
+      () => "Pagamento Contestado",
+      ({ amount }) => [
+        `Um cliente contestou um pagamento${amount ? ` de ${amount}` : ""} junto do banco. Responda no serviço de pagamentos antes do prazo.`,
+      ],
+      "Abrir as Finanças",
+    ),
+    "lead-created": text(
+      () => "Novo Pedido",
+      () => "Novo Pedido",
+      ({ name }) => [`${name ?? "Alguém"} perguntou pelo nosso trabalho. Responda e marque um seguimento.`],
+      "Abrir os Pedidos",
+    ),
   },
   number: "Número",
   job: "Trabalho",
@@ -385,6 +446,20 @@ const PORTUGUESE: EmailWords = {
   closing: "Com os melhores cumprimentos,",
   disable: "Não quer estes emails? Desative-os nas definições de Comunicações da sua conta.",
 };
+
+/**
+ * The emails a client may turn off (the reminders, the review request and a lead's follow-up), registered as
+ * Communications going by Email (`registerPlatformCommunications`); documents, payment requests and receipts can't be.
+ */
+export const PLATFORM_OPTIONAL_EMAILS: readonly PlatformEmailIdentifier[] = [
+  "quotation-follow-up",
+  "quotation-expiring",
+  "payment-reminder",
+  "approval-reminder",
+  "appointment-reminder",
+  "review-request",
+  "lead-follow-up",
+];
 
 /** Everything the platform's emails and staff Communications say, in English and Portuguese. */
 export const PLATFORM_EMAIL_WORDS: Readonly<Record<"en" | "pt", EmailWords>> = { en: ENGLISH, pt: PORTUGUESE };
