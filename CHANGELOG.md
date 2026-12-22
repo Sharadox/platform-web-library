@@ -4,7 +4,7 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.3.7
 
-The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes, links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens.
+The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes, links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens. The visual harness draws monospaced text in its own font too, so pictures match on every machine.
 
 ## 0.3.6
 
