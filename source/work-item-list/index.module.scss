@@ -1,0 +1,36 @@
+@use "style/platform" as *;
+
+:where(.list) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.item) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  text-align: start;
+}
+:where(.line) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+:where(.quantity) {
+  color: $soft;
+  font-size: 14px;
+}
+:where(.strip) {
+  width: 100%;
+  min-width: 0;
+}

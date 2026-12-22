@@ -31,6 +31,9 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.1.0
 
+- The client's own pages: `PlatformWelcomePage` (signed out), `WorkPage` (To Do, Active Jobs, Past Jobs,
+  Quotations), `WorkJobPage`, `QuotationPage`, `PaymentRequestPage`, `ApprovalPage` and `AppointmentPage`, through the
+  `own-work` operations, with `WorkSignInGate` for visitors without a session.
 - The Stock and Schedule areas: `StockPage` (Items, Supplier Orders with To Order, Arrivals, Warehouses and
   Locations), `LocationPage`, `WarehouseLabelPage`, `SchedulePage` (Calendar, To Schedule, Teams, Vehicles, Absences)
   and the shared `AppointmentCard` (staff and client modes), each part shown by the account's ways.

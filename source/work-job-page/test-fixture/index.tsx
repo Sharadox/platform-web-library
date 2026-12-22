@@ -1,0 +1,38 @@
+import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
+import { createFixtureScreen } from "../../test-fixture/screen-fixture";
+import {
+  WORK_APPROVALS,
+  WORK_INVOICES,
+  WORK_ITEMS,
+  WORK_JOB,
+  WORK_QUOTATION,
+  WORK_QUOTATIONS,
+  WORK_REQUESTS,
+  WORK_TASK_TYPES,
+  WORK_TASKS,
+} from "../../test-fixture/work-fixture";
+
+const page = <Item,>(items: readonly Item[]) => ({ items, nextCursor: null });
+
+/** Maria Fernandes's living room job, half done: the sofa waits for its linen, the cushions for her choice. */
+export default function WorkJobPageFixture() {
+  return (
+    <WorkJobPage
+      screen={createFixtureScreen({
+        results: {
+          "job-read": WORK_JOB,
+          "item-list": page(WORK_ITEMS),
+          "task-list": page(WORK_TASKS),
+          "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
+          "approval-list": page(WORK_APPROVALS),
+          "payment-request-list": page(WORK_REQUESTS),
+          "invoice-list": page(WORK_INVOICES),
+          "quotation-list": page(WORK_QUOTATIONS.slice(1)),
+          "quotation-read": WORK_QUOTATION,
+        },
+      })}
+      jobId={WORK_JOB.id}
+      methods={["card", "mb-way", "multibanco"]}
+    />
+  );
+}
