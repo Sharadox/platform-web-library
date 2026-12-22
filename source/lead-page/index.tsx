@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LeadAddView } from "@sharadox/platform-web-library/lead-add-view";
 import { LeadListView } from "@sharadox/platform-web-library/lead-list-view";
+import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { nameLeads } from "@sharadox/platform-web-library/lead-view-read";
 import { LEAD_SECTIONS } from "@sharadox/platform-web-library/lead-words";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
@@ -8,7 +9,6 @@ import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-wor
 import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { LeadState, LeadSummary } from "@sharadox/lead-web-library/lead-query/type";
-import type { Party } from "@sharadox/party-web-library/party/type";
 import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-page/type";
 
 /**
@@ -27,11 +27,14 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
   const quotable = Promise.all([screen.may("client", "write"), screen.may("job", "create")]).then((ways) =>
     ways.every(Boolean),
   );
-  const readName = (partyId: string) =>
-    screen.read<Party>("party-read", { partyId }).then(
-      ({ name }) => name,
-      () => null,
+  /** A page of a state's leads with their Parties' names, each Party read once (`readPartyNames`). */
+  const named = async (page: Page<LeadSummary>) => {
+    const names = await readPartyNames(
+      screen,
+      page.items.flatMap(({ partyId }) => (partyId ? [partyId] : [])),
     );
+    return nameLeads(page, async (partyId) => names[partyId] ?? null);
+  };
   return (
     <>
       <div className={styles.add}>
@@ -53,9 +56,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
             state={key as LeadState}
             timeZone={timeZone}
             now={now}
-            leads={screen
-              .read<Page<LeadSummary>>("lead-list", { state: key })
-              .then((page) => nameLeads(page, readName))}
+            leads={screen.read<Page<LeadSummary>>("lead-list", { state: key }).then(named)}
             writable={writable}
             quotable={quotable}
             perform={perform}

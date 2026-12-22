@@ -41,9 +41,17 @@ test("Add Lead, then the four states' leads, each with its Party's name", async 
   expect(screen.getAllByRole("button", { name: "Make a Quotation" }).length).toBeGreaterThan(0);
 });
 
-test("an unreadable Party leaves the lead without a name", async () => {
+test("an unreadable Party, or none, leaves the lead without a name", async () => {
   const view = createFixtureScreen({
-    results: { "lead-list": { items: [testLeadView({ partyId: testParty().id })], nextCursor: null } },
+    results: {
+      "lead-list": {
+        items: [
+          testLeadView({ partyId: testParty().id }),
+          testLeadView({ id: "0193f0a0-0000-7000-8000-000000000199", partyId: null }),
+        ],
+        nextCursor: null,
+      },
+    },
     denied: ["lead:write", "lead:create"],
   });
   await act(async () =>
@@ -53,6 +61,6 @@ test("an unreadable Party leaves the lead without a name", async () => {
       </ToastProvider>,
     ),
   );
-  expect(screen.getAllByText("No Client Yet").length).toBe(4);
+  expect(screen.getAllByText("No Client Yet").length).toBe(8);
   expect(screen.queryByRole("button", { name: "Add Lead" })).toBeNull();
 });
