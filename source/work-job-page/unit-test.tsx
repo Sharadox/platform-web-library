@@ -117,3 +117,29 @@ test("a visitor without a session is asked to sign in, and nothing else shows", 
   expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(screen.queryByText("No Documents Yet")).toBeNull();
 });
+
+/** Every promise an element tree hands its components, however deep. */
+function promisesIn(node: unknown, found: Promise<unknown>[] = []): Promise<unknown>[] {
+  if (node instanceof Promise) found.push(node);
+  else if (Array.isArray(node)) for (const child of node) promisesIn(child, found);
+  else if (node && typeof node === "object" && "props" in node)
+    for (const value of Object.values((node as { props: Record<string, unknown> }).props)) promisesIn(value, found);
+  return found;
+}
+
+// The page is drawn on the server and its promises sent to the browser with it: one that never settles keeps the
+// response open, so a signed-out visitor's page never finished loading.
+test.each(["access", "scope", "job-missing"])(
+  "when the job isn't the caller's (%s), every promise the page hands its sections settles",
+  async (reason) => {
+    const tree = WorkJobPage({
+      screen: createFixtureScreen({ results: { ...RESULTS, "job-read": refused(reason) } }),
+      jobId: WORK_JOB.id,
+    });
+    const promises = promisesIn(tree);
+    expect(promises.length).toBeGreaterThan(5);
+    const timeout = new Promise((resolve) => setTimeout(() => resolve("still waiting"), 500));
+    const settled = await Promise.race([Promise.allSettled(promises).then(() => "settled"), timeout]);
+    expect(settled).toBe("settled");
+  },
+);

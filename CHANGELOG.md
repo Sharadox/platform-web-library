@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.31
+
+The client's job page ends its response when the job isn't the visitor's (signed out, another account's, missing): its sections' reads settle at once with empty values the gate never shows, where they used to wait forever and keep the streamed page loading.
+
 ## 0.3.30
 
 Client uploads on the client's job page: a Files section (`WorkFileSection`, read by `readWorkFiles`) with the job's, its pieces' and approvals' files, and Add Files, which opens the form only when pressed (what the files are for, file-web-library's `FileDrop` uploading straight to the storage through `file-upload-create`/`-complete` with the client's `own-work` Access, a progress bar and a notification per file, refusals explained); a stored file shows at once. No Remove or Staff Only for clients.

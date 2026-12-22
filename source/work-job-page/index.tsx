@@ -76,60 +76,77 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
   const { locale, perform } = screen;
   const job = handleRejection(screen.read<Job>("job-read", { jobId }));
   const access = handleRejection(readWorkAccess(job));
-  const open = <Value,>(read: () => Promise<Value>) =>
-    handleRejection(access.then((state) => (state === "open" ? read() : new Promise<Value>(() => {}))));
-  const items = open(() => screen.read<Page<Item>>("item-list", { jobId }).then((page) => page.items));
-  const tasks = open(() =>
-    screen.read<Page<TaskSummary>>("task-list", { jobId }).then(
-      (page) => page.items,
-      () => null,
-    ),
+  // Each section's read, only once the job is the caller's; otherwise an empty value at once, never shown (the gate
+  // hides the sections), so every promise sent with the page settles and its response ends.
+  const open = <Value,>(read: () => Promise<Value>, closed: Value) =>
+    handleRejection(access.then((state) => (state === "open" ? read() : closed)));
+  const items = open(() => screen.read<Page<Item>>("item-list", { jobId }).then((page) => page.items), []);
+  const tasks = open(
+    () =>
+      screen.read<Page<TaskSummary>>("task-list", { jobId }).then(
+        (page) => page.items,
+        () => null,
+      ),
+    null,
   );
-  const taskTypes = open(() =>
-    screen.read<{ names: { taskTypes: Record<string, string> } }>("feed-read", { locale }).then(
-      (feed) => feed.names.taskTypes,
-      () => ({}),
-    ),
+  const taskTypes = open(
+    () =>
+      screen.read<{ names: { taskTypes: Record<string, string> } }>("feed-read", { locale }).then(
+        (feed) => feed.names.taskTypes,
+        () => ({}),
+      ),
+    {},
   );
-  const approvalList = open(() =>
-    screen.read<Page<ApprovalSummary>>("approval-list", { jobId }).then((page) => page.items),
+  const approvalList = open(
+    () => screen.read<Page<ApprovalSummary>>("approval-list", { jobId }).then((page) => page.items),
+    [],
   );
   const approvals = handleRejection(approvalList.then((list) => writeApprovalEntries(list, locale)));
-  const files = handleRejection(
-    Promise.all([items, approvalList]).then(([pieces, list]) =>
-      readWorkFiles(screen, { jobId, items: pieces, approvals: list }),
-    ),
+  const files = open(
+    () =>
+      Promise.all([items, approvalList]).then(([pieces, list]) =>
+        readWorkFiles(screen, { jobId, items: pieces, approvals: list }),
+      ),
+    [],
   );
-  const requests = open(() =>
-    screen
-      .read<{ request: ShownPaymentRequest }[]>("job-payment-request-list", { jobId })
-      .then((list) => list.map(({ request }) => request)),
+  const requests = open(
+    () =>
+      screen
+        .read<{ request: ShownPaymentRequest }[]>("job-payment-request-list", { jobId })
+        .then((list) => list.map(({ request }) => request)),
+    [],
   );
-  const invoices = open(() =>
-    screen.read<Invoice[]>("job-invoice-list", { jobId }).then((list) => ({
-      items: list, // an invoice is its summary and its lines
-      nextCursor: null,
-    })),
+  const invoices = open(
+    () =>
+      screen.read<Invoice[]>("job-invoice-list", { jobId }).then((list) => ({
+        items: list, // an invoice is its summary and its lines
+        nextCursor: null,
+      })),
+    { items: [], nextCursor: null },
   );
-  const visits = open(() =>
-    Promise.all([screen.read<JobVisit[]>("job-appointment-list", { jobId }), tasks, taskTypes]).then(
-      ([list, jobTasks, names]) =>
-        writeVisitEntries(list, locale, {
-          timeZone,
-          tasks: jobTasks,
-          taskTypes: names,
-          chooseHref: (appointmentId) => `/${locale}/appointment/${appointmentId}`,
-        }),
-    ),
+  const visits = open(
+    () =>
+      Promise.all([screen.read<JobVisit[]>("job-appointment-list", { jobId }), tasks, taskTypes]).then(
+        ([list, jobTasks, names]) =>
+          writeVisitEntries(list, locale, {
+            timeZone,
+            tasks: jobTasks,
+            taskTypes: names,
+            chooseHref: (appointmentId) => `/${locale}/appointment/${appointmentId}`,
+          }),
+      ),
+    [],
   );
-  const documents = open(() =>
-    screen.read<Page<QuotationSummary>>("quotation-list", { jobId }).then(async (page) => {
-      const chosen = page.items.find((quotation) => quotation.state === "accepted") ?? page.items[0];
-      const withTerms = chosen
-        ? await screen.read<Quotation>("quotation-read", { quotationId: chosen.id }).catch(() => null)
-        : null;
-      return writeDocumentEntries(page.items, withTerms, locale);
-    }),
+  const documents = open(
+    () =>
+      screen.read<Page<QuotationSummary>>("quotation-list", { jobId }).then(async (page) => {
+        const chosen = page.items.find((quotation) => quotation.state === "accepted") ?? page.items[0];
+        const withTerms = chosen
+          ? await screen.read<Quotation>("quotation-read", { quotationId: chosen.id }).catch(() => null)
+          : null;
+        return writeDocumentEntries(page.items, withTerms, locale);
+      }),
+    [],
   );
   const empty = WORK_AREA_WORDS.empty;
   return (
