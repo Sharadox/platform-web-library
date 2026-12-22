@@ -500,6 +500,26 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
 <SchedulePage screen={screen} timeZone={configuration.company.timeZone} scheduling={configuration.scheduling} />
 ```
 
+#### Finance
+
+- **`finance-page`** `FinancePage({ screen, currency, today })` (`/<locale>/finance`) and `FINANCE_SECTIONS`: Owed
+  (`payment-request-list` overdue, partly paid and sent, each a staff `PaymentRequestCard`), Received
+  (`payment-list` in payment-web-library's `PaymentSection`: Record Payment on a chosen open request, for its payer;
+  Refund, whose fresh-Authentication refusal shows the platform's words), To Invoice (draft documents waiting for the
+  invoicing program), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
+  PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month's SAF-T through `invoice-saft-export`, and its
+  documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,
+  `invoice:read`.
+- **`payment-request-card`** `PaymentRequestCard({ locale, request, perform, mode, title?, allowed?, methods?,
+returnAddress?, navigate? })`, shared with the job page and the client's pages: `staff` shows Mark Sent and Cancel
+  Request as `allowed` says; `client` shows Pay per method (card unless `methods` is given: no operation reads the
+  methods offered yet), making a checkout that comes back to the page. A request whose amounts are null (no
+  `price:read`) shows no amount at all.
+- Helpers: `explainScreenAnswer(answer, locale, known)` (a refusal a domain screen doesn't know comes in the
+  platform's words), `readPartyNames(screen, ids)`, `handleRejection(promise)`, `writeCsv(rows)`.
+- Not yet: recording a document made elsewhere waits for the platform's file upload;
+  the To Invoice list of payments without a document waits for a read of `payment_invoice`.
+
 ### Documents
 
 The PDFs a company sends and prints, from pdf-web-library, in its look: `documents.branding` in the configuration
