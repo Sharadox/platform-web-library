@@ -1,0 +1,32 @@
+@use "style/platform" as *;
+
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.job {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.labor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.minutes {
+  color: $soft;
+  font-size: $label-size;
+}
+.note {
+  margin: 0;
+  color: $soft;
+}
+.total {
+  margin: 0;
+  text-align: end;
+}

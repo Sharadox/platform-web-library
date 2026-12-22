@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.32
+## 0.3.33
 
 Every page's response ends: no fallback waits on a promise that never settles (feed, schedule, stock, finance, referrals, a job's pages, payment requests). A job's payments, invoices and visits, the schedule's calendar, the feed's work types and materials read what their operations really answer. A job's page and a client's job page list their own sections in the side menu, without the Jobs heading over a job. A document's file link never prefetches.
+
+## 0.3.32
+
+Reports has its area: the menu's Reports (report:read) and ReportPage with REPORT_SECTIONS: Profit per Job (each job's price, materials, labor, profit and margin) and Exports (a month's time per person, payments and documents, and the jobs' profit, as CSV files). A priced CSV export is now refused to an account without price:read, as its prices can't be hidden in the file; month-option and file-download are shared with Finance's exports.
 
 ## 0.3.31
 

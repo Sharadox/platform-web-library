@@ -1,0 +1,12 @@
+@use "style/platform" as *;
+
+.export {
+  @include export-body;
+}
+.actions {
+  @include button-row;
+}
+.hidden {
+  margin: 0;
+  color: $soft;
+}
