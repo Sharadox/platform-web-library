@@ -26,3 +26,8 @@ test("every text is in both languages, never empty", () => {
     expect(pt.length, path).toBeGreaterThan(0);
   }
 });
+
+test("the Payments section's description speaks of this job only, as it lists only this job's payments", () => {
+  expect(WORK_AREA_WORDS.description.payment.en).toBe("What you have paid for this job and what is still to pay.");
+  expect(WORK_AREA_WORDS.description.payment.pt).toBe("O que já pagou por este trabalho e o que ainda falta pagar.");
+});
