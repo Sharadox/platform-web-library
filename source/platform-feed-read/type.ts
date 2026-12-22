@@ -29,9 +29,15 @@ export interface PlatformFeedReadInput extends PlatformFeedFilter {
 export interface PlatformFeed {
   feed: Feed;
   names: FeedNames & {
-    /** Each work type's words in the locale (`platform.work_type.<identifier>`), by id. */
-    workTypes: Record<string, string>;
+    /**
+     * Each work type's words in the locale (`platform.work_type.<identifier>`), by id: always answered by
+     * `readPlatformFeed`; optional so that a feed made by hand (a screen's fixture) may leave it out.
+     */
+    workTypes?: Record<string, string>;
   };
-  /** The work types the feed shows (the person's own unless told), or null when not narrowed by work type. */
-  workTypeIds: string[] | null;
+  /**
+   * The work types the feed shows (the person's own unless told), or null when not narrowed by work type: always
+   * answered by `readPlatformFeed`; optional as `names.workTypes`.
+   */
+  workTypeIds?: string[] | null;
 }

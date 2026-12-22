@@ -85,7 +85,7 @@ test("narrows the feed to the person's work types by default, and by work type, 
   const everything = await readPlatformFeed(test_.server, context, { filter, locale: "fr" });
   expect(everything.workTypeIds).toBeNull();
   expect(typesOf(everything)).toEqual(["cutting", "installation", "sewing"]);
-  expect(everything.names.workTypes[workTypes.sewing!]).toBe("sewing");
+  expect(everything.names.workTypes![workTypes.sewing!]).toBe("sewing");
   // A sewist: their own work types by default, every one when asked.
   const { id: staffMemberId } = await database
     .insertInto("staff_member")
