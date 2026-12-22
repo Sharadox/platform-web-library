@@ -618,6 +618,19 @@ returnAddress?, navigate? })`, shared with the job page and the client's pages: 
 - Not yet: recording a document made elsewhere waits for the platform's file upload;
   the To Invoice list of payments without a document waits for a read of `payment_invoice`.
 
+#### Referrals
+
+- **`referral-page`** `ReferralPage({ screen, currency, today, linkHome, defaults?, payoutKinds? })` and
+  `REFERRAL_SECTIONS`: Codes (Add Code for a referrer from `party-list`, Edit, Disable, Enable), Commissions (earned,
+  then not yet earned; Pay Selected, Cancel) and Payouts (cash with the document and the tax withheld, or credit;
+  Mark Paid, Delete Payout), as `referral:create|write|delete` allow.
+- **`your-referral-page`** `YourReferralPage({ screen, referrerPartyId, linkHome })` and `YOUR_REFERRAL_SECTIONS`:
+  the account's own codes and links (copy buttons where the code allows), totals, commissions and payouts; Ask for a
+  Code makes their code at once where `own-referral:create` allows (self-service).
+- The pieces: `ReferralCodeLedger`, `CommissionLedger`, `PayoutLedger` (staff with `perform` and `allowed`, a
+  referrer's own without), `YourReferralView`; words in `referral-area-words`.
+- Not yet: Set Document on a payout waits for the platform's file upload.
+
 ### Documents
 
 The PDFs a company sends and prints, from pdf-web-library, in its look: `documents.branding` in the configuration
