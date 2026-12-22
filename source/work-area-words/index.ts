@@ -19,6 +19,7 @@ export const WORK_AREA_WORDS = {
     payment: { en: "Payments", pt: "Pagamentos" },
     invoice: { en: "Invoices", pt: "Faturas" },
     document: { en: "Documents", pt: "Documentos" },
+    file: { en: "Files", pt: "Ficheiros" },
     oneQuotation: { en: "Quotation", pt: "Orçamento" },
     onePayment: { en: "Payment", pt: "Pagamento" },
     oneApproval: { en: "Approval", pt: "Aprovação" },
@@ -65,6 +66,10 @@ export const WORK_AREA_WORDS = {
     document: {
       en: "The quotations of this job and the terms you accepted.",
       pt: "Os orçamentos deste trabalho e as condições que aceitou.",
+    },
+    file: {
+      en: "Photos and documents of this job. Add yours (a room, a fabric you like, a plan): we see them at once.",
+      pt: "Fotografias e documentos deste trabalho. Adicione as suas (uma divisão, um tecido de que gosta, uma planta): vemo-las de imediato.",
     },
   },
   entry: {
@@ -206,6 +211,64 @@ export const WORK_AREA_WORDS = {
   visit: {
     title: { en: "Your Visit", pt: "A Sua Visita" },
   },
+  file: {
+    add: { en: "Add Files", pt: "Adicionar Ficheiros" },
+    for: { en: "For", pt: "Para" },
+    job: { en: "This Job", pt: "Este Trabalho" },
+    hint: {
+      en: "Drop photos or PDFs here, or choose them. Photos up to 25 MB, PDFs up to 20 MB.",
+      pt: "Largue aqui fotografias ou PDFs, ou escolha-os. Fotografias até 25 MB, PDFs até 20 MB.",
+    },
+    photoHint: {
+      en: "Drop photos here, or choose them. Up to 25 MB each.",
+      pt: "Largue aqui fotografias, ou escolha-as. Até 25 MB cada.",
+    },
+    choose: { en: "Choose Files", pt: "Escolher Ficheiros" },
+    close: { en: "Close", pt: "Fechar" },
+    done: { en: "Uploaded.", pt: "Enviado." },
+    failed: { en: "Something went wrong. Try again.", pt: "Algo correu mal. Tente de novo." },
+    refusal: {
+      size: {
+        en: "Too large: photos up to 25 MB, PDFs up to 20 MB.",
+        pt: "Demasiado grande: fotografias até 25 MB, PDFs até 20 MB.",
+      },
+      dimensions: {
+        en: "Too large: photos up to 12,000 pixels a side.",
+        pt: "Demasiado grande: fotografias até 12 000 píxeis de lado.",
+      },
+      type: {
+        en: "Only photos (JPEG, PNG, HEIC, WebP, AVIF, GIF) and PDFs.",
+        pt: "Só fotografias (JPEG, PNG, HEIC, WebP, AVIF, GIF) e PDFs.",
+      },
+      extension: {
+        en: "This file isn't what its name says. Check it and try again.",
+        pt: "Este ficheiro não é o que o nome diz. Verifique-o e tente de novo.",
+      },
+      mismatch: {
+        en: "This file isn't what its name says. Check it and try again.",
+        pt: "Este ficheiro não é o que o nome diz. Verifique-o e tente de novo.",
+      },
+      empty: { en: "This file is empty.", pt: "Este ficheiro está vazio." },
+      name: { en: "This file's name is too long.", pt: "O nome deste ficheiro é demasiado longo." },
+      unsafe: {
+        en: "This file can't be accepted. Try another one.",
+        pt: "Este ficheiro não pode ser aceite. Tente outro.",
+      },
+      polyglot: {
+        en: "This file can't be accepted. Try another one.",
+        pt: "Este ficheiro não pode ser aceite. Tente outro.",
+      },
+      corrupt: { en: "This file is damaged. Try another one.", pt: "Este ficheiro está danificado. Tente outro." },
+      send: {
+        en: "The file didn't reach us. Check the connection and try again.",
+        pt: "O ficheiro não chegou. Verifique a ligação e tente de novo.",
+      },
+      "file-limit": {
+        en: "This already has 50 files, the most it can have.",
+        pt: "Isto já tem 50 ficheiros, o máximo que pode ter.",
+      },
+    },
+  },
 } as const satisfies Record<string, object>;
 
 /** The Your Work page's sections, in order, for its side menu. */
@@ -225,6 +288,7 @@ export const WORK_JOB_SECTIONS: readonly PlatformPageSection[] = [
   { key: "invoice", label: WORK_AREA_WORDS.section.invoice },
   { key: "visits", label: WORK_AREA_WORDS.section.visits },
   { key: "document", label: WORK_AREA_WORDS.section.document },
+  { key: "file", label: WORK_AREA_WORDS.section.file },
 ];
 
 /**

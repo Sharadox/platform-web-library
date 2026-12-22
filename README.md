@@ -835,10 +835,17 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
   (**`work-item-list`**: each with its steps as a `TaskStrip` and what it waits for, `BlockerList` for the client),
   Approvals, Payments (**`work-payment-list`**, client `PaymentRequestCard`s with Pay), Invoices (`InvoiceLedger`),
   Visits (**`visit-entry-write`** `writeVisitEntries`: each named by its tasks, its state and time, Choose a Time while
-  waiting for a choice) and Documents (the job's quotations and the terms accepted, **`work-job-entry-write`**). Reads `job-read`, `item-list`,
+  waiting for a choice), Documents (the job's quotations and the terms accepted, **`work-job-entry-write`**) and Files
+  (**`work-file-section`** `WorkFileSection({ locale, perform, groups, send? })`: the job's files, then each piece's and
+  approval's that has some, as `FileList`s with no Remove or Staff Only; Add Files opens the form only when pressed:
+  what the files are for and file-web-library's `FileDrop`, uploading straight to the storage through
+  `file-upload-create` and `file-upload-complete` with the client's `own-work` Access, a progress bar per file and a
+  notification per result, refusals explained; a stored file shows in its group at once. A piece takes photos; the job
+  and approvals PDFs too; never SVG. Read by **`work-file-read`** `readWorkFiles(screen, { jobId, items, approvals })`
+  through `file-list` and `file-read`). Reads `job-read`, `item-list`,
   `task-list` and `feed-read` (names; refused for a client today, so the pieces show alone), `approval-list`,
   the job's own `job-payment-request-list`, `job-invoice-list` and `job-appointment-list`, `quotation-list`,
-  `quotation-read`.
+  `quotation-read`, `file-list`, `file-read`.
 - **`quotation-page`** `QuotationPage({ screen, quotationId, signInHref?, termsHref? })` (`/<locale>/quotation/<id>`):
   **`work-quotation-view`** `WorkQuotationView`, work-web-library's `QuotationClientView` with `quotation-accept`
   (typed name, terms, early start) and `quotation-decline`; the PDF and terms at `/file/<id>.pdf`
@@ -852,7 +859,7 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
 signInHref? })`: a client `AppointmentCard` to pick an offered time (`appointment-read`, `appointment-slot-choose`).
 - Words: **`work-area-words`** `WORK_AREA_WORDS`, `WORK_SECTIONS`, `WORK_JOB_SECTIONS` (for `platformAreas({ sections })`), `sectionTitle(sections, key, locale)`.
 - Not yet, as no operation does it: reading or paying by an email's `?link=` without a session (the pages ask to sign
-  in), a client's tasks and task names, the client's files and photos, and setting a referral code before accepting.
+  in), a client's tasks and task names, and setting a referral code before accepting.
 
 ### Emails and Communications
 
