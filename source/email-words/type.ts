@@ -17,7 +17,9 @@ export type PlatformEmailIdentifier =
   | "job-ready"
   | "job-delivered"
   | "review-request"
+  | "referral-code-created"
   | "commission-earned"
+  | "commission-paid"
   | "your-work-is-here"
   | "lead-follow-up";
 
@@ -29,7 +31,9 @@ export type PlatformStaffIdentifier =
   | "invoice-failed"
   | "approval-answered"
   | "task-ready"
-  | "party-link-ambiguous";
+  | "party-link-ambiguous"
+  | "dispute-opened"
+  | "lead-created";
 
 /** What an email's texts fill in, each already written in its language. */
 export interface EmailValues {
@@ -47,6 +51,8 @@ export interface EmailValues {
   time?: string;
   /** The person's name. */
   name?: string;
+  /** A referral code (`ANA-7K2Q`). */
+  code?: string;
 }
 
 /** One email's texts. */

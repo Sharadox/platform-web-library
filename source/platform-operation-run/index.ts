@@ -8,6 +8,7 @@ import { createOperationContext } from "@sharadox/work-web-library/operation-con
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { asPlatformActor } from "@sharadox/platform-web-library/platform-actor";
+import { deliverPlatformMessages } from "@sharadox/platform-web-library/platform-message-deliver";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
 import type { PlatformAccess, PlatformCaller } from "@sharadox/platform-web-library/platform-operation/type";
 import type { PlatformAnswer, PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
@@ -59,13 +60,25 @@ function refusalOf(error: unknown): PlatformAnswer | undefined {
   return empty ? { status: 409, refused: reason } : { status: 409, refused: reason, detail: extra };
 }
 
+/** Runs an operation, answering what it returns, or the refusal it throws (anything else goes on up). */
+async function answerRun(run: () => Promise<unknown>): Promise<PlatformAnswer> {
+  try {
+    return { status: 200, result: await run() };
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal) return refusal;
+    throw error;
+  }
+}
+
 /**
  * Runs one operation of the registry for a caller, as the API route and server actions do: finds it, parses the
  * input, tries each access alternative in order (`may` for the platform Action, then its scope, which may narrow the
  * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
  * person, the address and browser; never from the input), runs it as the caller's Application Account
  * (`asPlatformActor`, so the audit columns name them), and hides prices from a caller without
- * `price:read` (unless the work is the caller's own). A refusal answers its reason and status (`PlatformAnswer`):
+ * `price:read` (unless the work is the caller's own). Once the change committed, it sends what the change told
+ * (`deliverPlatformMessages`: the emails and Communications its messages wrote to the outbox). A refusal answers its reason and status (`PlatformAnswer`):
  * the first alternative's, `authentication` when a fresh Authentication would do, or `scope` when the Action is
  * allowed but the thing isn't the caller's.
  *
@@ -77,7 +90,7 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
   const { server, registry, access } = call;
   const operation = registry.byName.get(call.name);
   if (!operation) return { status: 404, refused: "operation" };
-  if (!access) return { status: 401, refused: "access" };
+  if (!access && !operation.link) return { status: 401, refused: "access" };
   const parsed = operation.input.safeParse(call.input);
   if (!parsed.success)
     return {
@@ -85,6 +98,15 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
       refused: "input",
       detail: parsed.error.issues.map(({ path, message }) => ({ path: path.map(String), message })),
     };
+  // An email's link is its own authority: whoever holds it reads or pays that one thing, as a system job would.
+  // (Without an Access, only a link operation reached here.)
+  if (operation.link || !access) {
+    const answered = await answerRun(() =>
+      operation.run({ database: server.database, input: parsed.data, context: createOperationContext() }),
+    );
+    if (answered.status === 200) await deliverPlatformMessages(server);
+    return answered;
+  }
   const { caller, person, applicationId } = await readCaller(server, access);
   const reasons: string[] = [];
   let granted: { alternative: PlatformAccess; input: unknown } | undefined;
@@ -112,17 +134,15 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
     ipAddress: call.ipAddress ?? null,
     userAgent: call.userAgent ?? null,
   });
-  let result: unknown;
-  try {
-    // Every row it writes records the caller's Application Account in the platform (`created_by`, `last_updated_by`).
-    result = await asPlatformActor(server.database, { accountId: caller.accountId, applicationId }, (database) =>
+  // Every row it writes records the caller's Application Account in the platform (`created_by`, `last_updated_by`).
+  const answered = await answerRun(() =>
+    asPlatformActor(server.database, { accountId: caller.accountId, applicationId }, (database) =>
       operation.run({ database, input: granted.input, context }),
-    );
-  } catch (error) {
-    const refusal = refusalOf(error);
-    if (refusal) return refusal;
-    throw error;
-  }
+    ),
+  );
+  if (answered.status !== 200) return answered;
+  await deliverPlatformMessages(server);
+  let { result } = answered;
   if (operation.prices && !OWN_ACTIONS.has(granted.alternative.action)) {
     const prices = await ask(server, access, "price", "read");
     if (!prices.allowed) result = redactPrices(result);

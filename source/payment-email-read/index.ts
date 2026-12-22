@@ -2,13 +2,16 @@ import { sql } from "kysely";
 import { createMoney } from "@sharadox/money-web-library/money";
 import { createEmailFormat } from "@sharadox/platform-web-library/email-format";
 import { readPartyLanguage } from "@sharadox/platform-web-library/party-language-read";
+import { readPaymentDocument } from "@sharadox/platform-web-library/payment-document-read";
 import type { ClientEmailRead } from "@sharadox/platform-web-library/client-email-send/type";
 import type { PlatformEmailIdentifier } from "@sharadox/platform-web-library/email-words/type";
 
 /**
  * A payment's email to its payer, in the payer's language: `payment-received` (`subjectId` the payment) thanks for it,
  * `refund-sent` (`subjectId` the refund) tells of the refund; each with its amount and the number of the request it
- * paid (the first, when it paid several), leading to the client's work. Null for an unknown payment or refund.
+ * paid (the first, when it paid several), leading to the client's work, with its legal document's PDF attached
+ * (`readPaymentDocument`: the invoice-receipt, the credit note; it waits while the document is still being made). Null
+ * for an unknown payment or refund.
  *
  * @example
  * const email = await readPaymentEmail(server, transaction, { identifier: "payment-received", audience: "client", subjectId: paymentId, jobId: null });
@@ -30,11 +33,13 @@ export const readPaymentEmail: ClientEmailRead = async (server, database, messag
   const locale = await readPartyLanguage(server, row.payer_party_id, database);
   const { currency, timeZone } = server.configuration.company;
   const amount = createEmailFormat(locale, timeZone).money(createMoney(Number(row.amount), currency));
+  const attachments = await readPaymentDocument(server, database, message, locale);
   return {
     identifier,
     partyId: row.payer_party_id,
     locale,
     values: { amount, ...(row.number ? { number: row.number } : {}) },
     page: { path: "work" },
+    ...(attachments.length > 0 ? { attachments } : {}),
   };
 };

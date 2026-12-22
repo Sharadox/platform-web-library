@@ -68,6 +68,14 @@ payment, invoice, referral, schedule, lead, reminder, then the platform's own (`
    schema, now and later.
 5. `0005-work-type`: `work_type`, `work_type_task_type` (from the configuration) and `work_type_staff_member` (set in
    the Staff area): what staff make, apart from their Roles.
+6. `0006-task-blocked`: `task_blocked_seen` (the open tasks seen blocked, so staff hear once each becomes ready).
+7. `0007-message`: the outbox of what the flow tells people (`message`, for a client, referrer or staff member, of a
+   job or none), sent after the change commits, once (`message_sent`), each failed attempt kept
+   (`message_send_failed`).
+8. `0008-refund-invoice`: `refund_invoice` (a refund's credit note).
+9. `0009-item-type-material`: `item_type_material` (the materials an item type usually needs, in order, from the
+   configuration's `itemTypes[].materials`) with the presences `item_type_material_required` and
+   `item_type_material_stock_item` (the catalogue item's SKU, kept as text: the catalogue is staff's).
 
 A lead's `lead_quoted.job_id` is the job–lead link (there is no `job_lead`).
 
@@ -194,10 +202,47 @@ all read it.
   `staff-role-remove` (an account's platform Roles among the configuration's, never the Index or Ban Role, given as
   the Application's owner; refused `role-unknown`, `account-missing`; `staff-access`, writing with a fresh
   Authentication). The registry's libraries now take `(options, server, flow)`.
+- **`payment-link-operation`** `createPaymentLinkOperations(options)`: `payment-method-read` (the online methods a
+  request's checkout offers now, for what it owes and its payer's kind: `{ owed, payerKind, methods }`;
+  `payment-request:read` or the payer's `own-work`), `payment-invoice-list` (`payment_invoice` by `paymentId` or
+  `invoiceId`; `payment:read` or `invoice:read`) and `payment-uninvoiced-list` (the payments no document covers yet,
+  the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
+- **`report-operation`** `createReportOperations(options, locales)`, every one `report:read` with its amounts hidden
+  without `price:read`: `job-history-read` (what happened to a job, newest first: every row its changes left, as
+  `{ event, subjectId, at, by }`, the event in the past tense, `by` the Application Account or null), `report-profit-read`
+  (a job's net without VAT against labor at hourly cost (`job-labor-read`) and materials at their supplier order line's
+  cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
+  as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
+  `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
+  `report-ledger-export` (the payments received in a span). **`payment-reference`** `paymentReference(source)`.
+- **`document-link-operation`** `createDocumentLinkOperations(options, server)`: the operations an email's link opens
+  without signing in (`link: true` on the operation: no access alternatives, served without an Access, rate limited
+  per address, `x-platform-access: ["link"]` and no security in OpenAPI): `document-link-read` (`{ link }` → the
+  quotation, payment request, approval or appointment the token opens, as `{ type, subjectId, expiresAt, document }`)
+  and `document-link-checkout-create` (`{ link, locale, successUrl, cancelUrl, method? }`: a checkout for the payment
+  request it opens, returning only to the platform's own origin). The token, looked up by its SHA-256 while it hasn't
+  expired, is the only authority, and it reaches only its one thing; they run as a system job (no actor). Refusals
+  (`document-link-refusal`, `DocumentLinkRefusal`): `link-missing`, `return-address-invalid`. The rate limit's
+  question has a null `accountId` and `accessId` for them.
 - **`work-change-run`** `runWorkChange(database, flow, name, input, run)`: the operations in `WORK_CHANGES` (tasks
   started, finished, held, resumed, reopened, canceled or created, items created or canceled, approvals answered) run
   in one transaction with the job's progress read before (`readJobProgress`) and the flow's `onWorkChanged` after;
   `job-cancel` calls `onJobCanceled` after; anything else just runs.
+- **`material-operation`** `createMaterialOperations(options)`, the platform's own operations on materials (links no
+  domain library holds): `task-material-list` (a task's, an item's or a job's materials with `readTaskMaterials`'
+  states and places, no costs: `task:read`, `assigned-task:read` for the caller's tasks, `open-job:read`),
+  `task-material-add` (from stock, or bought on a supplier order line of the same stock item, which then names the
+  item too) and `task-material-remove` (`task:write`), `item-reservation-list` (`stock:read`) and
+  `item-reservation-create` (`stock:write`: `item_stock_reservation`; `stock-reservation-release` frees it),
+  `item-supplier-line-list` (`supplier-order:read`, priced), `item-type-material-list` (`configuration:read`, at
+  `/api/item-type/material-list`). The owner's manufacturer reads its tasks' and open jobs' materials and nothing more
+  of stock. **`task-material-read`** `readTaskMaterials(database, taskIds)` → `TaskMaterial[]` (bought: its line's
+  `pending`, `partly-arrived` or `arrived`, with the expected day; from stock: `in-stock`, or `short` when the free
+  stock less other items' open reservations doesn't cover it), which `readOutsideBlockers` reads too.
+  **`item-type-material-write`** `writeItemTypeMaterials(database, itemTypes)` (by `preparePlatform`),
+  **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
+  stock item of each SKU, case aside, once the catalogue has it), **`stock-unit-read`** `readStockUnits(database,
+stockItemIds)`.
 - **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
   what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
   or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type
@@ -261,8 +306,8 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   `onAccountPath`: its Application under its parent, `PLATFORM_ACTIONS`, the Roles and its Index Role
   (`platformIndexRole`), its Ban Role `<rolePrefix>-ban`, the languages and, off `index`, the `previewAccounts`),
   gives the owner the `ownerRoles`, then writes the Role links, the work's configuration, the work types
-  (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, and off `index` seeds
-  once.
+  (`writeWorkTypes`), the warehouses, the vehicles (when declared) and the payment schedule, registers the optional
+  emails as Communications (`registerPlatformCommunications`), and off `index` seeds once.
 - **`preview-staff-seed`** `seedPreviewStaff(server)` → how many it made: off `index`, the configuration's
   `previewStaff` as staff members, each with the Name of the account whose Email it gives, linked to it, with its work
   types and its hourly cost from today; an account with a staff member already, or an Email no account has yet, is
@@ -302,9 +347,10 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
   `sweepOrphanFiles`, expired `document_link` rows).
 - **`platform-hourly`** `runPlatformHourly(server, { send, message? })` → `{ expiredQuotations, invoices: { issued,
-  failed }, reminders, readyTasks }`: the hourly run (`expireQuotations`, `retryDraftInvoices`, `sendDueReminders` with
-  the platform's rules and the configuration's quiet time); with `message`, `quotation-expired` to each client whose
-  quotation expired and `task-ready` for the tasks that became ready since the last look (`tellReadyTasks`).
+  failed }, reminders, readyTasks, messages: { sent, failed } }`: the hourly run (`expireQuotations`,
+  `retryDraftInvoices`, `sendDueReminders` with the platform's rules and the configuration's quiet time); with
+  `message`, `quotation-expired` to each client whose quotation expired and `task-ready` for the tasks that became
+  ready since the last look (`tellReadyTasks`); last, the outbox (`deliverPlatformMessages` with `retry`).
 - **`platform-reminder-rule`** `createPlatformReminderRules(server, send)` → the `ReminderRule`s by identifier
   (`PLATFORM_REMINDER_IDENTIFIERS`: `quotation-follow-up`, `quotation-expiring`, `approval-reminder`,
   `appointment-reminder`, `review-request`, `payment-reminder`), each checking its subject still needs it before
@@ -329,8 +375,8 @@ import { preparePlatform } from "@sharadox/platform-web-library/platform-prepare
 import { runPlatformHourly } from "@sharadox/platform-web-library/platform-hourly";
 
 await preparePlatform(server); // after migratePlatform, on every deploy
-const send = createPlatformReminderSend(server);
-await runPlatformHourly(server, { send, message: createPlatformMessageSend(server) }); // GET /api/reminder/send
+const send = createPlatformReminderSend();
+await runPlatformHourly(server, { send, message: createPlatformMessageSend() }); // GET /api/reminder/send
 ````
 
 ### Flow
@@ -354,11 +400,14 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
     `request`, plans the invoice (`planRequestInvoice`); `payment-request-paid` cancels the reminders, plans the
     invoice-receipts with `issueOn` `payment` (`planPaymentInvoices`) and advances the job (gates open by themselves:
     `readOutsideBlockers` reads the requests); `payment-request-canceled` cancels the reminders;
-    `payment-recorded` says `payment-received`, `refund-succeeded` `refund-sent`;
+    `payment-recorded` says `payment-received`, `refund-succeeded` plans its credit note (`planRefundCreditNote`) and
+    says `refund-sent`, `dispute-created` `dispute-opened`
+    to staff (the Roles recording payments, `payment:create`);
   - `onScheduleEvent`: `appointment-offered` (slots offered), `slot-chosen` to staff, `appointment-confirmed` with the
     reminder `reminders.appointmentHoursBefore` before (planned again when a confirmed visit changes; canceled when it
     moves, is canceled or done);
-  - `onReferralEvent`: `commission-earned` to the referrer; `onInvoiceEvent`: `invoice-failed` to staff;
+  - `onReferralEvent`: `referral-code-created`, `commission-earned` and `commission-paid` (a payout paid) to the
+    referrer; `onInvoiceEvent`: `invoice-failed` to staff (the Roles making invoices, `invoice:create`);
     `onStockEvent`: `material-arrived` to staff on an arrival;
   - `readOutsideBlockers`, `readOutsideDates`, `readWorkers` (below);
   - `onWorkChanged(transaction, { jobId, before? })`: the platform's operations call it after a task or job change
@@ -393,7 +442,12 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   **`request-invoice-plan`** `planRequestInvoice`: invoice-receipts per payment (or the request's invoice), the job's
   lines in proportion (**`invoice-line-share`** `shareInvoiceLines(totals, amount)`), linked by `payment_invoice` and
   `job_invoice`. Planned in the transaction only: providers are never called inside one, so the drafts are issued
-  after the commit by invoice-web-library's `retryDraftInvoices` (the hourly job) or by the application right after.
+  after the commit: by the outbox, before the email that attaches them (`issueMessageDocuments`), or by
+  invoice-web-library's `retryDraftInvoices` (the hourly job).
+- **`refund-credit-note-plan`** `planRefundCreditNote(transaction, { refundId }, flow)`: a refund that succeeded
+  credits its payment's issued invoice-receipt for the refund's amount (the job's lines in proportion, the refund's
+  reason), linked by `refund_invoice` (migration `0008-refund-invoice`) and `job_invoice`; nothing when the
+  invoice-receipt isn't issued yet (staff make that credit note) or the invoice library refuses it.
 - **`outside-blocker-read`** `readOutsideBlockers(database, taskIds, flow)`: materials (a bought line not fully
   arrived, with its expected day; stock short of the quantity after other items' reservations), payment gates (an
   unpaid start request blocks every item task; a delivery one the task types with `gate: "delivery"`), visits without
@@ -480,8 +534,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
   refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
-  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (refused
-  at once without `priority:write`, as `FeedView` always offers it) and `time-entry-start` (only with
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
+  only with `priority:write`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
   (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
   half.
@@ -571,6 +625,19 @@ returnAddress?, navigate? })`, shared with the job page and the client's pages: 
   platform's words), `readPartyNames(screen, ids)`, `handleRejection(promise)`, `writeCsv(rows)`.
 - Not yet: recording a document made elsewhere waits for the platform's file upload;
   the To Invoice list of payments without a document waits for a read of `payment_invoice`.
+
+#### Referrals
+
+- **`referral-page`** `ReferralPage({ screen, currency, today, linkHome, defaults?, payoutKinds? })` and
+  `REFERRAL_SECTIONS`: Codes (Add Code for a referrer from `party-list`, Edit, Disable, Enable), Commissions (earned,
+  then not yet earned; Pay Selected, Cancel) and Payouts (cash with the document and the tax withheld, or credit;
+  Mark Paid, Delete Payout), as `referral:create|write|delete` allow.
+- **`your-referral-page`** `YourReferralPage({ screen, referrerPartyId, linkHome })` and `YOUR_REFERRAL_SECTIONS`:
+  the account's own codes and links (copy buttons where the code allows), totals, commissions and payouts; Ask for a
+  Code makes their code at once where `own-referral:create` allows (self-service).
+- The pieces: `ReferralCodeLedger`, `CommissionLedger`, `PayoutLedger` (staff with `perform` and `allowed`, a
+  referrer's own without), `YourReferralView`; words in `referral-area-words`.
+- Not yet: Set Document on a payout waits for the platform's file upload.
 
 ### Documents
 
@@ -701,25 +768,49 @@ Every email in English and Portuguese, in email-web-library's one layout and the
 its subject in Title Case ending with its number. email-web-library's layout has no button: the action is the last
 row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bell Communications still are.
 
-- **`platform-message-send`** `createPlatformMessageSend(server)` → `PlatformMessageSend`, P1's `send` seam: a client's
-  or referrer's message is written by its reader and emailed (**`client-email-send`** `sendClientEmail`: to the
-  Party's main email; a page with a `link` gets a new `?link=` token valid `DOCUMENT_LINK_DAYS`, 60; an optional
-  email, a reminder or the review request, is not sent when the Party's account turned it off for that Contact); a
-  staff message goes to the bells of the Roles it concerns, and by email where they keep it on
-  (**`staff-communication-send`** `sendStaffCommunication`). Runs in the change's transaction.
-- **`platform-reminder-send`** `createPlatformReminderSend(server)` → the reminder rules' `PlatformReminderSend`.
+- **Sent after the commit, once (the outbox).** **`platform-message-send`** `createPlatformMessageSend()` →
+  `PlatformMessageSend`, P1's `send` seam, writes each message to the outbox in the change's own transaction (`message`
+  with `identifier` and `subject_id`; its audience, exactly one of `message_client`, `message_referrer`,
+  `message_staff`; `message_job` when it concerns a job), so a change rolled back tells no one and a failed email
+  never undoes a change. **`platform-message-deliver`** `deliverPlatformMessages(server, { retry?, limit? })` →
+  `{ sent, failed }` sends them, oldest first, each in its own transaction: locked (`for update skip locked`, so two
+  deliveries never send the same one), sent and marked sent (`message_sent`) together; a failure is kept with its
+  reason (`message_send_failed`) and undoes only that attempt. `runPlatformOperation` delivers the messages never
+  tried right after each change, `linkAccountParty` after its link, and the hourly run tries again those that failed
+  fewer than `MESSAGE_ATTEMPTS` (5) times. Before a message's transaction, the draft invoices its email attaches are
+  issued at the provider (**`message-document-issue`** `issueMessageDocuments(server, message)`, outside any
+  transaction); a reader whose document isn't ready yet throws **`message-wait`**'s `MessageWait` (kept as
+  `wait: <reason>`, tried again hourly), and on the last attempt (`isLastAttempt(message)`, the message's `attempt`)
+  sends without it. An application that changes things outside them (the payment provider's
+  webhook) calls `deliverPlatformMessages(server)` after. Its `sendPlatformMessage(server, transaction, message)`
+  sends one: a client's or referrer's message is written by its reader and emailed (**`client-email-send`**
+  `sendClientEmail`: to the Party's main email; a page with a `link` gets a new `?link=` token valid
+  `DOCUMENT_LINK_DAYS`, 60; an optional email, a reminder or the review request, is not sent when the Party's account
+  turned it off for that Contact); a staff message goes to the bells of the Roles it concerns, and by email where they
+  keep it on (**`staff-communication-send`** `sendStaffCommunication`).
+- **`platform-reminder-send`** `createPlatformReminderSend()` → the reminder rules' `PlatformReminderSend`: the
+  reminder's email, written to the outbox in the transaction that records the reminder sent.
 - **The readers** (`ClientEmailRead`): **`quotation-email-read`** (`quotation-sent` with its PDF, `-follow-up`,
   `-expiring`, `-expired`, `-accepted` with its PDF and the terms' PDF), **`payment-request-email-read`**
   (`payment-requested` with the request's PDF, rendered and kept the first time; `payment-reminder`),
-  **`payment-email-read`** (`payment-received`, `refund-sent`), **`approval-email-read`** (`approval-requested`,
+  **`payment-email-read`** (`payment-received` with its invoice-receipt's PDF, `refund-sent` with its credit note's:
+  **`payment-document-read`** `readPaymentDocument`, `Fatura-Recibo FR 2027-14.pdf`), **`approval-email-read`** (`approval-requested`,
   `approval-reminder`), **`appointment-email-read`** (`appointment-offered` with its slots, `-confirmed` with the
   `.ics`, `-reminder`), **`job-email-read`** (`job-ready`, `job-delivered`, `review-request` to
-  `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`), **`party-email-read`**
-  (`your-work-is-here`, `lead-follow-up`).
+  `reminders.reviewAddress`), **`commission-email-read`** (`commission-earned`, `commission-paid` with the amount
+  paid: a cash payout's net of the tax withheld), **`referral-code-email-read`** (`referral-code-created` with the
+  code), **`party-email-read`** (`your-work-is-here`, `lead-follow-up`).
+- **Turning emails off:** `PLATFORM_OPTIONAL_EMAILS` (`email-words`: the reminders, the review request and a lead's
+  follow-up) are registered by `preparePlatform` as the account system's Communications going by Email only
+  (**`platform-communication-register`** `registerPlatformCommunications(database)`), so a client sees each in their
+  Communications settings and turns it off per Email; documents, payment requests and receipts can't be.
 - **`message-change-run`** `runMessageChange(database, flow, name, input, run)` (the registry runs every operation
   through it): `quotation-send` renders, keeps and attaches the quotation's PDF first, plans its follow-ups and expiry
   warning and sends `quotation-sent`; `approval-send` sends `approval-requested` and plans its reminders;
-  `approval-approve` and `approval-reject` end them and tell staff (`approval-answered`).
+  `approval-approve` and `approval-reject` end them and tell staff (`approval-answered`); `lead-create` tells staff
+  (`lead-created`, to the Roles with `lead:write`, with the lead's name); `lead-follow-up-add` plans the email
+  `lead-follow-up` to the lead's Party when the follow-up comes due, through the reminder engine (its rule holds while
+  the follow-up isn't done, as quoting or losing the lead marks it).
 - **`task-ready-tell`** `tellReadyTasks(transaction, flow, jobId?)`: staff hear of each task that became ready since it
   was seen blocked (`task_blocked_seen`), once; run on acceptance, by `advanceJob` and hourly.
 - **Delivery** plans the review request (`reminders.reviewDaysAfterDelivery`) when there is a review address.
@@ -738,7 +829,9 @@ const server: PlatformServer = {
   ...rest,
   email: { sender: createAmazonSesSender(ses), from: process.env.EMAIL_SENDER_ADDRESS! },
 };
-const registry = createPlatformRegistry(server, { send: createPlatformMessageSend(server), roleIds });
+const registry = createPlatformRegistry(server, { send: createPlatformMessageSend(), roleIds });
+// After a change made outside runPlatformOperation (the payment provider's webhook):
+await deliverPlatformMessages(server);
 ```
 
 ## License

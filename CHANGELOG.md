@@ -2,9 +2,45 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.2.9
+## 0.3.13
 
 Who calls and what screens name, through the registry: `staff-own-read` (the caller's own staff member, with its work types: Start Timer), `task-type-list` (task types with their words in a locale, for staff and clients), `appointment-client-list` (a client's visits across their jobs: `own-work` narrowed to their Party, or any client's for `appointment:read`), and `task-list` for a client's own job (`ownJob()`).
+
+## 0.3.8
+
+Materials through the registry: `task-material-list`, `task-material-add` and `task-material-remove` (a task's, an item's or a job's materials with their state and place, `readTaskMaterials`, which the feed's blockers read too), `item-reservation-list` and `item-reservation-create`, `item-supplier-line-list` (priced), and the item types' usual materials stored (migration `0009-item-type-material`, `writeItemTypeMaterials` on preparing) and read (`item-type-material-list`). `assignedTask()` refuses an input naming no task.
+
+## 0.3.7
+
+The Referrals screens: `ReferralPage` (Codes, Commissions, Payouts) and `YourReferralPage` (a referrer's own codes, links, totals, commissions and payouts, with Ask for a Code), composing referral-web-library's screens. The visual harness draws monospaced text in its own font too, so pictures match on every machine.
+
+## 0.3.6
+
+Emails carry their legal documents: `payment-received` its invoice-receipt's PDF and `refund-sent` its credit note's (`payment-document-read`, `Fatura-Recibo FR 2027-14.pdf`). The outbox issues the draft invoices an email attaches before sending it (`message-document-issue`), and a reader waits for a document still being made (`message-wait`'s `MessageWait`, retried hourly; on the last attempt the email goes without it; `PlatformMessage` gains `attempt`). A refund that succeeded credits its payment's issued invoice-receipt (`refund-credit-note-plan`, migration `0008-refund-invoice`). The legal footer is one line again, as pdf-web-library 0.1.1's `PdfFooter` wraps it beside the page number, and the emails' signature carries all of it. Document words gain `invoiceReceipt` and `creditNote`.
+
+## 0.3.5
+
+The missing emails: `referral-code-created` (`referral-code-email-read`) and `commission-paid` (a payout paid, through `commission-email-read`) to the referrer; `dispute-opened` (to the Roles recording payments) and `lead-created` (to those with `lead:write`) to staff; `lead-follow-up` planned by `lead-follow-up-add` through the reminder engine for when the follow-up comes due (its subject is now the follow-up, and it may be turned off). `invoice-failed` now reaches the Roles making invoices (`invoice:create`: the Action has no write). The optional emails (`PLATFORM_OPTIONAL_EMAILS`) are registered by `preparePlatform` as Communications by Email (`registerPlatformCommunications`), so clients can turn them off.
+
+## 0.3.4
+
+Narrow layouts fixed at their source: interface-web-library 0.5.2-development.50 and every domain library's build on it (one interface copy). The feed-board's Card override and the LabelSheet wrapper are gone; Put First shows only with priority:write (FeedView's onPutFirst is optional); the Stock page's fixture is a manager's again, the location page's has Move Here, the appointment page and card show the client's choice of times; LabelSheet's visual test checks a phone scrolls from the first label.
+
+## 0.3.3
+
+An email's link opens its one thing without signing in, through the API: `document-link-read` and `document-link-checkout-create` (`document-link-operation`), marked `link` on the operation (no access alternatives, no Access needed, still rate limited per address; the rate limit's `accountId` and `accessId` are null for them), refusing `link-missing` and `return-address-invalid`.
+
+## 0.3.2
+
+Reports as operations (`report-operation`, `report:read`, amounts hidden without `price:read`): `job-history-read` (every row a job's changes left, newest first, with who did it), `report-profit-read` (the net against labor at hourly cost and materials at cost) and the CSV exports `report-time-export`, `report-profit-export` and `report-ledger-export` in the language asked for; `paymentReference`; the registry's libraries get the server too.
+
+## 0.3.1
+
+Payments the payment library can't answer alone, as operations (`payment-link-operation`): `payment-method-read` (the methods a request's checkout offers for what it owes and its payer), `payment-invoice-list` (a payment's invoices, an invoice's payments) and `payment-uninvoiced-list` (payments no document covers yet); amounts hidden without `price:read`.
+
+## 0.3.0
+
+Emails sent after the commit, once: the flow's `send` (`createPlatformMessageSend()`, now without arguments, as `createPlatformReminderSend()`) writes each message to an outbox in the change's transaction (migration `0007-message`: `message`, its audience `message_client`/`message_referrer`/`message_staff`, `message_job`, `message_sent`, `message_send_failed`), and the new `deliverPlatformMessages` (`platform-message-deliver`) sends each once after it commits: `runPlatformOperation` right after each change, `linkAccountParty` after its link, and `runPlatformHourly` (its new `messages`) tries again what failed, up to `MESSAGE_ATTEMPTS` (5). A failed email no longer undoes a change, nor is a change rolled back told; staff Communications go the same way.
 
 ## 0.2.7
 

@@ -7,6 +7,7 @@ import { createPlatformReminderRules } from "@sharadox/platform-web-library/plat
 import type { PlatformHourly } from "@sharadox/platform-web-library/platform-hourly/type";
 import { tellReadyTasks } from "@sharadox/platform-web-library/task-ready-tell";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
+import { deliverPlatformMessages } from "@sharadox/platform-web-library/platform-message-deliver";
 import type { PlatformMessageSend } from "@sharadox/platform-web-library/platform-message/type";
 import type { PlatformReminderSend } from "@sharadox/platform-web-library/platform-reminder-rule/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
@@ -17,10 +18,12 @@ import type { PlatformServer } from "@sharadox/platform-web-library/platform-ser
  * rules, `createPlatformReminderRules`, each checked again just before; nothing during the configuration's quiet
  * hours and weekdays), each through `send`, the platform's emails. With `message` (`createPlatformMessageSend`), each
  * client whose quotation expired hears it (`quotation-expired`), and staff hear of the tasks that became ready since
- * the last look (`tellReadyTasks`: arrivals, confirmed visits, dates). Answers what each step did.
+ * the last look (`tellReadyTasks`: arrivals, confirmed visits, dates). Last, it sends the outbox's messages: those
+ * these steps wrote, those a change wrote and couldn't send, and again those that failed (`deliverPlatformMessages`
+ * with `retry`). Answers what each step did.
  *
  * @example
- * const run = await runPlatformHourly(server, { send: createPlatformReminderSend(server), message: createPlatformMessageSend(server) });
+ * const run = await runPlatformHourly(server, { send: createPlatformReminderSend(), message: createPlatformMessageSend() });
  */
 export async function runPlatformHourly(
   server: PlatformServer,
@@ -51,5 +54,6 @@ export async function runPlatformHourly(
   const readyTasks = message
     ? await tellReadyTasks(database, createPlatformFlow({ ...server, now: () => now }, { send: message }))
     : [];
-  return { expiredQuotations, invoices, reminders, readyTasks };
+  const messages = await deliverPlatformMessages(server, { retry: true });
+  return { expiredQuotations, invoices, reminders, readyTasks, messages };
 }

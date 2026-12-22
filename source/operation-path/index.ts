@@ -37,8 +37,10 @@ export const PLATFORM_OBJECTS = [
   "work-type",
   "payment-schedule",
   "terms-version",
+  "item-type",
   "party-choice",
   "account",
+  "document-link",
   "task-type",
 ] as const;
 

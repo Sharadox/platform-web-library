@@ -4,8 +4,9 @@ import type { PlatformServer } from "@sharadox/platform-web-library/platform-ser
 /** One request the rate limit is asked about. */
 export interface PlatformLimitQuestion {
   operation: string;
-  accountId: string;
-  accessId: string;
+  /** Null for an operation opened by an email's link without an Access (`link`). */
+  accountId: string | null;
+  accessId: string | null;
   /** The request's address (`x-forwarded-for`'s first entry, or "unknown"). */
   clientAddress: string;
 }

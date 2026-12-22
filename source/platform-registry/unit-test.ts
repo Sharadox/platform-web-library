@@ -11,7 +11,11 @@ import { createPartyOperations } from "@sharadox/party-web-library/party-operati
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
+import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
+import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
+import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
+import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
 import { createMemoryInvoicingProvider } from "@sharadox/invoice-web-library/memory-provider";
@@ -51,6 +55,10 @@ test("holds every operation of every domain library, once each", () => {
     createJobLinkOperations(options),
     createConfigurationOperations(server),
     createPeopleOperations(server),
+    createPaymentLinkOperations(options),
+    createReportOperations(options, server.configuration.company.locales),
+    createDocumentLinkOperations(options, server),
+    createMaterialOperations(options),
     createCallerOperations(options, server),
   ];
   const names = libraries.flatMap((operations) => Object.keys(operations));
@@ -62,7 +70,8 @@ test("holds every operation of every domain library, once each", () => {
 test("names only the platform's Actions, each in a way it has", () => {
   const ways = new Map(PLATFORM_ACTIONS.map((action) => [action.identifier, Object.keys(action.ways)]));
   for (const operation of registry.operations) {
-    expect(operation.access.length, operation.name).toBeGreaterThan(0);
+    // Only the operations an email's link opens need no Access, and say so.
+    expect(operation.access.length === 0, operation.name).toBe(operation.link === true);
     for (const { action, way } of operation.access) expect(ways.get(action), operation.name).toContain(way);
   }
 });
@@ -84,7 +93,17 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["own-work", "read", "own"],
   ]);
   expect(access("job-referral-read")).toEqual([["referral", "read", undefined]]);
+  expect(access("document-link-read")).toEqual([]);
+  expect(registry.byName.get("document-link-checkout-create")!.link).toBe(true);
+  expect(registry.byName.get("job-read")!.link).toBeUndefined();
   expect(registry.byName.get("job-payment-request-list")!.prices).toBe(true);
+  expect(access("payment-invoice-list")).toEqual([
+    ["payment", "read", undefined],
+    ["invoice", "read", undefined],
+  ]);
+  expect(registry.byName.get("payment-uninvoiced-list")!.prices).toBe(true);
+  expect(access("job-history-read")).toEqual([["report", "read", undefined]]);
+  expect(registry.byName.get("report-ledger-export")!.prices).toBe(true);
   expect(access("item-label-read")).toEqual([
     ["item", "read", undefined],
     ["open-job", "read", "open-job"],
@@ -156,6 +175,19 @@ test("maps each object to its Action, and the plan's exceptions", () => {
   expect(access("supplier-order-place")).toEqual([["supplier-order", "write", undefined]]);
   expect(registry.byName.get("item-read")?.prices).toBe(true);
   expect(registry.byName.get("task-read")?.prices).toBe(false);
+  // Materials: the workshop reads its tasks' and open jobs'; stock set aside and supplier lines are staff's.
+  expect(access("task-material-list")).toEqual([
+    ["task", "read", undefined],
+    ["assigned-task", "read", "assigned"],
+    ["open-job", "read", "open-job"],
+  ]);
+  expect(access("task-material-add")).toEqual([["task", "write", undefined]]);
+  expect(access("item-reservation-create")).toEqual([["stock", "write", undefined]]);
+  expect(access("item-supplier-line-list")).toEqual([["supplier-order", "read", undefined]]);
+  expect(registry.byName.get("item-supplier-line-list")?.prices).toBe(true);
+  expect(registry.byName.get("task-material-list")?.prices).toBe(false);
+  expect(access("item-type-material-list")).toEqual([["configuration", "read", undefined]]);
+  expect(registry.byName.get("item-type-material-list")?.path).toBe("/api/item-type/material-list");
   // A client lists their own job's tasks; who calls and the task types' names; a client's visits.
   expect(access("task-list")).toContainEqual(["own-work", "read", "own"]);
   expect(access("staff-own-read")).toEqual([

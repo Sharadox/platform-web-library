@@ -13,6 +13,8 @@ import { createPlatformOptions } from "@sharadox/platform-web-library/platform-o
 import { createPlatformRegistry } from "@sharadox/platform-web-library/platform-registry";
 import { NO_PARTY_ID } from "@sharadox/platform-web-library/platform-scope";
 import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
+import { createPlatformMessageSend } from "@sharadox/platform-web-library/platform-message-send";
+import { createTestEmailSender } from "@sharadox/platform-web-library/test-email-sender";
 import type { Way } from "@sharadox/account-web-library/way/type";
 import type { PlatformRole } from "@sharadox/platform-web-library/platform-configuration/type";
 import type { PlatformRegistry } from "@sharadox/platform-web-library/platform-operation/type";
@@ -190,6 +192,47 @@ test("rethrows what isn't a refusal", async () => {
     await expect(
       runPlatformOperation({ server: test_.server, registry: failing, access, name, input: {} }),
     ).rejects.toThrow();
+});
+
+test("sends what the change told once it committed, and nothing of a change refused", async () => {
+  const { sender, messages } = createTestEmailSender();
+  const send = createPlatformMessageSend();
+  const telling = indexPlatformOperations(
+    [false, true].map((refuse, index) => ({
+      name: `job-tell-${index}`,
+      path: `/api/job/tell-${index}`,
+      methods: ["POST"],
+      description: "Tells the client the job is ready.",
+      input: z.object({}),
+      output: z.null(),
+      access: [{ action: "job", way: "read" }],
+      prices: false,
+      run: ({ database }) =>
+        inTransaction(database, async (transaction) => {
+          await send(
+            { identifier: "job-ready", audience: "client", subjectId: evaJobId, jobId: evaJobId },
+            transaction,
+          );
+          expect(messages).toEqual([]);
+          if (refuse)
+            throw Object.assign(new Error("job-tell: job-closed"), { name: "WorkRefusal", reason: "job-closed" });
+          return null;
+        }),
+    })),
+  );
+  const access = (await onAccountPath(test_.platform.database, (database) =>
+    readAccess(database, { token: manager.token, applicationIdentifier: "example" }),
+  ))!;
+  const server = { ...test_.server, email: { sender, from: "communications@web.example.com" } };
+  expect(await runPlatformOperation({ server, registry: telling, access, name: "job-tell-1", input: {} })).toEqual({
+    status: 409,
+    refused: "job-closed",
+  });
+  expect(await runPlatformOperation({ server, registry: telling, access, name: "job-tell-0", input: {} })).toEqual({
+    status: 200,
+    result: null,
+  });
+  expect(messages.map((message) => message.to)).toEqual([{ name: "Eva", address: "eva@example.com" }]);
 });
 
 test("shows a client only their own work, with its prices", async () => {

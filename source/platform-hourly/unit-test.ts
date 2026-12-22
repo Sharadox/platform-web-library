@@ -10,6 +10,9 @@ import { recordPayment } from "@sharadox/payment-web-library/payment-record";
 import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payment-request-list";
 import { acceptTestJob, createTestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow";
 import { createTestPlatformServer } from "@sharadox/platform-web-library/test-platform-server";
+import { createPlatformMessageSend } from "@sharadox/platform-web-library/platform-message-send";
+import { createPlatformReminderSend } from "@sharadox/platform-web-library/platform-reminder-send";
+import { createTestEmailSender } from "@sharadox/platform-web-library/test-email-sender";
 import type { TestPlatformServer } from "@sharadox/platform-web-library/test-platform-server/type";
 
 let subject: TestPlatformServer;
@@ -71,6 +74,43 @@ test("expires quotations past their last day, retries draft invoices and sends t
   expect(run.invoices).toEqual({ issued: 0, failed: 0 });
   expect(run.reminders).toMatchObject({ quiet: false, sent: [due.id], canceled: [stale.id] });
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("sends the outbox last: what its steps wrote, and again what failed before", async () => {
+  const { database } = subject.platform;
+  const { sender, messages } = createTestEmailSender();
+  let refuse = true;
+  const server = {
+    ...subject.server,
+    email: {
+      sender: {
+        ...sender,
+        send: (message: Parameters<typeof sender.send>[0]) =>
+          refuse ? Promise.reject(new Error("down")) : sender.send(message),
+      },
+      from: "communications@web.example.com",
+    },
+  };
+  const options = createPlatformOptions(server);
+  const clientPartyId = await createParty(database, { name: "Rui", kind: "person", emails: ["rui@example.com"] });
+  const { jobId } = await createTestQuotationJob(database, {
+    clientPartyId,
+    items: [{ description: "Chair", quantity: 1, unitAmount: 20_000 }],
+  });
+  await createTestQuotation(
+    database,
+    { ...options.work, now: () => new Date("2027-01-04T10:00:00Z") },
+    { jobId, terms: false, file: false, sent: true, validityDays: 30 },
+  );
+  const failed = await runPlatformHourly(server, {
+    send: createPlatformReminderSend(),
+    message: createPlatformMessageSend(),
+  });
+  expect(failed.messages).toEqual({ sent: 0, failed: 1 });
+  refuse = false;
+  const sent = await runPlatformHourly(server, { send: createPlatformReminderSend() });
+  expect(sent.messages).toEqual({ sent: 1, failed: 0 });
+  expect(messages.map((message) => message.subject)).toEqual([expect.stringMatching(/Expir/)]);
 });
 
 test("uses the real clock unless told", async () => {
