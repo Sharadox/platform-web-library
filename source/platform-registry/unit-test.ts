@@ -19,7 +19,6 @@ import { createReportOperations } from "@sharadox/platform-web-library/report-op
 import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
-import { createFileOperations } from "@sharadox/platform-web-library/file-operation";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
 import { createJobReferralOperations } from "@sharadox/platform-web-library/job-referral-operation";
 import { createMemoryFileStorage } from "@sharadox/file-web-library/memory-file-storage";
@@ -66,7 +65,6 @@ test("holds every operation of every domain library, once each", () => {
     createMaterialOperations(options),
     createVisitOperations(options, server),
     createCallerOperations(options, server),
-    createFileOperations(server),
     createFileOperations(server),
     createJobReferralOperations(createPlatformFlow(server)),
   ];

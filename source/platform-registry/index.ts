@@ -407,7 +407,6 @@ const LIBRARIES: Library[] = [
   (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
   (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
-  (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),
   (_options: PlatformOptions, _server: PlatformServer, flow: PlatformFlow) => createJobReferralOperations(flow),
 ] as unknown as Library[];
 
