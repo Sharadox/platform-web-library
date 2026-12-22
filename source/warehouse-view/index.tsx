@@ -3,7 +3,8 @@ import { Suspense, use, useMemo } from "react";
 import { WarehouseSection } from "@sharadox/stock-web-library/warehouse-section";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
-import { STOCK_PATH } from "@sharadox/platform-web-library/stock-path";
+import { storageLocationPath } from "@sharadox/platform-web-library/storage-location-path";
+import { warehouseLabelPath } from "@sharadox/platform-web-library/warehouse-label-path";
 import type { WarehouseViewProperties } from "@sharadox/platform-web-library/warehouse-view/type";
 
 /** The section, with Delete for an account that may. */
@@ -20,8 +21,8 @@ function View({
       locale={locale}
       warehouses={warehouses}
       warehouseName={configurationWord(words, "warehouse")}
-      labelHref={(warehouse) => STOCK_PATH.label(locale, warehouse.id)}
-      locationHref={(location) => STOCK_PATH.location(locale, location.labelCode)}
+      labelHref={(warehouse) => warehouseLabelPath(locale, warehouse.id)}
+      locationHref={(location) => storageLocationPath(locale, location.labelCode)}
       onCreateWarehouse={handlers.createWarehouse}
       onCreateLocation={handlers.createLocation}
       {...(mayDelete && { onDeleteWarehouse: handlers.deleteWarehouse, onDeleteLocation: handlers.deleteLocation })}

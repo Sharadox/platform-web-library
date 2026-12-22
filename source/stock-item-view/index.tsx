@@ -3,7 +3,7 @@ import { Suspense, use, useMemo } from "react";
 import { StockItemSection } from "@sharadox/stock-web-library/stock-item-section";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { stockHandlers } from "@sharadox/platform-web-library/stock-handler";
-import { STOCK_PATH } from "@sharadox/platform-web-library/stock-path";
+import { storageLocationPath } from "@sharadox/platform-web-library/storage-location-path";
 import type { StockItemViewProperties } from "@sharadox/platform-web-library/stock-item-view/type";
 
 type ViewProperties = Omit<StockItemViewProperties, "locations" | "mayDelete"> & {
@@ -20,7 +20,7 @@ function View({ locale, words, items, perform, labelCodes, mayDelete }: ViewProp
       items={items}
       warehouseName={configurationWord(words, "warehouse")}
       {...(labelCodes && {
-        locationHref: (place) => STOCK_PATH.location(locale, labelCodes.get(place.storageLocationId)!),
+        locationHref: (place) => storageLocationPath(locale, labelCodes.get(place.storageLocationId)!),
       })}
       onCreate={handlers.createItem}
       onUpdate={handlers.updateItem}

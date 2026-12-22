@@ -452,7 +452,7 @@ reads only then.
   (`SupplierOrderView`: To Order, `ToOrderList` by supplier with Create Draft Order, then the orders), Arrivals
   (`ArrivalView`: the order, then `ArrivalForm` with the shelf scanned or chosen; for whoever receives goods), and
   Warehouses and Locations (`WarehouseView`, Print Labels). `STOCK_SECTIONS` and `STOCK_AREA_WORDS` in
-  `stock-area-words`; `STOCK_PATH` (`location`, `label`).
+  `stock-area-words`; `warehouseLabelPath` in `warehouse-label-path` (locations use `storageLocationPath`).
 - **`location-page`** `LocationPage({ screen, labelCode })` at `/<locale>/stock/location/<label code>` (what a QR label
   opens): `LocationView`, what is there and Move Here for `stock:write`.
 - **`warehouse-label-page`** `WarehouseLabelPage({ screen, warehouseId })` at `/<locale>/stock/label/<warehouse id>`:
