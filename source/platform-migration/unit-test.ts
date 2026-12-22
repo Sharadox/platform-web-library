@@ -38,6 +38,7 @@ test("refuses names that aren't plain identifiers", () => {
     "0004-backup-grant",
     "0005-work-type",
     "0006-task-blocked",
+    "0007-message",
   ]);
 });
 
@@ -120,4 +121,36 @@ test("a work type is a kebab-case identifier once, and links task types and staf
   expect(await database.selectFrom("work_type_staff_member").select("id").execute()).toEqual([]);
   await database.deleteFrom("task_type").where("id", "=", taskTypeId).execute();
   await database.deleteFrom("staff_member").where("id", "=", staffMemberId).execute();
+});
+
+test("a message is for exactly one audience, its error is kept short, and it is sent once", async () => {
+  const message = (audiences: string[]) =>
+    inTransaction(platform.database, async (transaction) => {
+      const { id } = await transaction
+        .insertInto("message")
+        .values({ identifier: "job-ready", subject_id: partyId })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      for (const audience of audiences)
+        await sql`insert into ${sql.table(`message_${audience}`)} (message_id) values (${id})`.execute(transaction);
+      return id;
+    });
+  expect(await refusal(() => message([]))).toBe("23514");
+  expect(await refusal(() => message(["client", "staff"]))).toBe("23514");
+  const id = await message(["referrer"]);
+  await platform.database.insertInto("message_sent").values({ message_id: id }).execute();
+  expect(await refusal(() => platform.database.insertInto("message_sent").values({ message_id: id }).execute())).toBe(
+    "23505",
+  );
+  expect(
+    await refusal(() =>
+      platform.database.insertInto("message_send_failed").values({ message_id: id, error_text: "" }).execute(),
+    ),
+  ).toBe("23514");
+  expect(
+    await refusal(() =>
+      platform.database.insertInto("message").values({ identifier: "Job Ready", subject_id: partyId }).execute(),
+    ),
+  ).toBe("23514");
+  await platform.database.deleteFrom("message").where("id", "=", id).execute();
 });

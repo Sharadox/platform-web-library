@@ -16,7 +16,7 @@ test("before the first migration everything is pending and nothing is unknown, a
   const { pending, unknown } = await checkPlatformMigrations(memory.database);
   expect(pending).toContain("party/0001-party");
   expect(pending).toContain("file/0001-file");
-  expect(pending.at(-1)).toBe("platform/0006-task-blocked");
+  expect(pending.at(-1)).toBe("platform/0007-message");
   expect(unknown).toEqual([]);
   const { rows } = await sql<{ found: string | null }>`select to_regnamespace('platform')::text as found`.execute(
     memory.database,
