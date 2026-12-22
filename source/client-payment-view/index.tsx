@@ -1,0 +1,59 @@
+"use client";
+import { Suspense, use } from "react";
+import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { PAYMENT_WORDS } from "@sharadox/payment-web-library/payment-words";
+import { PaymentRequestSection } from "@sharadox/payment-web-library/payment-request-section";
+import { PaymentSection } from "@sharadox/payment-web-library/payment-section";
+import { AllowedContent } from "@sharadox/platform-web-library/allowed-content";
+import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import styles from "./index.module.scss";
+import type { ClientPaymentViewProperties } from "@sharadox/platform-web-library/client-payment-view/type";
+
+/**
+ * A party's Payments on its page, read-only (asking, recording and refunding are the job's and Finance's): its
+ * payment requests (payment-web-library's `PaymentRequestSection`) and the payments received from it
+ * (`PaymentSection`), each a note in its place when the account may not read it.
+ *
+ * @example
+ * <ClientPaymentView locale="en" currency="EUR" today="2027-01-05" requests={requests} payments={payments} … />
+ */
+/** The payments, each allocation named after its request ("Payment Request 2027-0001") once the requests are in. */
+function PaymentList({
+  locale,
+  currency,
+  payments,
+  requests,
+}: Pick<ClientPaymentViewProperties, "locale" | "currency" | "payments" | "requests">) {
+  const labels = use(requests).map((request) => ({
+    id: request.id,
+    label: `${say(PAYMENT_WORDS.request.request, locale)} ${request.number}`,
+  }));
+  return <PaymentSection locale={locale} currency={currency} payments={payments} requests={labels} />;
+}
+
+export function ClientPaymentView({
+  locale,
+  currency,
+  today,
+  requestsAllowed,
+  paymentsAllowed,
+  requests,
+  payments,
+}: ClientPaymentViewProperties) {
+  const notice = say(PLATFORM_WORDS.common.unreadable, locale);
+  const loading = <Skeleton shape="card" label={say(PLATFORM_WORDS.common.loading, locale)} />;
+  return (
+    <div className={styles.payments}>
+      <Suspense fallback={loading}>
+        <AllowedContent allowed={requestsAllowed} notice={notice}>
+          <PaymentRequestSection locale={locale} currency={currency} today={today} requests={requests} />
+        </AllowedContent>
+      </Suspense>
+      <Suspense fallback={loading}>
+        <AllowedContent allowed={paymentsAllowed} notice={notice}>
+          <PaymentList locale={locale} currency={currency} payments={payments} requests={requests} />
+        </AllowedContent>
+      </Suspense>
+    </div>
+  );
+}
