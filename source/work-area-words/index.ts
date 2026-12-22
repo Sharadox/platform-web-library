@@ -51,8 +51,8 @@ export const WORK_AREA_WORDS = {
       pt: "Tecidos, amostras e alterações que lhe pedimos para aprovar.",
     },
     payment: {
-      en: "What you have paid and what is still to pay, across all your work with us.",
-      pt: "O que já pagou e o que ainda falta pagar, em todo o seu trabalho connosco.",
+      en: "What you have paid for this job and what is still to pay.",
+      pt: "O que já pagou por este trabalho e o que ainda falta pagar.",
     },
     invoice: {
       en: "Your invoices and receipts, to download.",
