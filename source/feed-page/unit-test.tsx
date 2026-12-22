@@ -38,38 +38,84 @@ const TASK = {
   jobAccepted: true,
 };
 
-test("the feed page: the person's feed through the registry, by work type (never by Role), with its clients' names", async () => {
+const WORK_SEWING = "0190aa00-0000-7000-8000-0000000000e2";
+const GRACA = "0190aa00-0000-7000-8000-0000000000f2";
+const ANSWER = {
+  feed: {
+    now: [{ task: TASK, priority: 0, deadline: null, urgent: false, blockers: [] }],
+    next: [],
+    onHold: [],
+    assignedToOthers: [],
+  },
+  names: {
+    taskTypes: { [SEWING]: "Sewing" },
+    workTypes: { [WORK_SEWING]: "Sewing" },
+    items: { "item-1": "Living room curtains" },
+  },
+  workTypeIds: [WORK_SEWING],
+};
+
+test("the feed page: feed-read with every filter it takes (never a Role), the work types, people and clients", async () => {
   const reads: [string, unknown][] = [];
   const record = (name: string, result: unknown) => (input: unknown) => (reads.push([name, input]), result);
   const fixture = createFixtureScreen({
     results: {
-      "feed-read": record("feed-read", {
-        feed: {
-          now: [{ task: TASK, priority: 0, deadline: null, urgent: false, blockers: [] }],
-          next: [],
-          onHold: [],
-          assignedToOthers: [],
-        },
-        names: { taskTypes: { [SEWING]: "Sewing" }, items: { "item-1": "Living room curtains" } },
-      }),
+      "feed-read": record("feed-read", ANSWER),
       "party-read": record("party-read", { name: "Maria Fernandes" }),
+      "work-type-list": record("work-type-list", [
+        { id: WORK_SEWING, identifier: "sewing", taskTypes: ["sewing"], staffMemberIds: [] },
+      ]),
+      "staff-list": record("staff-list", {
+        items: [
+          { id: "staff-1", name: "Graça Magalhães", accountId: GRACA, createdAt: new Date(0) },
+          { id: "staff-2", name: "Someone Without an Account", accountId: null, createdAt: new Date(0) },
+        ],
+      }),
     },
   });
   await act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
-        <FeedPage screen={fixture} filter={{ ...EMPTY_FEED_FILTER, workTypeIds: [SEWING] }} staffMemberId="staff-1" />
+        <FeedPage
+          screen={fixture}
+          filter={{ ...EMPTY_FEED_FILTER, everyWorkType: true, assigneeIds: [GRACA], urgent: true }}
+          staffMemberId="staff-1"
+        />
       </ToastProvider>,
     ),
   );
   expect(screen.getByRole("heading", { name: "Sewing" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Maria Fernandes" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Graça Magalhães" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByRole("button", { name: "Someone Without an Account" })).toBeNull();
   expect(screen.getByRole("link", { name: "LPD-2027-0012" }).getAttribute("href")).toBe("/en/job/job-1");
   expect(reads).toEqual([
-    ["feed-read", { filter: { taskTypeIds: [SEWING] }, locale: "en" }],
+    ["feed-read", { locale: "en", everyWorkType: true, assigneeIds: [GRACA], urgent: true }],
+    ["work-type-list", {}],
+    ["staff-list", {}],
     ["party-read", { partyId: "client-1" }],
   ]);
   expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+});
+
+test("without the work type list or the staff: the feed's own work types, and no people", async () => {
+  const fixture = createFixtureScreen({
+    results: { "feed-read": ANSWER, "party-read": { name: "Maria Fernandes" } },
+    denied: ["priority:write"],
+  });
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FeedPage screen={fixture} filter={EMPTY_FEED_FILTER} />
+      </ToastProvider>,
+    ),
+  );
+  const workTypes = screen.getByRole("group", { name: "Work Types" });
+  expect([...workTypes.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    "Every Work Type",
+    "Sewing",
+  ]);
+  expect(screen.getByText("Showing your work types: Sewing.")).toBeTruthy();
 });
 
 test("a feed that can't be read says so in its place", async () => {

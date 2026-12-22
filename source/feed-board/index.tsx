@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { startTransition, use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DateRange } from "@sharadox/interface-web-library/date-range";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { FilterBar } from "@sharadox/interface-web-library/filter-bar";
@@ -9,15 +9,17 @@ import { FeedView } from "@sharadox/work-web-library/feed-view";
 import { localeTag, WORK_WORDS } from "@sharadox/work-web-library/work-words";
 import { applyFeedFilter } from "@sharadox/platform-web-library/feed-filter-apply";
 import { writeFeedFilter } from "@sharadox/platform-web-library/feed-filter-write";
-import { FEED_WORDS } from "@sharadox/platform-web-library/feed-words";
+import { FEED_WORDS, fillText } from "@sharadox/platform-web-library/feed-words";
 import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
 import { announceTimer } from "@sharadox/platform-web-library/timer-announce";
+import { classNames } from "@sharadox/web-library/class-name";
 import styles from "./index.module.scss";
 import type { FilterChip } from "@sharadox/interface-web-library/filter-bar/type";
 import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action/type";
 import type { Feed } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedBoardProperties } from "@sharadox/platform-web-library/feed-board/type";
-import type { FeedFilterValue, FeedPerson, FeedPriority } from "@sharadox/platform-web-library/feed-filter/type";
+import type { FeedFilterValue, FeedPriority } from "@sharadox/platform-web-library/feed-filter/type";
+import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformLocale, PlatformText } from "@sharadox/platform-web-library/platform-words/type";
 
 /** The feed's sections as the work library names them, and the ids the area's side menu glides to. */
@@ -36,6 +38,8 @@ function settled<Value>(value: Value): Promise<Value> {
 /** Never there: the feed's own skeleton. */
 const PENDING: Promise<never> = new Promise(() => {});
 const NOTHING = async (): Promise<ScreenAnswer> => null;
+/** Put First without `priority:write`: the platform's own refusal ("Your account can't do this."). */
+const REFUSED: Promise<ScreenAnswer> = Promise.resolve({ reason: "action" });
 
 /** The date range's words. */
 const rangeWords = (locale: PlatformLocale) => ({
@@ -54,45 +58,74 @@ const barWords = (locale: PlatformLocale) => ({
   filtersClear: FEED_WORDS.filter.clear[locale],
 });
 
-const PRIORITIES: readonly FeedPriority[] = ["urgent", "higher", "lower"];
-/** The priority and person chips' words. */
-const CHIP_WORDS: Record<FeedPriority | FeedPerson, PlatformText> = {
+const PRIORITIES: readonly FeedPriority[] = ["higher", "lower"];
+/** The urgency and priority chips' words. */
+const CHIP_WORDS: Record<"urgent" | FeedPriority, PlatformText> = {
   urgent: WORK_WORDS.feed.urgent,
   higher: FEED_WORDS.filter.higher,
   lower: FEED_WORDS.filter.lower,
-  mine: FEED_WORDS.filter.mine,
-  others: WORK_WORDS.feed.assignedToOthers,
 };
-const PEOPLE: readonly FeedPerson[] = ["mine", "others"];
+const EVERY = "every-work-type";
 
-/** The chips a filter has on. */
+/** The chips a filter has on, besides the work types. */
 function chipsOf(filter: FeedFilterValue): string[] {
   return [
-    ...filter.workTypeIds.map((id) => `work-type:${id}`),
+    ...filter.taskTypeIds.map((id) => `task-type:${id}`),
     ...filter.jobIds.map((id) => `job:${id}`),
     ...filter.clientIds.map((id) => `client:${id}`),
-    ...filter.priorities.map((priority) => `priority:${priority}`),
-    ...(filter.person ? [`person:${filter.person}`] : []),
+    ...filter.assigneeIds.map((id) => `person:${id}`),
+    ...(filter.urgent ? ["priority:urgent"] : []),
+    ...(filter.priority ? [`priority:${filter.priority}`] : []),
   ];
 }
 
-/** The filter the chips on make, one person at a time (the one just turned on). */
+/** The filter the chips on make (besides the work types), one priority at a time (the one just turned on). */
 function filterOf(chips: readonly string[], before: FeedFilterValue): FeedFilterValue {
   const of = (kind: string) =>
     chips.filter((chip) => chip.startsWith(`${kind}:`)).map((chip) => chip.slice(kind.length + 1));
-  const people = of("person") as FeedPerson[];
+  const priorities = of("priority");
+  const ranked = priorities.filter((priority) => priority !== "urgent") as FeedPriority[];
   return {
-    workTypeIds: of("work-type"),
+    ...before,
+    taskTypeIds: of("task-type"),
     jobIds: of("job"),
     clientIds: of("client"),
-    deadline: before.deadline,
-    priorities: of("priority") as FeedPriority[],
-    person: people.find((person) => person !== before.person) ?? people[0] ?? null,
+    assigneeIds: of("person"),
+    urgent: priorities.includes("urgent"),
+    priority: ranked.find((priority) => priority !== before.priority) ?? ranked[0] ?? null,
   };
 }
 
+/** The work types the chips on make: every one when just turned on, else the chosen ones. */
+function workTypesOf(chips: readonly string[], before: FeedFilterValue): FeedFilterValue {
+  const everyWorkType = chips.includes(EVERY) && !before.everyWorkType;
+  return {
+    ...before,
+    everyWorkType,
+    workTypeIds: everyWorkType ? [] : chips.filter((chip) => chip !== EVERY),
+  };
+}
+
+/** Labels by value, sorted by label in the locale. */
+const sortedChips = (labels: Readonly<Record<string, string>>, locale: PlatformLocale): FilterChip[] =>
+  Object.entries(labels)
+    .sort(([, first], [, second]) => first.localeCompare(second, localeTag(locale)))
+    .map(([value, label]) => ({ value, label }));
+
 /** Whether any filter is on. */
 const filtering = (filter: FeedFilterValue) => writeFeedFilter(filter) !== "";
+
+/** Which work types the feed shows, as `feed-read` answered: the person's own, the chosen ones or every one. */
+function workTypeLine(answered: PlatformFeed, asked: FeedFilterValue, locale: PlatformLocale): string | null {
+  if (answered.workTypeIds === undefined) return null;
+  if (answered.workTypeIds === null) return FEED_WORDS.filter.showingEvery[locale];
+  const names = answered.workTypeIds
+    .flatMap((id) => answered.names.workTypes?.[id] ?? [])
+    .sort((first, second) => first.localeCompare(second, localeTag(locale)))
+    .join(", ");
+  const words = asked.workTypeIds.length > 0 ? FEED_WORDS.filter.showingChosen : FEED_WORDS.filter.showingOwn;
+  return fillText(words, locale, { names });
+}
 
 /** Gives the work library's feed sections the ids the side menu glides to, as they show. */
 function useSectionIds(locale: PlatformLocale) {
@@ -116,33 +149,42 @@ function useSectionIds(locale: PlatformLocale) {
 }
 
 /**
- * The person's feed with its filters, in the browser: one filter bar (work types, the jobs and named clients in the
- * feed, Urgent, Higher and Lower Priority, For Me or Assigned to Others) and the deadline's date range, narrowing at
- * once and kept in the address (`router.replace`, so the page reads the feed again with them); then the work
- * library's `FeedView` with every change through the registry by name (`task-start`, `task-finish`, `task-hold`,
- * `task-resume`, `task-first-put`, `time-entry-start`), the page's data read again once each is done. Its sections
- * are the side menu's Now, Next, On Hold and Assigned to Others.
+ * The person's feed with its filters, in the browser: the work types (by default the person's own, chosen ones or
+ * Every Work Type, and a line saying which the feed shows), then one filter bar (task types, the jobs and named
+ * clients seen in the feed, people, Urgent, Higher and Lower Priority) and the deadline's date range, kept in the
+ * address (`router.replace`, so the page reads `feed-read` again with them; the feed shows busy meanwhile); the
+ * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
+ * with every change through the registry by name (`task-start`, `task-finish`, `task-hold`, `task-resume`,
+ * `task-first-put`, `time-entry-start`), the page's data read again once each is done. Its sections are the side
+ * menu's Now, Next, On Hold and Assigned to Others. Never a Role filter.
  *
  * @example
- * <FeedBoard locale="en" perform={perform} feed={feed} clients={clients} timer={timer} mayTime={mayTime} filter={filter} />
+ * <FeedBoard locale="en" perform={perform} feed={feed} clients={clients} workTypes={workTypes} people={people} timer={timer} mayTime={mayTime} mayPutFirst={mayPutFirst} filter={filter} />
  */
 export function FeedBoard({
   locale,
   perform,
   feed,
   clients,
+  workTypes,
+  people,
   timer,
   mayTime,
+  mayPutFirst,
   staffMemberId,
   filter: given,
   jobHref,
 }: FeedBoardProperties) {
   const answer = use(feed);
   const clientNames = use(clients);
+  const workTypeIds = use(workTypes);
+  const peopleNames = use(people);
   const timing = use(mayTime);
+  const ordering = use(mayPutFirst);
   const router = useRouter();
   const path = usePathname();
   const board = useSectionIds(locale);
+  const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState(given);
   const [read, setRead] = useState(given);
   // The address changed (a shared link, Back): its filter replaces the one shown.
@@ -161,19 +203,45 @@ export function FeedBoard({
     });
 
   const entries = Object.values(answer.feed).flat();
-  const chips: FilterChip[] = [
-    ...Object.entries(answer.names.taskTypes)
-      .sort(([, first], [, second]) => first.localeCompare(second, localeTag(locale)))
-      .map(([id, label]) => ({ value: `work-type:${id}`, label })),
-    ...[...new Map(entries.map(({ task }) => [task.jobId, task.jobNumber]))]
-      .sort(([, first], [, second]) => first.localeCompare(second))
-      .map(([id, label]) => ({ value: `job:${id}`, label })),
-    ...[...new Set(entries.map(({ task }) => task.clientId))]
-      .flatMap((id) => (clientNames[id] ? [{ value: `client:${id}`, label: clientNames[id] }] : []))
-      .sort((first, second) => first.label.localeCompare(second.label, localeTag(locale))),
-    ...PRIORITIES.map((priority) => ({ value: `priority:${priority}`, label: CHIP_WORDS[priority][locale] })),
-    ...PEOPLE.map((person) => ({ value: `person:${person}`, label: CHIP_WORDS[person][locale] })),
+  // The jobs and clients seen so far stay chips: feed-read narrows to the chosen ones, and more may be added.
+  const [seen, setSeen] = useState<Readonly<Record<string, string>>>({});
+  const found: Record<string, string> = {
+    ...Object.fromEntries(entries.map(({ task }) => [`job:${task.jobId}`, task.jobNumber])),
+    ...Object.fromEntries(
+      entries.flatMap(({ task }) =>
+        clientNames[task.clientId] ? [[`client:${task.clientId}`, clientNames[task.clientId]!]] : [],
+      ),
+    ),
+  };
+  if (Object.keys(found).some((value) => !(value in seen))) setSeen({ ...seen, ...found });
+  const known = { ...seen, ...found };
+  const kind = (prefix: string) =>
+    Object.fromEntries(Object.entries(known).filter(([value]) => value.startsWith(prefix)));
+  const workTypeNames = answer.names.workTypes ?? {};
+  const workTypeChips: FilterChip[] = [
+    { value: EVERY, label: FEED_WORDS.filter.everyWorkType[locale] },
+    ...sortedChips(
+      Object.fromEntries(
+        [...new Set([...workTypeIds, ...Object.keys(workTypeNames)])].map((id) => [id, workTypeNames[id] ?? id]),
+      ),
+      locale,
+    ),
   ];
+  const prefixed = (prefix: string, labels: Readonly<Record<string, string>>) =>
+    Object.fromEntries(Object.entries(labels).map(([id, label]) => [`${prefix}${id}`, label]));
+  const chips: FilterChip[] = [
+    ...sortedChips(prefixed("task-type:", answer.names.taskTypes), locale),
+    ...Object.entries(kind("job:"))
+      .sort(([, first], [, second]) => first.localeCompare(second))
+      .map(([value, label]) => ({ value, label })),
+    ...sortedChips(kind("client:"), locale),
+    ...sortedChips(prefixed("person:", peopleNames), locale),
+    ...(["urgent", ...PRIORITIES] as const).map((priority) => ({
+      value: `priority:${priority}`,
+      label: CHIP_WORDS[priority][locale],
+    })),
+  ];
+  const line = workTypeLine(answer, given, locale);
 
   /** A change through the registry, as the work library's screens take its answer; the page's data read again once done. */
   const run = async (name: string, input: object): Promise<ScreenAnswer> => {
@@ -202,6 +270,17 @@ export function FeedBoard({
     <div ref={board} className={styles.board}>
       <div className={styles.filters}>
         <FilterBar
+          words={{
+            ...barWords(locale),
+            filters: FEED_WORDS.filter.workTypes[locale],
+            filtersClear: FEED_WORDS.filter.ownWorkTypes[locale],
+          }}
+          chips={workTypeChips}
+          selected={filter.everyWorkType ? [EVERY] : filter.workTypeIds}
+          onSelectedChange={(selected) => change(workTypesOf(selected, filter))}
+        />
+        {line ? <p className={styles.line}>{line}</p> : null}
+        <FilterBar
           words={barWords(locale)}
           chips={chips}
           selected={chipsOf(filter)}
@@ -216,27 +295,30 @@ export function FeedBoard({
           onChange={(deadline) => change({ ...filter, deadline })}
         />
       </div>
-      {empty && filtering(filter) ? (
-        <EmptyState
-          title={FEED_WORDS.filter.nothing[locale]}
-          description={FEED_WORDS.filter.nothingText[locale]}
-          headingLevel={2}
-        />
-      ) : (
-        <FeedView
-          locale={locale}
-          feed={shownFeed}
-          names={answer.names}
-          timer={timer}
-          {...(jobHref ? { jobHref } : {})}
-          onStart={(taskId) => run("task-start", { taskId })}
-          onFinish={(taskId) => run("task-finish", { taskId })}
-          onHold={(taskId, reason) => run("task-hold", { taskId, reason })}
-          onResume={(taskId) => run("task-resume", { taskId })}
-          onPutFirst={(taskId) => run("task-first-put", { taskId })}
-          {...(staffMemberId && timing ? { onTimerStart: startTimer } : {})}
-        />
-      )}
+      <div className={classNames(styles.feed, pending && styles.pending)} aria-busy={pending}>
+        {empty && filtering(filter) ? (
+          <EmptyState
+            title={FEED_WORDS.filter.nothing[locale]}
+            description={FEED_WORDS.filter.nothingText[locale]}
+            headingLevel={2}
+          />
+        ) : (
+          <FeedView
+            locale={locale}
+            feed={shownFeed}
+            names={answer.names}
+            timer={timer}
+            {...(jobHref ? { jobHref } : {})}
+            onStart={(taskId) => run("task-start", { taskId })}
+            onFinish={(taskId) => run("task-finish", { taskId })}
+            onHold={(taskId, reason) => run("task-hold", { taskId, reason })}
+            onResume={(taskId) => run("task-resume", { taskId })}
+            // FeedView always offers Put First; without priority:write it is refused here, never sent.
+            onPutFirst={(taskId) => (ordering ? run("task-first-put", { taskId }) : REFUSED)}
+            {...(staffMemberId && timing ? { onTimerStart: startTimer } : {})}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -252,6 +334,7 @@ export function FeedBoardFallback({ locale }: { locale: PlatformLocale }) {
   return (
     <div className={styles.board}>
       <fieldset disabled className={styles.filters}>
+        <Skeleton label={FEED_WORDS.filter.workTypes[locale]} lines={1} />
         <Skeleton label={FEED_WORDS.filter.title[locale]} lines={1} />
         <DateRange
           className={styles.range}

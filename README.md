@@ -432,15 +432,19 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
 
 - **`feed-page`** `FeedPage({ screen, filter, staffMemberId? })`, `/<locale>/feed`, and `FEED_SECTIONS` (Now, Next,
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
-  Reads `feed-read` (narrowed by work type), `party-read` (`readFeedClientNames`, the clients' chips),
-  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
-  `time-entry-start` (only with `staffMemberId`: no operation answers the caller's own staff member yet).
-  **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser half.
+  Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
+  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips),
+  `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (refused
+  at once without `priority:write`, as `FeedView` always offers it) and `time-entry-start` (only with
+  `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
+  (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback` are its browser
+  half.
 - **Filters**, kept in the address: **`feed-filter-read`** `readFeedFilter(searchParams)` and `EMPTY_FEED_FILTER`,
-  **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type`, `job`, `client`, `deadline-start`, `deadline-end`,
-  `priority=urgent,higher,lower`, `person=mine|others`), **`feed-filter-apply`** `applyFeedFilter(feed, filter)` and
-  `operationFeedFilter(filter)` (the work types go to `feed-read`; job, client, deadline, priority and person are
-  narrowed in the page; never Roles); type `FeedFilterValue` in `feed-filter/type`.
+  **`feed-filter-write`** `writeFeedFilter(filter)` (`work-type` or `every-work-type=true`, `task-type`, `job`,
+  `client`, `deadline-start`, `deadline-end`, `person` (Account ids), `urgent=true`, `priority=higher|lower`),
+  **`feed-filter-apply`** `operationFeedInput(filter, locale)` (`feed-read`'s input: work types, task types, jobs,
+  clients, `assigneeIds`, `urgent`, `minimumPriority`; never Roles) and `applyFeedFilter(feed, filter)` (what the
+  operation lacks: the deadline range and Lower Priority); type `FeedFilterValue` in `feed-filter/type`.
 - **`timer-bar`** `TimerBar({ locale, timer, perform, jobHref?, now? })`, for `PlatformShell`'s `top`: the running
   timer's task, item and job, ticking, Stop Timer (`time-entry-stop`); nothing when none runs.
   **`running-timer-read`** `readRunningTimer(screen)` gives its `timer`; **`timer-announce`** `announceTimer(timer)`
@@ -468,6 +472,59 @@ client?, item?, photo?, deadline?, urgent?, priority?, audience?, blockers?, mat
 // src/app/[locale]/(platform)/layout.tsx
 <PlatformShell top={<TimerBar locale={locale} timer={readRunningTimer(screen)} perform={perform} jobHref={`/${locale}/job/`} />} …>
 ```
+
+#### Stock and Schedule
+
+Each page body takes the screen (`PlatformScreen`) and plain values from the route; each section shows only to the
+accounts its ways allow (`STOCK_ACCESS`, `SCHEDULE_ACCESS`, read with `readScreenWays`, shown with `MayShow`), and
+reads only then.
+
+- **`stock-page`** `StockPage({ screen })` at `/<locale>/stock`: Items (`StockItemView`), Supplier Orders
+  (`SupplierOrderView`: To Order, `ToOrderList` by supplier with Create Draft Order, then the orders), Arrivals
+  (`ArrivalView`: the order, then `ArrivalForm` with the shelf scanned or chosen; for whoever receives goods), and
+  Warehouses and Locations (`WarehouseView`, Print Labels). `STOCK_SECTIONS` and `STOCK_AREA_WORDS` in
+  `stock-area-words`; `warehouseLabelPath` in `warehouse-label-path` (locations use `storageLocationPath`).
+- **`location-page`** `LocationPage({ screen, labelCode })` at `/<locale>/stock/location/<label code>` (what a QR label
+  opens): `LocationView`, what is there and Move Here for `stock:write`.
+- **`warehouse-label-page`** `WarehouseLabelPage({ screen, warehouseId })` at `/<locale>/stock/label/<warehouse id>`:
+  `LabelView`, stock-web-library's `LabelSheet`.
+- **`schedule-page`** `SchedulePage({ screen, timeZone, scheduling, today? })` at `/<locale>/schedule`: Calendar
+  (`AppointmentCalendarView`, each month read as it is shown, a visit chosen opens its card), To Schedule
+  (`ToScheduleList`, from `task-visit-list`), Teams (`TeamView`), Vehicles (`VehicleView`), Absences (`AbsenceView`).
+  `SCHEDULE_SECTIONS` and `SCHEDULE_AREA_WORDS` in `schedule-area-words`.
+- **`appointment-card`** `AppointmentCard({ mode, locale, timeZone, appointmentId, appointment, title, durationMinutes,
+slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm, Mark Done, Offer Slots, Set Time,
+  Cancel Visit for `appointment:write`) or `client` (pick an offered time).
+- Helpers: `stockHandlers(perform)`, `scheduleHandlers(perform)`, `appointmentHandlers(perform, id, appointment)` (the
+  domain screens' callbacks bound to their operations), `toOrderLines(items)`, `scheduleResources(…)`,
+  `calendarWindow(date)`, `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`.
+
+```tsx
+// src/app/[locale]/(platform)/stock/page.tsx
+<StockPage screen={screen} />
+// src/app/[locale]/(platform)/schedule/page.tsx
+<SchedulePage screen={screen} timeZone={configuration.company.timeZone} scheduling={configuration.scheduling} />
+```
+
+#### Finance
+
+- **`finance-page`** `FinancePage({ screen, currency, today })` (`/<locale>/finance`) and `FINANCE_SECTIONS`: Owed
+  (`payment-request-list` overdue, partly paid and sent, each a staff `PaymentRequestCard`), Received
+  (`payment-list` in payment-web-library's `PaymentSection`: Record Payment on a chosen open request, for its payer;
+  Refund, whose fresh-Authentication refusal shows the platform's words), To Invoice (draft documents waiting for the
+  invoicing program), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
+  PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month's SAF-T through `invoice-saft-export`, and its
+  documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,
+  `invoice:read`.
+- **`payment-request-card`** `PaymentRequestCard({ locale, request, perform, mode, title?, allowed?, methods?,
+returnAddress?, navigate? })`, shared with the job page and the client's pages: `staff` shows Mark Sent and Cancel
+  Request as `allowed` says; `client` shows Pay per method (card unless `methods` is given: no operation reads the
+  methods offered yet), making a checkout that comes back to the page. A request whose amounts are null (no
+  `price:read`) shows no amount at all.
+- Helpers: `explainScreenAnswer(answer, locale, known)` (a refusal a domain screen doesn't know comes in the
+  platform's words), `readPartyNames(screen, ids)`, `handleRejection(promise)`, `writeCsv(rows)`.
+- Not yet: recording a document made elsewhere waits for the platform's file upload;
+  the To Invoice list of payments without a document waits for a read of `payment_invoice`.
 
 ### Documents
 
@@ -521,6 +578,36 @@ version, locale)`.
 const rendered = await renderQuotationPdf(server, quotationId, transaction); // { bytes, locale: "pt", name: "Orçamento Q-2027-0001.pdf" }
 const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing: "quotation", ...rendered! });
 ```
+
+#### Jobs
+
+- **`job-list-page`** `JobListPage({ screen })` (`/<locale>/job`): Drafts, Quoted, Accepted and Booked, In Progress,
+  Delivered, Closed and Canceled, each a paged list (`job-list` by state, `party-read` for the clients' names), with a
+  search by number, title or client (`party-list` of clients) and filters by deadline and priority; Add Job
+  (`job-add`: choose a client, type a title, `job-create`, then open it). An account that reads only open jobs
+  (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
+  state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
+- **`job-page`** `JobPage({ screen, jobId, currency, validityDays })` (`/<locale>/job/<jobId>`, showing the number): Summary
+  (`job-summary`: client, state, address, progress; dates and priority editable with `priority:write`, the estimate
+  with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
+  `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
+  and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
+  (`job-payment-section`, the client's requests and payments), Invoices (`job-invoice-section`, the client's) and
+  Time (`job-time-section`); the last five only with their read way. `JOB_SECTIONS` lists them with the way each
+  needs, for the side menu (`readPlatformWays`); `readJobParts(screen, jobId)` is what the job's pages share.
+- **`item-page`** `ItemPage({ screen, jobId, itemId, currency, siteAddress })` (`/<locale>/job/<jobId>/item/<itemId>`):
+  Details (`item-detail`, description and quantity editable), Price and Discounts (`item-price`: the item's line,
+  unit price with Reset to Base Price, discounts; only with `price:read`), Tasks (what each waits for, editable) and
+  Label (`item-label`, printable). `ITEM_SECTIONS`.
+- Pieces: **`money-summary`** `MoneySummary({ locale, caption, lines?, discounts?, taxes?, totals, empty? })` (an
+  amount that is null, hidden from the account, draws nothing), **`approval-card`** `ApprovalCard({ locale, approval,
+changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteAddress, labels, title? })` and
+  `itemLabelAddress(siteAddress, code)`, **`file-list`** `FileList({ locale, caption, files, actions?, empty? })` and
+  `writeByteSize`, **`image-viewer`** `ImageViewer({ locale, images, index, onIndexChange })`; **`job-words`** `JOB_WORDS`, `configurationName(words, kind, identifier)`;
+  **`job-read`** `readJobStatesPage`, `readPartyNames`, `readThrough`, `quiet`; **`job-action`**
+  `useJobAction`, `useJobSave`, `useJobCall`.
+- Not drawn yet, as no operation reads them: a job's History, Files, Referral and Time and Profit report, an item's
+  Materials and Files and Photos; Payments and Invoices show the client's, as no operation lists a job's own.
 
 ### Emails and Communications
 

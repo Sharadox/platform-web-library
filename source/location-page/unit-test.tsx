@@ -1,0 +1,44 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { LocationPage } from "@sharadox/platform-web-library/location-page";
+import { createFixtureScreen } from "../test-fixture/screen-fixture";
+import { ITEMS, LOCATION_STOCK, WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+
+afterEach(cleanup);
+
+const draw = async (results: Record<string, unknown>, denied: string[] = []) => {
+  await act(async () =>
+    render(
+      <LocationPage screen={createFixtureScreen({ results, words: WAREHOUSE_WORDS, denied })} labelCode="9E5P3QXS" />,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+};
+
+test("the shelf its label names, with what is there and Move Here", async () => {
+  await draw({
+    "storage-location-read": (input: unknown) => {
+      expect(input).toEqual({ labelCode: "9E5P3QXS" });
+      return LOCATION_STOCK;
+    },
+    "stock-item-list": { items: ITEMS, nextCursor: null },
+  });
+  expect(screen.getByRole("region", { name: "Location" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Move Here" })).toBeTruthy();
+});
+
+test("without stock:write there is no Move Here, and the catalogue isn't read", async () => {
+  await draw({ "storage-location-read": LOCATION_STOCK }, ["stock:write"]);
+  expect(screen.getAllByText(ITEMS[0]!.name).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "Move Here" })).toBeNull();
+});
+
+test("a label no shelf has says so; any other refusal says the part couldn't be read", async () => {
+  const refusal = (reason: string) => () => Promise.reject(Object.assign(new Error(reason), { reason }));
+  await draw({ "storage-location-read": refusal("storage-location-missing"), "stock-item-list": { items: [] } });
+  expect(screen.getByText("No Such Location")).toBeTruthy();
+  cleanup();
+  await draw({ "storage-location-read": refusal("action"), "stock-item-list": { items: [] } });
+  expect(screen.getByRole("note").textContent).toContain("couldn't be loaded");
+});

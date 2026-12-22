@@ -2,8 +2,16 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.2.2
+
+- The feed's filters follow the owner's Roles: work types (the person's own by default, or Every Work Type, and a line saying which the feed shows), task type, job, client, person, urgency and Higher Priority go to `feed-read` (`operationFeedInput`, replacing `operationFeedFilter`); only the deadline and Lower Priority are narrowed in the page; never a Role. Put First is refused at once without `priority:write`.
+
 ## 0.2.1
 
+- The screens: the jobs area opens on `open-job:read`, the scanner and stock on `stock-arrival`; receiving goods reads the shelves, the stock items (costs hidden) and the suppliers' names; the visual harness measures sideways overflow against the set width (a phone's browser widens its layout to hide it) and bundles every fixture's dependencies before the first page.
+- The Finance screen: `FinancePage` (Owed, Received, To Invoice, Invoices, Refunds and Disputes, Exports with SAF-T
+  and CSV) and the shared `PaymentRequestCard` (staff and client modes), composing payment- and invoice-web-library's
+  screens through the registry.
 - `PlatformFeed`'s `names.workTypes` and `workTypeIds` are optional in the type (`readPlatformFeed` always answers
   them), so feeds made by hand, as the screens' fixtures, still type-check.
 
@@ -23,6 +31,9 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 ## 0.1.0
 
+- The Stock and Schedule areas: `StockPage` (Items, Supplier Orders with To Order, Arrivals, Warehouses and
+  Locations), `LocationPage`, `WarehouseLabelPage`, `SchedulePage` (Calendar, To Schedule, Teams, Vehicles, Absences)
+  and the shared `AppointmentCard` (staff and client modes), each part shown by the account's ways.
 - Every email in English and Portuguese (email-web-library's layout, the company's look, its attachments: the
   quotation and terms PDFs, the payment request PDF, the visit's `.ics`), sent from `server.email` with `?link=`
   tokens (`document_link`, 60 days); `createPlatformMessageSend` implements the `send` seam and
@@ -66,6 +77,10 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
   and the owner's Roles), then the Role links, the work's configuration, warehouses and storage locations and the
   payment schedule, keeping what staff edited and retiring what is left out but used; a development seed once.
   `resetPlatform` starts development's data again from the seed, files first.
+- The Jobs screens: the job list (by stage, searched and filtered, Add Job), a job's page (summary, items, tasks,
+  quotations, approvals and change orders, payments, invoices, time) and an item's page (details, price and
+  discounts, tasks and what they wait for, its label), with `MoneySummary`, `ApprovalCard`, `LabelSheet`, `FileList`
+  and `ImageViewer`.
 - `linkAccountParty` (the client linked on sign-in: "Your Work Is Here", or a choice for staff),
   `platformExportContribution` (the platform's part of an account's download), `asPlatformActor` (writes recording
   the acting Application Account in both schemas).

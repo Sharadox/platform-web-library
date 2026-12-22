@@ -49,3 +49,11 @@ test("every area has a unique segment and someone who may read it", () => {
   expect(new Set(PLATFORM_AREAS.map((area) => area.segment)).size).toBe(PLATFORM_AREAS.length);
   for (const area of PLATFORM_AREAS) expect(area.read.length).toBeGreaterThan(0);
 });
+
+test("a manufacturer's ways open the jobs (open ones), the scanner and stock (to receive goods)", () => {
+  const ways = (key: string) => PLATFORM_AREAS.find((area) => area.key === key)!.read;
+  expect(ways("job")).toContainEqual({ action: "open-job", way: "read" });
+  expect(ways("scan")).toContainEqual({ action: "stock-arrival", way: "create" });
+  expect(ways("stock")).toContainEqual({ action: "stock-arrival", way: "read" });
+  expect(ways("stock")).toContainEqual({ action: "stock-arrival", way: "create" });
+});
