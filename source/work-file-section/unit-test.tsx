@@ -139,3 +139,14 @@ test("in Portuguese, and an empty job says so", async () => {
     screen.getByText("Largue aqui fotografias ou PDFs, ou escolha-os. Fotografias até 25 MB, PDFs até 20 MB."),
   ).toBeTruthy();
 });
+
+test("viewing a photo reads its address again, as a listed one lasts a minute; one it can't read keeps the listed", async () => {
+  const { perform } = await open();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "View window.jpg" })));
+  expect(perform).toHaveBeenCalledWith("file-read", { fileId: "f1" });
+  expect(screen.getByRole("img", { name: "window.jpg" }).getAttribute("src")).toBe("https://bucket.invalid/f1");
+  cleanup();
+  await open(answering({ at: "file-read", reason: "file-missing" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "View window.jpg" })));
+  expect(screen.getByRole("img", { name: "window.jpg" }).getAttribute("src")).toBe("https://bucket.invalid/f1");
+});

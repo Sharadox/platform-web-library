@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type { MouseEvent } from "react";
 import { newTab } from "@sharadox/web-library/navigation/new-tab";
 import { Button } from "@sharadox/interface-web-library/button";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -38,14 +39,34 @@ const isImage = (file: PlatformFile) => file.contentType.startsWith("image/");
 /**
  * A thing's files, one card each: a thumbnail for images (opening the `ImageViewer`, which moves among the images
  * only) or the kind of document, the name and size, Staff Only for what the client never sees, Open (a new tab), and
- * the buttons `actions` gives. An empty state when there is none. Generic: a job's, an item's or a task's files.
+ * the buttons `actions` gives. An empty state when there is none. Generic: a job's, an item's or a task's files. With
+ * `readAddress` (`file-read`), Open and the viewer read a fresh address when used, as a listed one lasts a minute and
+ * a page may stay open longer.
  *
  * @example
  * <FileList locale="en" caption="Files and Photos" files={files} actions={(file) => <Button>Remove</Button>} />
  */
-export function FileList({ locale, caption, files, actions, empty }: FileListProperties) {
+export function FileList({ locale, caption, files, actions, empty, readAddress }: FileListProperties) {
   const images = files.filter(isImage);
   const [viewed, setViewed] = useState<number | null>(null);
+  // The addresses read again when an image was viewed (the listed ones last a minute).
+  const [fresh, setFresh] = useState<Readonly<Record<string, string>>>({});
+  const view = async (index: number | null) => {
+    setViewed(index);
+    const image = index === null ? undefined : images[index];
+    if (!image || !readAddress) return;
+    const address = await readAddress(image);
+    if (address) setFresh((current) => ({ ...current, [image.id]: address }));
+  };
+  /** Open with `readAddress`: a tab at once (so no pop-up blocker stops it), sent to the address read now. */
+  const openFresh = async (event: MouseEvent, file: PlatformFile) => {
+    event.preventDefault();
+    const tab = window.open("about:blank", "_blank");
+    const address = (await readAddress!(file)) ?? file.address;
+    if (!tab) return;
+    tab.opener = null;
+    tab.location.href = address;
+  };
   if (files.length === 0)
     return (
       empty ?? (
@@ -67,7 +88,7 @@ export function FileList({ locale, caption, files, actions, empty }: FileListPro
                 type="button"
                 className={styles.thumbnail}
                 aria-label={`${say(JOB_WORDS.file.view, locale)} ${file.name}`}
-                onClick={() => setViewed(images.indexOf(file))}
+                onClick={() => void view(images.indexOf(file))}
               >
                 {/* A short-lived signed address: no image optimizer may cache it. */}
                 <img src={file.previewAddress ?? file.address} alt="" loading="lazy" />
@@ -94,6 +115,7 @@ export function FileList({ locale, caption, files, actions, empty }: FileListPro
                 arrow={false}
                 aria-label={`${say(JOB_WORDS.file.open, locale)} ${file.name}`}
                 {...newTab(file.address)}
+                {...(readAddress ? { onClick: (event: MouseEvent) => void openFresh(event, file) } : {})}
               >
                 {say(JOB_WORDS.file.open, locale)}
               </Button>
@@ -107,11 +129,11 @@ export function FileList({ locale, caption, files, actions, empty }: FileListPro
         images={images.map((image) => ({
           key: image.id,
           name: image.name,
-          address: image.address,
+          address: fresh[image.id] ?? image.address,
           ...(image.staffOnly ? { staffOnly: true } : {}),
         }))}
         index={viewed}
-        onIndexChange={setViewed}
+        onIndexChange={(index) => void view(index)}
       />
     </>
   );

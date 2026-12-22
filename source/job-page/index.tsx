@@ -13,6 +13,7 @@ import { writeVisitEntries } from "@sharadox/platform-web-library/visit-entry-wr
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
 import { configurationName, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
+import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import type { ReactNode } from "react";
@@ -164,6 +165,17 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       .then((id) => read<{ request: PaymentRequest }[]>("job-payment-request-list", { jobId: id }))
       .then((list) => list.map(({ request }) => request)),
   );
+  // Who may pay the job, for Record Payment: its client first, then its requests' other payers, each named.
+  const payers = quiet(
+    Promise.all([clientPartyId, requests]).then(async ([client, own]) => {
+      const partyIds = [...new Set([client, ...own.map((request) => request.payerPartyId)])];
+      const names = await readPartyNames(screen, partyIds);
+      // Those whose names can't be read aren't offered.
+      return partyIds
+        .filter((partyId) => Object.hasOwn(names, partyId))
+        .map((partyId) => ({ partyId, name: names[partyId]! }));
+    }),
+  );
   // The client's payments that paid this job's requests (no operation lists one job's payments).
   const payments = quiet(
     Promise.all([
@@ -283,6 +295,8 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
             maySend={may("payment-request", "write")}
             mayCancel={may("payment-request", "delete")}
             mayRefund={may("payment", "delete")}
+            mayRecord={may("payment", "create")}
+            payers={payers}
           />
         </Section>
       </Gated>

@@ -108,11 +108,25 @@ test("a client types a code on their quotation: its discount joins the job, and 
 });
 
 test("staff set any code by hand, replacing the one before and its discount; taking it away", async () => {
+  // A coupon the client gave staff is stored as a coupon, in its own table.
   const set = await result(manager, "/api/job/referral-set", { jobId, code: "ZERO2027", arrival: "coupon" });
-  expect(set).toMatchObject({ code: "ZERO2027", arrival: "manual", discount: { basisPoints: 0 } });
+  expect(set).toMatchObject({ code: "ZERO2027", arrival: "coupon", discount: { basisPoints: 0 } });
+  expect(
+    await test_.platform.database
+      .selectFrom("job_referral_coupon")
+      .innerJoin("job_referral", "job_referral.id", "job_referral_coupon.job_referral_id")
+      .select("job_referral.job_id")
+      .execute(),
+  ).toEqual([{ job_id: jobId }]);
+  // Said as nothing, or as a link staff can't have, it was set by hand.
+  expect(await result(manager, "/api/job/referral-set", { jobId, code: "ZERO2027", arrival: "link" })).toMatchObject({
+    arrival: "manual",
+  });
   // A zero discount adds none, and the one before is gone.
   expect(await discounts()).toEqual([]);
-  await result(manager, "/api/job/referral-set", { jobId, code: "ANA2027" });
+  expect(await result(manager, "/api/job/referral-set", { jobId, code: "ANA2027" })).toMatchObject({
+    arrival: "manual",
+  });
   expect(await discounts()).toHaveLength(1);
   // A discount of an amount takes that amount off.
   expect(await result(manager, "/api/job/referral-set", { jobId, code: "FIFTY2027" })).toMatchObject({
@@ -176,4 +190,11 @@ test("a referrer asks for a code: a lead for staff, or a code at once with self-
   expect((await call(stranger, "/api/referral-code/request")).body).toEqual({ refused: "party-missing" });
   expect((await call(manager, "/api/referral-code/request")).body).toEqual({ refused: "party-missing" });
   expect((await call(manufacturer, "/api/referral-code/request", { referrerPartyId })).status).toBe(403);
+});
+
+test("checks a code without saying how it arrived: as typed", async () => {
+  expect(await result(manager, "/api/referral-code/check", { code: "ANA2027" })).toMatchObject({ code: "ANA2027" });
+  expect(
+    await result(manager, "/api/referral-code/check", { code: "ana2027", arrival: "manual", clientPartyId }),
+  ).toMatchObject({ code: "ANA2027" });
 });

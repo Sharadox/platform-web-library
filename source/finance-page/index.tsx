@@ -1,4 +1,5 @@
 import { INVOICE_WORDS } from "@sharadox/invoice-web-library/invoice-words";
+import { DraftInvoiceRecord } from "@sharadox/platform-web-library/draft-invoice-record";
 import { FinanceExport } from "@sharadox/platform-web-library/finance-export";
 import { FINANCE_WORDS } from "@sharadox/platform-web-library/finance-words";
 import { InvoiceLedger } from "@sharadox/platform-web-library/invoice-ledger";
@@ -33,7 +34,8 @@ const LIMIT = 100;
 /**
  * The Finance area's page (`/<locale>/finance`), for the site's route: Owed (`payment-request-list` overdue, partly
  * paid and sent, each a staff `PaymentRequestCard`), Received (`payment-list` in payment-web-library's
- * `PaymentSection`, with Record Payment and Refund), To Invoice (draft documents waiting for the invoicing program),
+ * `PaymentSection`, with Record Payment and Refund), To Invoice (draft documents waiting for the invoicing program; those of a company whose documents are made
+ * elsewhere each with Record, `DraftInvoiceRecord`),
  * Invoices (`invoice-list` in invoice-web-library's table, paged), Refunds and Disputes, and Exports (SAF-T, documents
  * and payments as CSV). Every read goes through the registry and streams into its own section; what is shown and
  * enabled follows `screen.may` (the server still refuses). Payers' and clients' names come from `party-read`.
@@ -92,6 +94,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
         ),
       ),
     );
+  const draftNames = customerNames(drafts);
   const requestWays = Promise.all([
     screen.may("payment-request", "write"),
     screen.may("payment-request", "delete"),
@@ -147,12 +150,21 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
           perform={screen.perform}
           invoices={drafts}
           filter={{ states: ["draft"], limit: LIMIT }}
-          names={customerNames(drafts)}
+          names={draftNames}
           caption={title("to-invoice")}
           empty={{
             title: say(FINANCE_WORDS.toInvoice.none, locale),
             text: say(FINANCE_WORDS.toInvoice.noneText, locale),
           }}
+        />
+        <DraftInvoiceRecord
+          locale={locale}
+          perform={screen.perform}
+          currency={currency}
+          today={today}
+          invoices={drafts}
+          names={draftNames}
+          allowed={screen.may("invoice", "create")}
         />
       </PlatformSection>
       <PlatformSection id="invoice" title={title("invoice")} {...words}>

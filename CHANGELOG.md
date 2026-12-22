@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.32
+
+Payments and Finance on a records-only company: payments record through the API and the provider's webhook (invoice-web-library 0.2.4-development.16), each document planned waits in To Invoice with a Record action (the document made elsewhere, invoice-record with draftInvoiceId) and staff hear once (invoice-queued); an invoice that fails tells staff once, not at every retry. Record Payment asks for the payer on Finance and the job (payment-web-library 0.1.5-development.19), Oldest Open First works. Staff can set a referral code as a coupon, and referral-code-check no longer needs arrival. SAF-T refusals are explained, the export month defaults to the current one, files read a fresh address when opened, and the 50-files limit holds when two uploads complete at once.
+
 ## 0.3.31
 
 The client's job page ends its response when the job isn't the visitor's (signed out, another account's, missing): its sections' reads settle at once with empty values the gate never shows, where they used to wait forever and keep the streamed page loading.

@@ -211,7 +211,7 @@ export function createJobReferralOperations(flow: PlatformFlow) {
       name: "job-referral-set",
       way: "write" as const,
       description:
-        "Sets a job's referral code before the job is accepted: as typed (`coupon`), from a remembered link (`link`, which never replaces a code already there), or by staff (always recorded as set by hand). Checked (disabled, expired, used up, the client's own, a way the code doesn't allow), replacing the code before and its discount; the code's discount becomes one of the job's discounts (none at zero). A quotation sent and still open is sent again as a new version (`quotationId`).",
+        "Sets a job's referral code before the job is accepted: as typed (`coupon`), from a remembered link (`link`, which never replaces a code already there), or by staff (a coupon the client gave them when said as `coupon`, otherwise recorded as set by hand, `manual`). Checked (disabled, expired, used up, the client's own, a way the code doesn't allow), replacing the code before and its discount; the code's discount becomes one of the job's discounts (none at zero). A quotation sent and still open is sent again as a new version (`quotationId`).",
       input: z.object({
         jobId: id,
         code: z.string().min(1).max(40),

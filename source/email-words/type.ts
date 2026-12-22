@@ -29,6 +29,7 @@ export type PlatformStaffIdentifier =
   | "slot-chosen"
   | "material-arrived"
   | "invoice-failed"
+  | "invoice-queued"
   | "approval-answered"
   | "task-ready"
   | "party-link-ambiguous"

@@ -448,3 +448,49 @@ test("keeps at most 50 files per thing, at the start and again at the end of an 
     detail: { thing: "approval", maximum: 50 },
   });
 });
+
+test("two uploads completing at once at 49 files: one is linked, the other refused, never 51", async () => {
+  const { approvalId } = (
+    await call(manager, "/api/approval/create", { jobId, title: "Arms", kind: "material", itemIds: [itemId] })
+  ).body.result! as { approvalId: string };
+  const fileServer = { database: test_.platform.database, ...test_.server.files, area: "platform" };
+  for (let count = 0; count < 49; count += 1) {
+    const { fileId } = await insertFile(fileServer, { thing: "approval-file", contentType: "image/png", byteSize: 4 });
+    await test_.platform.database
+      .insertInto("file_approval")
+      .values({ file_id: fileId, approval_id: approvalId })
+      .execute();
+  }
+  const photo = await createTestImage("png");
+  const start = async () => {
+    const started = (
+      await call(manager, "/api/file/upload-create", {
+        thing: "approval",
+        thingId: approvalId,
+        fileName: "sofa.png",
+        contentType: "image/png",
+        byteSize: photo.length,
+      })
+    ).body.result! as { uploadId: string; address: { url: string } };
+    await storage().put(new URL(started.address.url).pathname.slice(1), photo, "image/png");
+    return started.uploadId;
+  };
+  const uploads = [await start(), await start()];
+  // Each completion in its own transaction on the server's database, as two requests are.
+  const complete = createFileOperations(test_.server)["file-upload-complete"];
+  const answers = await Promise.allSettled(
+    uploads.map((uploadId) =>
+      complete.run(test_.platform.database, { uploadId, thing: "approval", thingId: approvalId }),
+    ),
+  );
+  expect(answers.map((answer) => answer.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect((answers.find((answer) => answer.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({
+    reason: "file-limit",
+  });
+  const linked = await test_.platform.database
+    .selectFrom("file_approval")
+    .select("file_id")
+    .where("approval_id", "=", approvalId)
+    .execute();
+  expect(linked).toHaveLength(50);
+});

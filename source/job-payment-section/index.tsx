@@ -1,15 +1,28 @@
 "use client";
 import { use, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { PaymentRequestSection } from "@sharadox/payment-web-library/payment-request-section";
 import { PaymentSection } from "@sharadox/payment-web-library/payment-section";
+import { PAYMENT_WORDS } from "@sharadox/payment-web-library/payment-words";
+import { FINANCE_WORDS } from "@sharadox/platform-web-library/finance-words";
 import { useJobCall } from "@sharadox/platform-web-library/job-action";
+import { say } from "@sharadox/platform-web-library/platform-words";
+import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import styles from "./index.module.scss";
+import type { PaymentRequestState } from "@sharadox/payment-web-library/payment/type";
+import type { PaymentSectionProperties } from "@sharadox/payment-web-library/payment-section/type";
 import type { JobPaymentSectionProperties } from "@sharadox/platform-web-library/job-payment-section/type";
+
+/** The requests a payment may be placed on. */
+const OPEN: ReadonlySet<PaymentRequestState> = new Set(["sent", "overdue", "partly-paid"]);
+const NONE = Promise.resolve(false);
 
 /**
  * A job's payments, composed from payment-web-library's sections: the job's own payment requests (Send and Cancel
  * for an account that may: `payment-request-send`, `payment-request-cancel`) and the payments made to them (Refund:
- * `payment-refund`).
+ * `payment-refund`), with Record Payment for an account that may (`payment-record`): the payer chosen among `payers`
+ * (the job's client first, then the other payers of its requests), on the open request chosen or, Oldest Open First,
+ * on that payer's open requests, the one due first first. A refusal reverts the row and says why.
  *
  * @example
  * <JobPaymentSection locale="en" perform={perform} currency="EUR" requests={requests} payments={payments} … />
@@ -23,12 +36,48 @@ export function JobPaymentSection({
   maySend,
   mayCancel,
   mayRefund,
+  mayRecord = NONE,
+  payers,
 }: JobPaymentSectionProperties) {
   const send = use(maySend);
   const cancel = use(mayCancel);
   const refund = use(mayRefund);
+  const record = use(mayRecord);
   const call = useJobCall(perform);
+  const router = useRouter();
+  // Record Payment's data, read only for an account that may record.
+  const recordable = record && payers ? { requests: use(requests), payers: use(payers) } : null;
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  /** Record Payment's requests, payers and action, on the open requests. */
+  const recordProperties = (
+    all: Awaited<JobPaymentSectionProperties["requests"]>,
+    given: Awaited<NonNullable<JobPaymentSectionProperties["payers"]>>,
+  ): Partial<PaymentSectionProperties> => {
+    const open = all.filter((request) => OPEN.has(request.state));
+    const oldestOf = (payerPartyId: string) =>
+      open
+        .filter((request) => request.payerPartyId === payerPartyId)
+        .toSorted((one, other) => one.dueDate.localeCompare(other.dueDate))
+        .map((request) => request.id);
+    return {
+      requests: open.map((request) => ({ id: request.id, label: request.number, payerPartyId: request.payerPartyId })),
+      payers: given,
+      onRecord: async ({ payerPartyId, paymentRequestId, ...money }) => {
+        if (payerPartyId === undefined) return { reason: say(FINANCE_WORDS.received.choosePayer, locale) };
+        const answer = await explainScreenAnswer(
+          perform("payment-record", {
+            payerPartyId,
+            ...money,
+            paymentRequestIds: paymentRequestId === undefined ? oldestOf(payerPartyId) : [paymentRequestId],
+          }),
+          locale,
+          PAYMENT_WORDS.refusal,
+        );
+        if (answer === null) router.refresh();
+        return answer;
+      },
+    };
+  };
   return (
     <div className={styles.section}>
       <PaymentRequestSection
@@ -45,6 +94,7 @@ export function JobPaymentSection({
         locale={locale}
         currency={currency}
         payments={payments}
+        {...(recordable ? recordProperties(recordable.requests, recordable.payers) : {})}
         {...(refund
           ? { onRefund: (payment, given) => call("payment-refund", { paymentId: payment.id, ...given }) }
           : {})}

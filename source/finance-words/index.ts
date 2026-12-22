@@ -24,8 +24,8 @@ export const FINANCE_WORDS = {
       pt: "Dinheiro recebido, o mais recente primeiro. Um reembolso pede que confirme que é você.",
     },
     toInvoice: {
-      en: "Documents waiting to be issued by the invoicing program; failed ones are tried again every hour.",
-      pt: "Documentos à espera de serem emitidos pelo programa de faturação; os que falharam são tentados de novo a cada hora.",
+      en: "Documents waiting to be issued by the invoicing program; failed ones are tried again every hour. Those made in your own invoicing program wait to be recorded here.",
+      pt: "Documentos à espera de serem emitidos pelo programa de faturação; os que falharam são tentados de novo a cada hora. Os feitos no seu programa de faturação esperam ser registados aqui.",
     },
     export: {
       en: "A month's documents and payments for the accountant.",
@@ -40,9 +40,12 @@ export const FINANCE_WORDS = {
     },
   },
   received: {
-    chooseRequest: { en: "Choose the request it pays.", pt: "Escolha o pedido que paga." },
+    choosePayer: { en: "Choose who paid.", pt: "Escolha quem pagou." },
   },
   toInvoice: {
+    record: { en: "Documents To Record", pt: "Documentos por Registar" },
+    recordButton: { en: "Record", pt: "Registar" },
+    close: { en: "Close", pt: "Fechar" },
     none: { en: "Nothing Waiting", pt: "Nada em Espera" },
     noneText: {
       en: "Every document has been issued.",
@@ -75,6 +78,10 @@ export const FINANCE_WORDS = {
     },
     saftEmpty: { en: "No documents that month.", pt: "Sem documentos nesse mês." },
     saftReady: { en: "SAF-T file ready.", pt: "Ficheiro SAF-T pronto." },
+    saftElsewhere: {
+      en: "Your invoicing program makes the SAF-T file: export it from there for the accountant.",
+      pt: "O ficheiro SAF-T é feito pelo seu programa de faturação: exporte-o de lá para o contabilista.",
+    },
     invoiceCsv: { en: "Download Documents (CSV)", pt: "Descarregar Documentos (CSV)" },
     paymentCsv: { en: "Download Payments (CSV)", pt: "Descarregar Pagamentos (CSV)" },
     downloaded: { en: "Downloaded.", pt: "Descarregado." },

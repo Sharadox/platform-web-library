@@ -20,6 +20,7 @@ import { createParty } from "@sharadox/party-web-library/party-create";
 import { createChangeOrder } from "@sharadox/work-web-library/change-order-create";
 import { cancelJob } from "@sharadox/work-web-library/job-cancel";
 import { writeItemTypeMaterials } from "@sharadox/platform-web-library/item-type-material-write";
+import { createRecordedInvoicingProvider } from "@sharadox/invoice-web-library/recorded-provider";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { PLATFORM_REMINDERS } from "@sharadox/platform-web-library/flow-hooks";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
@@ -32,6 +33,7 @@ import {
   createTestPlatformFlow,
   createTestReferral,
 } from "@sharadox/platform-web-library/test-platform-flow";
+import type { PlatformMessage } from "@sharadox/platform-web-library/platform-message/type";
 import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
 
 const NOW = new Date("2027-01-04T10:00:00Z");
@@ -384,7 +386,7 @@ test("a change order with no total, commissions earned, invoices failed and arri
     .execute()) as [{ invoice_id: string }];
   await hooks.onInvoiceEvent!({
     type: "invoice-failed",
-    invoice: { id: invoice_id } as never,
+    invoice: { id: invoice_id, failures: [{}] } as never,
     messageIdentifier: "provider-down",
   });
   expect(test_.messages.at(-1)).toEqual({
@@ -395,11 +397,17 @@ test("a change order with no total, commissions earned, invoices failed and arri
   });
   await hooks.onInvoiceEvent!({
     type: "invoice-failed",
-    invoice: { id: commission_id } as never,
+    invoice: { id: commission_id, failures: [{}] } as never,
     messageIdentifier: "provider-down",
   });
   expect(test_.messages.at(-1)).toMatchObject({ jobId: null });
   const after = test_.messages.length;
+  // Its retries after the first failure tell nothing new.
+  await hooks.onInvoiceEvent!({
+    type: "invoice-failed",
+    invoice: { id: invoice_id, failures: [{}, {}] } as never,
+    messageIdentifier: "provider-down",
+  });
   await hooks.onInvoiceEvent!({ type: "invoice-issued", invoice: { id: invoice_id } as never });
   const linen = await createStockItem(database, { name: "Linho", sku: "LIN-2", unit: "meter" }, options.stock);
   const warehouseId = await createWarehouse(database, { identifier: "store" });
@@ -416,4 +424,34 @@ test("a change order with no total, commissions earned, invoices failed and arri
     options.stock,
   );
   expect(since(after)).toEqual([["material-arrived", "staff"]]);
+});
+
+test("a records-only company hears once of each document to record, a request's invoice too; none for no job", async () => {
+  const told: PlatformMessage[] = [];
+  const configuration = {
+    ...EXAMPLE_PLATFORM_CONFIGURATION,
+    invoicing: { ...EXAMPLE_PLATFORM_CONFIGURATION.invoicing, issueOn: "request" as const },
+  };
+  const server = { ...test_.server, configuration, invoicingProvider: createRecordedInvoicingProvider() };
+  const flow = createPlatformFlow(server, { send: async (message) => void told.push(message) });
+  const job = await acceptTestJob({ ...test_, server, flow }, [
+    { itemType: "cushion", quantity: 1, unitAmount: 10_000 },
+  ]);
+  const queued = () => told.filter((message) => message.identifier === "invoice-queued");
+  // The deposit sent with the acceptance: its invoice waits to be recorded.
+  const [invoice] = await server.database
+    .selectFrom("job_invoice")
+    .select("invoice_id")
+    .where("job_id", "=", job.jobId)
+    .execute();
+  expect(queued()).toEqual([
+    { identifier: "invoice-queued", audience: "staff", subjectId: invoice!.invoice_id, jobId: job.jobId },
+  ]);
+  const alone = await createPaymentRequest(
+    server.database,
+    { payerPartyId: job.clientPartyId, amount: euro(1000), dueDate: "2027-01-10" },
+    flow.options.payment,
+  );
+  await sendPaymentRequest(server.database, { paymentRequestId: alone.id }, flow.options.payment);
+  expect(queued()).toHaveLength(1);
 });

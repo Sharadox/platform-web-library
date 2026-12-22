@@ -58,8 +58,9 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  *   `appointment-confirmed` and plans the reminder `reminders.appointmentHoursBefore` before; a change, a cancel or
  *   the visit done cancels the planned reminder (planned again while still confirmed).
  * - referrals: a code made says `referral-code-created` to its referrer, a commission earned `commission-earned`, a
- *   payout paid `commission-paid`; invoices: a failure `invoice-failed` to
- *   staff; the stock: an arrival `material-arrived` to staff.
+ *   payout paid `commission-paid`; invoices: a document's first failure `invoice-failed` to
+ *   staff (once, not at every retry), and with a provider that can't issue each planned document `invoice-queued`, to
+ *   make in the company's invoicing program and record; the stock: an arrival `material-arrived` to staff.
  * - the work's reads: `readOutsideBlockers`, `readOutsideDates`, `readWorkers`.
  * - the platform's own: `onWorkChanged` advances the job, `onJobCanceled` undoes what it had open.
  *
@@ -81,6 +82,23 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       links.map((link) => link.task_id),
     );
     return [...places.values()][0]?.jobId ?? null;
+  };
+  /**
+   * A provider that can't issue (records-only) leaves each planned document for Finance to make in the company's
+   * invoicing program and record: staff hear of each once (`invoice-queued`), never as a failure.
+   */
+  const tellQueuedInvoices = async (database: Kysely<PlatformDatabase>, invoiceIds: (string | null)[]) => {
+    if (server.invoicingProvider.capabilities.includes("issue")) return;
+    for (const invoiceId of invoiceIds) {
+      if (invoiceId === null) continue;
+      // Every document the flow plans is a job's (`job_invoice`).
+      const { job_id: jobId } = await database
+        .selectFrom("job_invoice")
+        .select("job_id")
+        .where("invoice_id", "=", invoiceId)
+        .executeTakeFirstOrThrow();
+      await send({ identifier: "invoice-queued", audience: "staff", subjectId: invoiceId, jobId }, database);
+    }
   };
   return {
     onAccepted: async (transaction, { quotationId, jobId, taskIds }) => {
@@ -113,7 +131,8 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       if (event.name === "payment-recorded" || event.name === "refund-succeeded") {
         const subjectId = (event.name === "payment-recorded" ? event.paymentId : event.refundId)!;
         const identifier = event.name === "payment-recorded" ? "payment-received" : "refund-sent";
-        if (event.name === "refund-succeeded") await planRefundCreditNote(database, { refundId: subjectId }, flow);
+        if (event.name === "refund-succeeded")
+          await tellQueuedInvoices(database, [await planRefundCreditNote(database, { refundId: subjectId }, flow)]);
         await send({ identifier, audience: "client", subjectId, jobId: null }, database);
         if (event.name === "refund-succeeded") {
           // The money given back no longer earns the referrer a commission.
@@ -169,14 +188,14 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
             { quietTime: flow.options.quietTime },
           );
         if (configuration.invoicing.issueOn === "request")
-          await planRequestInvoice(database, { paymentRequestId }, flow);
+          await tellQueuedInvoices(database, [await planRequestInvoice(database, { paymentRequestId }, flow)]);
       } else if (event.name === "payment-request-paid") {
         await cancelReminders(reminders(database), {
           subjectId: paymentRequestId,
           identifiers: [PLATFORM_REMINDERS.payment],
         });
         if (configuration.invoicing.issueOn === "payment")
-          await planPaymentInvoices(database, { paymentRequestId }, flow);
+          await tellQueuedInvoices(database, await planPaymentInvoices(database, { paymentRequestId }, flow));
         const jobId = await readPaymentRequestJob(database, paymentRequestId);
         if (jobId) await advanceJob(database, { jobId }, flow);
       } else if (event.name === "payment-request-canceled") {
@@ -238,7 +257,8 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       );
     },
     onInvoiceEvent: async (event) => {
-      if (event.type !== "invoice-failed") return;
+      // Staff hear of a document's first failure; the hourly retries after it say nothing new.
+      if (event.type !== "invoice-failed" || event.invoice.failures.length !== 1) return;
       const link = await server.database
         .selectFrom("job_invoice")
         .select("job_id")

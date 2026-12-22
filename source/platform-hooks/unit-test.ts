@@ -37,7 +37,7 @@ test("gives the flow's hooks for createPlatformOptions", async () => {
   expect(options.workOperations.readOutsideBlockers).toBe(hooks.readOutsideBlockers);
   await hooks.onInvoiceEvent!({
     type: "invoice-failed",
-    invoice: { id: test_.ownerAccountId } as never,
+    invoice: { id: test_.ownerAccountId, failures: [{}] } as never,
     messageIdentifier: "x",
   });
   expect(sent).toEqual(["invoice-failed"]);

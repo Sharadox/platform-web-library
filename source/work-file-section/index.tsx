@@ -61,6 +61,11 @@ function LoadedFiles({ locale, perform, groups, send }: WorkFileSectionPropertie
     // Only what the operation answers: the file's id, type, size and name (FileDrop hands it back untouched).
     return { completed: true, file: answer.result as StoredFile };
   };
+  // Open and the viewer read the address again when used: a listed one lasts a minute.
+  const readAddress = async ({ id }: { id: string }) => {
+    const answer = await perform("file-read", { fileId: id });
+    return isRefusal(answer) ? null : (answer.result as { address: string }).address;
+  };
   // A stored file shows at once in its group, with an address to show it; one whose address can't be read yet shows
   // when the page is read again.
   const show = async (file: StoredFile, key: string) => {
@@ -132,7 +137,7 @@ function LoadedFiles({ locale, perform, groups, send }: WorkFileSectionPropertie
         return (
           <div key={key} className={styles.group}>
             {given.length > 1 && <h3 className={styles.title}>{group.title}</h3>}
-            <FileList locale={locale} caption={group.title} files={files} />
+            <FileList locale={locale} caption={group.title} files={files} readAddress={readAddress} />
           </div>
         );
       })}

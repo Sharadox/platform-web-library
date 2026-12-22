@@ -86,10 +86,26 @@ async function checkThing(database: Database, given: FileThing, thingId: string 
   if (!row) throw new WorkRefusal("thing-missing", { thing: given, thingId });
 }
 
-/** Refuses one more file for a thing that has `maximumFilesPerThing` already (`file-limit`). */
-async function checkFileCount(database: Database, given: FileThing, thingId: string | undefined): Promise<void> {
+/**
+ * Refuses one more file for a thing that has `maximumFilesPerThing` already (`file-limit`). With `lock`, in the
+ * transaction that links the file, the thing's row is locked first (`select … for update`), so two uploads completing
+ * at once count one after the other and never pass the limit together.
+ */
+async function checkFileCount(
+  database: Database,
+  given: FileThing,
+  thingId: string | undefined,
+  lock = false,
+): Promise<void> {
   const { table, column } = FILE_THINGS[given];
   if (table === undefined) return;
+  if (lock)
+    await database
+      .selectFrom(THING_TABLES[given] as "job")
+      .select("id")
+      .where("id", "=", thingId!)
+      .forUpdate()
+      .execute();
   const { count } = await database
     .selectFrom(table)
     .select((expression) => expression.fn.countAll<string>().as("count"))
@@ -201,6 +217,8 @@ export function createFileOperations(server: Pick<PlatformServer, "files">) {
           types,
           ...checkLimits,
           link: async (transaction, fileId) => {
+            // Counted again under the thing's lock, in the transaction that links it: never 51 at once.
+            await checkFileCount(transaction as unknown as Database, input.thing, input.thingId, true);
             if (table !== undefined)
               await transaction
                 .insertInto(table)

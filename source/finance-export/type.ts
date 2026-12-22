@@ -11,7 +11,7 @@ export interface FinanceExportAllowed {
 export interface FinanceExportProperties {
   locale: PlatformLocale;
   perform: PlatformPerform;
-  /** Today in the company's time zone (`yyyy-mm-dd`): the months offered are the last 24, the one before it chosen. */
+  /** Today in the company's time zone (`yyyy-mm-dd`): the months offered are the last 24, its own chosen. */
   today: string;
   allowed: Promise<FinanceExportAllowed>;
   /** Saves a file's text (a download in the browser unless told). */

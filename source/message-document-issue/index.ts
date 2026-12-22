@@ -36,7 +36,8 @@ async function readDocumentLinks(
  * invoice-receipts, `payment_invoice`; `refund-sent`: its refund's credit note, `refund_invoice`), on the server's
  * database, outside any transaction, as the provider needs: right after the change, instead of waiting for the hourly
  * `retryDraftInvoices`. A provider's failure is the invoice library's to record and tell (`invoice-failed`, through the
- * outbox); the email waits for the document (`MessageWait`). Other messages issue nothing. Answers how many it issued.
+ * outbox); the email waits for the document (`MessageWait`). Other messages, and a provider that can't issue
+ * (records-only: Finance records the document made elsewhere), issue nothing. Answers how many it issued.
  *
  * @example
  * await issueMessageDocuments(server, { identifier: "payment-received", subjectId: paymentId });
@@ -46,6 +47,8 @@ export async function issueMessageDocuments(
   { identifier, subjectId }: Pick<PlatformMessage, "identifier" | "subjectId">,
 ): Promise<number> {
   const { database } = server;
+  // A provider that can't issue (records-only) leaves the drafts for Finance to record: nothing to try.
+  if (!server.invoicingProvider.capabilities.includes("issue")) return 0;
   const links = await readDocumentLinks(server, { identifier, subjectId });
   if (links.length === 0) return 0;
   const drafts = await database

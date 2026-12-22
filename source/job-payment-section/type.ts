@@ -1,4 +1,5 @@
 import type { Payment, PaymentRequest } from "@sharadox/payment-web-library/payment/type";
+import type { PaymentSectionPayer } from "@sharadox/payment-web-library/payment-section/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
@@ -16,4 +17,8 @@ export interface JobPaymentSectionProperties {
   mayCancel: Promise<boolean>;
   /** Whether it may refund payments (`payment:delete`). */
   mayRefund: Promise<boolean>;
+  /** Whether it may record payments by hand (`payment:create`); no by default. */
+  mayRecord?: Promise<boolean>;
+  /** Who may pay the job, for Record Payment (the client first, then its requests' other payers), named. */
+  payers?: Promise<readonly PaymentSectionPayer[]>;
 }
