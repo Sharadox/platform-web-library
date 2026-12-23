@@ -70,6 +70,34 @@ test("composes the client's requests and payments, saying whose they are, with S
   expect(refresh).toHaveBeenCalledTimes(3);
 });
 
+test('a payment\'s requests are named "number · payer" even without Record Payment, never by their id', async () => {
+  await renderJob(
+    <JobPaymentSection
+      locale="en"
+      perform={vi.fn()}
+      currency="EUR"
+      requests={Promise.resolve(PAYMENT_REQUESTS as never)}
+      payments={Promise.resolve(PAYMENTS as never)}
+      payers={Promise.resolve([{ partyId: ANA, name: "Ana Reis" }])}
+      maySend={Promise.resolve(false)}
+      mayCancel={Promise.resolve(false)}
+      mayRefund={Promise.resolve(true)}
+    />,
+  );
+  expect(paymentSection!.onRecord).toBeUndefined();
+  expect(paymentSection!.requests).toEqual([
+    { id: PAYMENT_REQUESTS[0]!.id, label: "2027-0001 · Ana Reis", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[1]!.id, label: "2027-0002 · Ana Reis", payerPartyId: "" },
+  ]);
+  cleanup();
+  // Without the payers' names, the number alone.
+  await open(false);
+  expect(paymentSection!.requests).toEqual([
+    { id: PAYMENT_REQUESTS[0]!.id, label: "2027-0001", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[1]!.id, label: "2027-0002", payerPartyId: "" },
+  ]);
+});
+
 test("without the ways, no buttons", async () => {
   await open(false);
   expect(requestSection!.onSend).toBeUndefined();
@@ -119,11 +147,13 @@ test("Record Payment for the job's client or another payer, on a request or the 
     { partyId: ANA, name: "Ana Reis" },
     { partyId: OTHER, name: "Hotel Mar" },
   ]);
-  // Only the open ones, each with its payer.
+  // The open ones with their payer (Record Payment offers them), then the others, only named: "number · payer".
   expect(paymentSection!.requests).toEqual([
-    { id: later.id, label: "2027-0003", payerPartyId: ANA },
-    { id: sooner.id, label: "2027-0004", payerPartyId: ANA },
-    { id: theirs.id, label: "2027-0005", payerPartyId: OTHER },
+    { id: later.id, label: "2027-0003 · Ana Reis", payerPartyId: ANA },
+    { id: sooner.id, label: "2027-0004 · Ana Reis", payerPartyId: ANA },
+    { id: theirs.id, label: "2027-0005 · Hotel Mar", payerPartyId: OTHER },
+    { id: paid!.id, label: "2027-0001 · Ana Reis", payerPartyId: "" },
+    { id: draft!.id, label: "2027-0002 · Ana Reis", payerPartyId: "" },
   ]);
   const money = { amount: { amount: 5000, currency: "EUR" }, method: "cash" as const, reference: "Shop" };
   expect(await paymentSection!.onRecord!({ ...money, payerPartyId: ANA })).toBeNull();

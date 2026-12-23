@@ -261,6 +261,9 @@ test("shows a client only their own work, with its prices", async () => {
   const otherClient = (await result(manager, "job-read", { jobId: otherJobId })).clientPartyId;
   expect(await call(eva, "job-list", { clientPartyId: otherClient })).toEqual({ status: 403, refused: "scope" });
   expect(await call(eva, "job-list", { clientPartyId: evaPartyId })).toMatchObject({ status: 200 });
+  // Their own Party's name (their invoices' Client column), never another's.
+  expect(await result(eva, "party-read", { partyId: evaPartyId })).toMatchObject({ name: "Eva" });
+  expect(await call(eva, "party-read", { partyId: otherClient })).toMatchObject({ status: 403 });
   expect(await result(stranger, "job-list", {})).toEqual({ items: [], nextCursor: null });
   expect(NO_PARTY_ID).toMatch(/^0{8}-/);
 });

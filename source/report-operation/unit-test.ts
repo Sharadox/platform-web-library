@@ -223,8 +223,8 @@ test("exports the Time per Person, profit and ledger reports as CSV in the langu
   expect(time.contentType).toBe("text/csv; charset=utf-8");
   expect(time.text).toBe(
     // The company's first language unless asked.
-    `${BOM}Funcionário,Minutos,Minutos de Mão de Obra,Custo,Minutos sem Custo,Moeda\r\n` +
-      "Gelson Tavares,30,30,0.00,30,EUR\r\nNilson Tavares,120,120,30.00,0,EUR\r\n",
+    `${BOM}Funcionário,Minutos,Minutos de Mão de Obra,Custo,Custo da Mão de Obra,Minutos sem Custo,Moeda\r\n` +
+      "Gelson Tavares,30,30,0.00,0.00,30,EUR\r\nNilson Tavares,120,120,30.00,30.00,0,EUR\r\n",
   );
   const profit = await result(agent, "/api/report/profit-export", { jobIds: [job.jobId, bare.jobId], locale: "pt" });
   expect(profit.fileName).toBe("profit.csv");
@@ -256,7 +256,7 @@ test("writes in English for a company whose languages have no report words", asy
     from: "2026-11-01",
     to: "2026-11-30",
   });
-  expect(text).toBe(`${BOM}Staff Member,Minutes,Labor Minutes,Cost,Uncosted Minutes,Currency\r\n`);
+  expect(text).toBe(`${BOM}Staff Member,Minutes,Labor Minutes,Cost,Labor Cost,Uncosted Minutes,Currency\r\n`);
 });
 
 test("refuses reports to a client and a manufacturer, and a span the wrong way round", async () => {

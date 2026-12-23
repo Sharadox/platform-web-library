@@ -249,7 +249,9 @@ all read it.
   (a job's net without VAT against labor at hourly cost (`job-labor-read`) and materials at their supplier order line's
   cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
   as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
-  `REPORT_WORDS`, Finance's words for the ledger): `report-time-export`, `report-profit-export` (up to 100 jobs),
+  `REPORT_WORDS`, Finance's words for the ledger): `report-time-export` (Staff Member, Minutes, Labor Minutes, Cost,
+  Labor Cost, Uncosted Minutes, Currency: work-web-library's one rule, so its Labor Cost is what Profit per Job's
+  Labor counts), `report-profit-export` (up to 100 jobs),
   `report-ledger-export` (the payments received in a span), `report-invoice-export` (the documents dated in a span,
   newest first, every state, with Finance's Download Documents columns: number, ATCUD, type, state, date, client,
   total, VAT, currency; `report:read`, priced). Being files, the exports can't hide their prices: a caller without
@@ -487,8 +489,10 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
   `subjectId`, `jobId`), `PlatformMessageIdentifier`, `PlatformMessageSend`: the seam the emails and Communications
   plug into; the flow only names what happened.
 - **`job-payment-schedule-create`** `createJobPaymentSchedule(transaction, jobId, flow)` → request ids: each step's
-  share of the job's total (`calculateJobTotals`), due today, linked by `job_payment_request`, those at acceptance
-  sent; nothing for a job with requests, a zero total or no schedule.
+  share of the job's total (`calculateJobTotals`), linked by `job_payment_request`, those at acceptance sent (due
+  today), the others drafts due on the first open day after today (`readOpenMoment`, skipping `scheduling.closures`);
+  nothing for a job with requests, a zero total or no schedule. A refund never reopens a request nor blocks again the
+  work its payment opened (payment-web-library's `refunded`).
 - **`payment-schedule-step-read`** `readPaymentScheduleSteps(transaction, configuration)`: the `payment_schedule_step`
   rows (moment, gate, retired left out), written from `paymentSchedule` first when there are none.
 - **`job-payment-request-list`** `listJobPaymentRequests(transaction, jobId, paymentOptions)` → `JobPaymentRequest[]`

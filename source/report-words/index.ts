@@ -57,6 +57,7 @@ export const REPORT_WORDS = {
     minutes: { en: "Minutes", pt: "Minutos" },
     laborMinutes: { en: "Labor Minutes", pt: "Minutos de Mão de Obra" },
     cost: { en: "Cost", pt: "Custo" },
+    laborCost: { en: "Labor Cost", pt: "Custo da Mão de Obra" },
     uncostedMinutes: { en: "Uncosted Minutes", pt: "Minutos sem Custo" },
     currency: { en: "Currency", pt: "Moeda" },
   },
