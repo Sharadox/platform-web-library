@@ -1,5 +1,5 @@
 "use client";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -97,7 +97,13 @@ export function JobTaskList({
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const [choice, setChoice] = useState<Record<string, string>>({});
   // Add Material: the task whose form is open, its choice, and the materials added here.
-  const [materialTask, setMaterialTask] = useState<string | null>(null);
+  const [materialTask, showMaterialTask] = useState<string | null>(null);
+  // The task whose form is open now, for an answer that comes later.
+  const open = useRef<string | null>(null);
+  const setMaterialTask = (taskId: string | null) => {
+    open.current = taskId;
+    showMaterialTask(taskId);
+  };
   const [stockItemId, setStockItemId] = useState("");
   const [quantity, setQuantity] = useState<number | null>(null);
   const [added, setAdded] = useState<readonly AddedMaterial[]>([]);
@@ -111,6 +117,12 @@ export function JobTaskList({
     setStockItemId("");
     setQuantity(null);
   };
+  /** Opens a task's form again when no other one is open; whether it did. */
+  const reopen = (taskId: string) => {
+    if (open.current !== null) return false;
+    setMaterialTask(taskId);
+    return true;
+  };
   const addMaterial = async (taskId: string) => {
     const item = catalogue.find(({ id }) => id === stockItemId)!;
     const key = Date.now() + added.length;
@@ -121,10 +133,11 @@ export function JobTaskList({
       quantity: formatQuantity(quantity!, item.unit, locale),
       pending: true,
     };
+    const chosen = { stockItemId, quantity };
     setMaterialTask(null);
     setAdded((current) => [...current, shown]);
     const done = await run(
-      () => perform("task-material-add", { taskId, stockItemId, quantity }),
+      () => perform("task-material-add", { taskId, ...chosen }),
       say(JOB_WORDS.task.materialAdded, locale),
     );
     setAdded((current) =>
@@ -132,6 +145,11 @@ export function JobTaskList({
         ? current.map((material) => (material.key === key ? { ...material, pending: false } : material))
         : current.filter((material) => material.key !== key),
     );
+    // Refused: its form opens again as it was, unless another task's form is open by now.
+    if (!done && reopen(taskId)) {
+      setStockItemId(chosen.stockItemId);
+      setQuantity(chosen.quantity);
+    }
   };
   const own = all.filter((task) => task.itemId === (itemId ?? null));
   const name = (task: TaskSummary) => names[task.taskTypeId] ?? say(JOB_WORDS.task.task, locale);

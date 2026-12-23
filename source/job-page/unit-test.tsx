@@ -106,6 +106,45 @@ test("a manufacturer who can't read the client still sees the job's Summary, the
   expect(within(summary).queryByRole("button", { name: "Change Address" })).toBeNull();
 });
 
+test("a worker's job page never asks what the work role can't read", async () => {
+  const jobScreen = createJobScreen({
+    denied: [
+      "quotation:read",
+      "approval:read",
+      "payment-request:read",
+      "invoice:read",
+      "appointment:read",
+      "referral:read",
+      "configuration:read",
+      "time-entry:read",
+    ],
+  });
+  await renderJob(<JobPage screen={jobScreen} jobId={JOB} currency="EUR" validityDays={30} />);
+  expect(region("Items")).toBeTruthy();
+  const refused = [
+    "configuration-read",
+    "job-referral-read",
+    "quotation-list",
+    "approval-list",
+    "approval-read",
+    "change-order-read",
+    "job-payment-request-list",
+    "payment-list",
+    "job-invoice-list",
+    "job-appointment-list",
+    "time-entry-list",
+  ];
+  expect(jobScreen.reads.filter((name) => refused.includes(name))).toEqual([]);
+  expect(jobScreen.reads).toContain("item-list");
+});
+
+test("may read quotations but not the configuration: the quotations show, the item types aren't asked", async () => {
+  const jobScreen = createJobScreen({ denied: ["configuration:read"] });
+  await renderJob(<JobPage screen={jobScreen} jobId={JOB} currency="EUR" validityDays={30} />);
+  expect(region("Quotations")).toBeTruthy();
+  expect(jobScreen.reads).not.toContain("configuration-read");
+});
+
 test("an id that isn't a job says so", async () => {
   await open({
     results: {

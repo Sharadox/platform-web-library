@@ -91,9 +91,27 @@ test("a refused arrival keeps the order waiting, saying why", async () => {
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: "Put In" })));
   await act(async () => fireEvent.click(screen.getByRole("option", { name: "Workshop · A-01" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record" })));
+  // The form stays open as chosen, the refusal on the quantity.
+  const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
+  expect(quantity.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("combobox", { name: "Put In" }).textContent).toContain("Workshop · A-01");
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: "Order" })));
   expect(screen.getAllByRole("option")).toHaveLength(2);
   expect(navigation.refresh).not.toHaveBeenCalled();
+});
+
+test("while the server answers, the form stays open with its loader, even for the order's last arrival", async () => {
+  let answer: (value: unknown) => void = () => {};
+  const perform = vi.fn(() => new Promise((resolve) => (answer = resolve)) as never);
+  await draw(perform);
+  await choose(/PO-2027-0008/);
+  await act(async () => fireEvent.click(screen.getByRole("combobox", { name: "Put In" })));
+  await act(async () => fireEvent.click(screen.getByRole("option", { name: "Workshop · A-01" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record" })));
+  expect(screen.getByRole("button", { name: /Saving/ })).toBeTruthy();
+  await act(async () => answer({ reason: "failed" }));
+  expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: "Quantity" }).getAttribute("aria-invalid")).toBeNull();
 });
 
 test("with nothing on its way it says so", async () => {

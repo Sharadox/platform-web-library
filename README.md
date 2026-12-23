@@ -869,7 +869,8 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   Invoices (`job-invoice-section`, the job's own: `job-invoice-list`), Visits (`job-appointment-list`, on the company's
   clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`;
   `job-referral-action`: Set Code or Remove Code, `job-referral-set` as `coupon`, `job-referral-delete`)
-  and Time (`job-time-section`); the last seven only with their read way. `JOB_SECTIONS` lists them with the way each
+  and Time (`job-time-section`); the last seven only with their read way, and their reads start only once the account
+  may (a worker's page asks none of them, nor `configuration-read` without `configuration:read`). `JOB_SECTIONS` lists them with the way each
   needs, for the side menu (`readPlatformWays`); `readJobParts(screen, jobId)` is what the job's pages share.
 - **`item-page`** `ItemPage({ screen, jobId, itemId, currency, siteAddress })` (`/<locale>/job/<jobId>/item/<itemId>`):
   Details (`item-detail`, description and quantity editable), Price and Discounts (`item-price`: the item's line,

@@ -692,15 +692,19 @@ export function createJobScreen({
 }: JobScreenOptions = {}) {
   const answers = { ...jobResults(), ...results };
   const performed: { name: string; input: unknown }[] = [];
+  // Every read's name, in order, to see what a page asks.
+  const reads: string[] = [];
   const answer = (name: string, input: unknown) => {
     const found = answers[name];
     return typeof found === "function" ? (found as (input: unknown) => unknown)(input) : found;
   };
-  const screen: PlatformScreen & { performed: typeof performed } = {
+  const screen: PlatformScreen & { performed: typeof performed; reads: typeof reads } = {
     locale,
     words: WORDS,
     performed,
+    reads,
     read: async <Result>(name: string, input: unknown = {}) => {
+      reads.push(name);
       if (!Object.hasOwn(answers, name)) throw new Error(`${name}: no fixture result`);
       return answer(name, input) as Result;
     },

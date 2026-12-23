@@ -229,7 +229,7 @@ test("each task's notes with their authors and its materials, and Add Material f
   expect(row("Delivery and Installation").getByText(/F-04/)).toBeTruthy();
 });
 
-test("a refused material goes, saying why; Cancel closes the form", async () => {
+test("a refused material goes, saying why, and its form opens again as it was; Cancel closes the form", async () => {
   await withMaterials(async () => ({ reason: "scope" }));
   fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
   fireEvent.click(row("Measuring").getByRole("button", { name: "Cancel" }));
@@ -241,8 +241,32 @@ test("a refused material goes, saying why; Cancel closes the form", async () => 
   fireEvent.change(quantity, { target: { value: "1.5" } });
   fireEvent.blur(quantity);
   await act(async () => fireEvent.click(row("Measuring").getByRole("button", { name: "Add" })));
-  expect(row("Measuring").queryByText("Linen")).toBeNull();
+  // The material is gone (Linen is only the form's choice now).
+  expect(
+    row("Measuring")
+      .queryAllByText("Linen")
+      .every((node) => node.closest("form")),
+  ).toBe(true);
   expect(refresh).not.toHaveBeenCalled();
+  // The form is back with the stock item and the quantity chosen.
+  expect(row("Measuring").getByRole("combobox", { name: "Stock Item" }).textContent).toContain("Linen");
+  expect((row("Measuring").getByRole("spinbutton", { name: "Quantity" }) as HTMLInputElement).value).toMatch(/^1[.,]5/);
+});
+
+test("a material refused while another task's form is open doesn't take that form away", async () => {
+  let answer: (value: Answer) => void = () => {};
+  await withMaterials(() => new Promise<Answer>((resolve) => (answer = resolve)));
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
+  fireEvent.click(row("Measuring").getByRole("combobox", { name: "Stock Item" }));
+  fireEvent.click(row("Measuring").getByRole("option", { name: "Linen" }));
+  const quantity = row("Measuring").getByRole("spinbutton", { name: "Quantity" });
+  fireEvent.change(quantity, { target: { value: "1" } });
+  fireEvent.blur(quantity);
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add" }));
+  fireEvent.click(row("Delivery and Installation").getByRole("button", { name: "Add Material" }));
+  await act(async () => answer({ reason: "scope" }));
+  expect(row("Delivery and Installation").getByRole("combobox", { name: "Stock Item" })).toBeTruthy();
+  expect(row("Measuring").queryByRole("combobox", { name: "Stock Item" })).toBeNull();
 });
 
 test("no Add Material while there is no stock item to choose (an account that can't read the stock, or none yet)", async () => {

@@ -4,7 +4,7 @@ import { JobInvoiceSection } from "@sharadox/platform-web-library/job-invoice-se
 import { JobItemList } from "@sharadox/platform-web-library/job-item-list";
 import { JobPaymentSection } from "@sharadox/platform-web-library/job-payment-section";
 import { JobQuotationSection } from "@sharadox/platform-web-library/job-quotation-section";
-import { quiet } from "@sharadox/platform-web-library/job-read";
+import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
 import { JobReferralAction } from "@sharadox/platform-web-library/job-referral-action";
 import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
 import { JobSummary, JobSummaryFallback } from "@sharadox/platform-web-library/job-summary";
@@ -152,7 +152,10 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
  * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`; the job's notes under its summary
  * with their authors (`job-note-list`), with Add Note (`job-note-add`, the workshop's too on a job it works on); under
  * each job task its materials and notes (`task-material-list`, `task-note-list`) and Add Material (`stock-item-list`,
- * `task-material-add`).
+ * `task-material-add`). A section's reads start only once the account may do its way (`screen.may`, asked once per
+ * request), so a role never asks what it can't read: a worker's page asks none of the quotation, approval, payment,
+ * invoice, visit, referral, time or configuration reads (`configuration-read` needs `quotation:read` and
+ * `configuration:read`).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/page.tsx
@@ -166,20 +169,37 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
     screen,
     jobId.then((value) => ({ jobId: value })),
   );
+  /**
+   * Starts a read only once the caller may do every way it needs (the screen's memory asks each way once), so a role
+   * never asks what it can't read: otherwise it is refused here, as the server would, without asking.
+   */
+  const allowed = <Result,>(name: string, ways: [string, "read"][], start: () => Promise<Result>) =>
+    quiet(
+      Promise.all(ways.map(([action, way]) => screen.may(action, way))).then((answers) =>
+        answers.every(Boolean) ? start() : Promise.reject(new JobReadRefusal(name, "authorization")),
+      ),
+    );
   const items = quiet(jobId.then((id) => read<Page<Item>>("item-list", { jobId: id })).then((page) => page.items));
   const clientPartyId = quiet(job.then((value) => value.clientPartyId));
-  const quotations = quiet(
+  const quotations = allowed("quotation-list", [["quotation", "read"]], () =>
     jobId.then((id) => read<Page<QuotationSummary>>("quotation-list", { jobId: id })).then((page) => page.items),
   );
-  const itemTypes = quiet(
-    read<{ itemTypes: { identifier: string }[] }>("configuration-read").then((configuration) =>
-      configuration.itemTypes.map(({ identifier }) => ({
-        identifier,
-        name: configurationName(words, "item_type", identifier),
-      })),
-    ),
+  // The item types are only the Quotations section's.
+  const itemTypes = allowed(
+    "configuration-read",
+    [
+      ["quotation", "read"],
+      ["configuration", "read"],
+    ],
+    () =>
+      read<{ itemTypes: { identifier: string }[] }>("configuration-read").then((configuration) =>
+        configuration.itemTypes.map(({ identifier }) => ({
+          identifier,
+          name: configurationName(words, "item_type", identifier),
+        })),
+      ),
   );
-  const approvals = quiet(
+  const approvals = allowed("approval-list", [["approval", "read"]], () =>
     jobId
       .then((id) => read<Page<ApprovalSummary>>("approval-list", { jobId: id }))
       .then((page) =>
@@ -193,7 +213,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
         ),
       ),
   );
-  const requests = quiet(
+  const requests = allowed("job-payment-request-list", [["payment-request", "read"]], () =>
     jobId
       .then((id) => read<Page<{ request: PaymentRequest }>>("job-payment-request-list", { jobId: id }))
       .then((page) => page.items.map(({ request }) => request)),
@@ -213,7 +233,9 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
   const payments = quiet(
     Promise.all([
       requests,
-      clientPartyId.then((payerPartyId) => read<Page<Payment>>("payment-list", { payerPartyId, limit: 100 })),
+      requests.then(() =>
+        clientPartyId.then((payerPartyId) => read<Page<Payment>>("payment-list", { payerPartyId, limit: 100 })),
+      ),
     ]).then(([own, page]) => {
       const ids = new Set(own.map(({ id }) => id));
       return page.items.filter((payment) =>
@@ -221,21 +243,23 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       );
     }),
   );
-  const invoices = quiet(
+  const invoices = allowed("job-invoice-list", [["invoice", "read"]], () =>
     jobId
       // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
       .then((id) => read<Page<Invoice>>("job-invoice-list", { jobId: id })),
   );
   const visits = quiet(
     Promise.all([
-      jobId.then((id) => read<Page<JobVisit>>("job-appointment-list", { jobId: id })).then((page) => page.items),
+      allowed("job-appointment-list", [["appointment", "read"]], () =>
+        jobId.then((id) => read<Page<JobVisit>>("job-appointment-list", { jobId: id })).then((page) => page.items),
+      ),
       tasks.catch(() => null),
       taskTypes,
     ]).then(([list, jobTasks, names]) =>
       writeVisitEntries(list, locale, { timeZone, tasks: jobTasks, taskTypes: names }),
     ),
   );
-  const referral = quiet(
+  const referral = allowed("job-referral-read", [["referral", "read"]], () =>
     jobId.then((id) =>
       read<{ arrived: "link" | "coupon" | "manual"; code: ReferralCode; commission: Commission | null } | null>(
         "job-referral-read",
@@ -243,7 +267,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       ),
     ),
   );
-  const time = quiet(
+  const time = allowed("time-entry-list", [["time-entry", "read"]], () =>
     jobId.then((id) => read<Page<TimeEntry>>("time-entry-list", { jobId: id })).then((page) => page.items),
   );
   const may = (action: string, way: "create" | "read" | "write" | "delete") => quiet(screen.may(action, way));

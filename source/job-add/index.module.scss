@@ -15,8 +15,11 @@
   max-height: 240px;
   overflow-y: auto;
   @include scrollbar;
+  // A long name and email wraps inside its button instead of being cut at the dialog's sides.
   > * {
     max-width: 100%;
+    padding-block: 8px;
+    white-space: normal;
     overflow-wrap: anywhere;
   }
 }
