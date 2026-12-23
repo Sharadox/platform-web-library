@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.43
+
+Each page heading named once (the party, schedule, stock and referral sections drawn without their own title under it, and a test scanning every page for a heading its card repeats); sort selects show the order a table is in; a page asks the account system who calls and each way once (the job page from 555 to about 320 queries); the booking form's lead labels in the screen's language; Add Client, Add Supplier and Add Referrer each make that role only; a referrer not linked yet goes home to Your Referrals by their Email; job-referral-code-read, and the quotation page shows the code applied with Remove Code; Code Applied, Code Removed, and a first job note that stays shown once saved.
+
 ## 0.3.42
 
 Money fixes (round 4): a refund never reopens a payment request nor blocks the work again (payment 0.1.8), the client sees the refund, not Pay; the job page names each payment's requests "2026-0001 · Name"; a client reads their own Party (their invoices' Client column); Record Credit Note names the draft's kind and Save Draft keeps the figures (invoice 0.2.7); a draft request is due on the first open day after today; the Time per Person CSV adds Labor Cost, the labor Profit per Job counts (work 0.1.8).

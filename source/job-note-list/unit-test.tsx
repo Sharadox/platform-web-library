@@ -57,3 +57,25 @@ test("a refused note goes back to the form and says why; nothing typed sends not
   await open(false);
   expect(screen.queryByRole("button", { name: "Add Note" })).toBeNull();
 });
+
+// The admin's first note on a job: Save said nothing (shot of the development job page).
+test("the first note of a job without any shows at once, says Note added, and stays until the job is read again", async () => {
+  const perform = vi.fn(async () => ({ result: { noteId: "n1" } }));
+  await renderJob(
+    <JobNoteList
+      locale="en"
+      perform={perform}
+      job={Promise.resolve({ ...JOB, notes: [] } as unknown as Job)}
+      mayAdd={Promise.resolve(true)}
+    />,
+  );
+  expect(screen.getByText("No notes yet.", { exact: false })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "First." } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expect(await screen.findByText("Note added.")).toBeTruthy();
+  // Saved, and still there (no longer pending) while the job is read again: never back to "No notes yet".
+  expect(screen.getByText("First.")).toBeTruthy();
+  expect(screen.queryByText("Saving…")).toBeNull();
+  expect(screen.queryByText("No notes yet.", { exact: false })).toBeNull();
+});

@@ -2,18 +2,19 @@ import { sql } from "kysely";
 import { writeDateTexts } from "@sharadox/platform-web-library/date-text-write";
 import { readAccount } from "@sharadox/account-web-library/account-read";
 import { accountRoles } from "@sharadox/account-web-library/account-role";
-import { may } from "@sharadox/account-web-library/authorization-check";
 import { readVerifiedEmails } from "@sharadox/account-web-library/verified-email-read";
 import type { Access } from "@sharadox/account-web-library/access-read/type";
 import { createOperationContext } from "@sharadox/work-web-library/operation-context";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
+import { askPlatformWay } from "@sharadox/platform-web-library/platform-way-ask";
 import { asPlatformActor } from "@sharadox/platform-web-library/platform-actor";
 import { deliverPlatformMessages } from "@sharadox/platform-web-library/platform-message-deliver";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
 import type { PlatformAccess, PlatformCaller } from "@sharadox/platform-web-library/platform-operation/type";
 import type { PlatformAnswer, PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+import type { PlatformCallerRead, PlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory/type";
 
 /** The Actions of a caller's own things: their output keeps its prices, which are the caller's own. */
 const OWN_ACTIONS = new Set(["own-work", "own-referral"]);
@@ -23,7 +24,7 @@ const isFile = (value: unknown) =>
   typeof value === "object" && value !== null && typeof (value as { contentType?: unknown }).contentType === "string";
 
 /** Who calls, from the account system: their Roles in the platform, and the person a proof copies. */
-async function readCaller(server: PlatformServer, access: Access) {
+async function askCaller(server: PlatformServer, access: Access): Promise<PlatformCallerRead> {
   return onAccountPath(server.database, async (database) => {
     const application = await database
       .selectFrom("application")
@@ -43,16 +44,12 @@ async function readCaller(server: PlatformServer, access: Access) {
   });
 }
 
-/** Whether the Access may do a way of a platform Action (the account system's answer). */
-const ask = (server: PlatformServer, access: Access, action: string, way: PlatformAccess["way"]) =>
-  onAccountPath(server.database, (database) =>
-    may(database, {
-      access,
-      applicationIdentifier: server.configuration.application.identifier,
-      actionIdentifier: action,
-      way,
-    }),
-  );
+/** Who calls, asked once per memory (a page's reads share it). */
+function readCaller(server: PlatformServer, access: Access, memory: PlatformCallMemory | undefined) {
+  if (!memory) return askCaller(server, access);
+  memory.caller ??= askCaller(server, access);
+  return memory.caller;
+}
 
 /** A refusal the domain libraries throw (`WorkRefusal`, `StockRefusal`…, and a wrong page's `PageInputError`). */
 function refusalOf(error: unknown): PlatformAnswer | undefined {
@@ -113,11 +110,12 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
     if (answered.status === 200) await deliverPlatformMessages(server);
     return answered;
   }
-  const { caller, person, applicationId } = await readCaller(server, access);
+  const { memory } = call;
+  const { caller, person, applicationId } = await readCaller(server, access, memory);
   const reasons: string[] = [];
   let granted: { alternative: PlatformAccess; input: unknown } | undefined;
   for (const alternative of operation.access) {
-    const answer = await ask(server, access, alternative.action, alternative.way);
+    const answer = await askPlatformWay(server, access, alternative.action, alternative.way, memory);
     if (!answer.allowed) {
       reasons.push(answer.reason);
       continue;
@@ -150,7 +148,7 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
   await deliverPlatformMessages(server);
   let { result } = answered;
   if (operation.prices && !OWN_ACTIONS.has(granted.alternative.action)) {
-    const prices = await ask(server, access, "price", "read");
+    const prices = await askPlatformWay(server, access, "price", "read", memory);
     if (!prices.allowed) {
       // A file's prices are in its text, which can't be hidden: the file is refused instead.
       if (isFile(result)) return { status: 403, refused: prices.reason };

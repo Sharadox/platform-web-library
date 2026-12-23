@@ -6,6 +6,8 @@ import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { localeTag } from "@sharadox/work-web-library/work-words";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
+import { useTableSort } from "@sharadox/platform-web-library/table-sort";
+import type { DataTableColumn } from "@sharadox/interface-web-library/data-table/type";
 import styles from "./index.module.scss";
 import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
 import type { JobTimeSectionProperties } from "@sharadox/platform-web-library/job-time-section/type";
@@ -44,11 +46,36 @@ export function JobTimeSection({ locale, entries, tasks, taskTypes }: JobTimeSec
   };
   const started = new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeStyle: "short" });
   const total = rows.reduce((sum, entry) => sum + entry.minutes, 0);
+  const columns: DataTableColumn<TimeEntry>[] = [
+    { key: "person", label: say(JOB_WORDS.time.person, locale), cell: (entry) => entry.staffMemberName },
+    { key: "task", label: say(JOB_WORDS.time.task, locale), cell: taskName },
+    {
+      key: "started",
+      label: say(JOB_WORDS.time.started, locale),
+      cell: (entry) => started.format(new Date(entry.startedAt)),
+      sortable: true,
+      compare: (first, second) => new Date(first.startedAt).getTime() - new Date(second.startedAt).getTime(),
+    },
+    {
+      key: "duration",
+      label: say(JOB_WORDS.time.duration, locale),
+      align: "end",
+      sortable: true,
+      compare: (first, second) => first.minutes - second.minutes,
+      cell: (entry) => (
+        <span className={styles.duration}>
+          {entry.running && <StatusBadge tone="accent">{say(JOB_WORDS.time.running, locale)}</StatusBadge>}
+          {entry.manual && <StatusBadge>{say(JOB_WORDS.time.typed, locale)}</StatusBadge>}
+          {writeMinutes(entry.minutes, locale)}
+        </span>
+      ),
+    },
+  ];
+  const order = useTableSort(rows, columns, { key: "started", direction: "ascending" });
   return (
     <div className={styles.section}>
       <DataTable
         caption={say(JOB_WORDS.time.caption, locale)}
-        rows={rows}
         identify={(entry) => entry.id}
         primary="person"
         words={{
@@ -58,31 +85,10 @@ export function JobTimeSection({ locale, entries, tasks, taskTypes }: JobTimeSec
           ascending: say(JOB_WORDS.list.ascending, locale),
           descending: say(JOB_WORDS.list.descending, locale),
         }}
-        columns={[
-          { key: "person", label: say(JOB_WORDS.time.person, locale), cell: (entry) => entry.staffMemberName },
-          { key: "task", label: say(JOB_WORDS.time.task, locale), cell: taskName },
-          {
-            key: "started",
-            label: say(JOB_WORDS.time.started, locale),
-            cell: (entry) => started.format(new Date(entry.startedAt)),
-            sortable: true,
-            compare: (first, second) => new Date(first.startedAt).getTime() - new Date(second.startedAt).getTime(),
-          },
-          {
-            key: "duration",
-            label: say(JOB_WORDS.time.duration, locale),
-            align: "end",
-            sortable: true,
-            compare: (first, second) => first.minutes - second.minutes,
-            cell: (entry) => (
-              <span className={styles.duration}>
-                {entry.running && <StatusBadge tone="accent">{say(JOB_WORDS.time.running, locale)}</StatusBadge>}
-                {entry.manual && <StatusBadge>{say(JOB_WORDS.time.typed, locale)}</StatusBadge>}
-                {writeMinutes(entry.minutes, locale)}
-              </span>
-            ),
-          },
-        ]}
+        columns={columns}
+        rows={order.rows}
+        sort={order.sort}
+        onSortChange={order.onSortChange}
         empty={
           <EmptyState
             compact

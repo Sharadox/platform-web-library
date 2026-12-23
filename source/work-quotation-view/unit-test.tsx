@@ -169,3 +169,76 @@ test("a sent quotation takes a coupon: applied to the job, then its new version 
   await draw({ ...WORK_QUOTATION, state: "accepted" });
   expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();
 });
+
+const SET = {
+  result: {
+    referralCodeId: "code",
+    code: "RUI2027",
+    arrival: "coupon",
+    discount: { basisPoints: 500 },
+    quotationId: "v2",
+  },
+};
+const drawWith = async (
+  perform: (name: string, input?: unknown) => Promise<unknown>,
+  referral?: { code: string; discount: { basisPoints: number } } | null,
+) => {
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <WorkQuotationView
+          locale="en"
+          perform={perform as never}
+          quotation={Promise.resolve({ ...WORK_QUOTATION, state: "sent" })}
+          {...(referral === undefined ? {} : { referral: Promise.resolve(referral) })}
+        />
+      </ToastProvider>,
+    ),
+  );
+};
+
+// The client's Apply said nothing: the page moved on to the new version without a word.
+test("a code applied says so in a notification before its new version opens", async () => {
+  await drawWith(vi.fn(async () => SET));
+  fireEvent.change(screen.getByRole("textbox", { name: "Referral Code" }), { target: { value: "RUI2027" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+  expect(screen.getByRole("status").textContent).toContain("Code applied.");
+  expect(push).toHaveBeenCalledWith("/en/quotation/v2");
+});
+
+// Shot 015: the field stayed empty, as if no code were there, on the version the code made.
+test("a job with a code applied shows the code and what it gives, with Remove Code, never the empty field", async () => {
+  const perform = vi.fn(async () => ({ result: { quotationId: "v3" } }));
+  await drawWith(perform, { code: "RUI2027", discount: { basisPoints: 500 } });
+  expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();
+  expect(screen.getByText("RUI2027")).toBeTruthy();
+  expect(screen.getByText("5% Off", { exact: false })).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove Code" })));
+  expect(perform).toHaveBeenCalledWith("job-referral-delete", { jobId: WORK_QUOTATION.jobId });
+  expect(screen.getByRole("status").textContent).toContain("Code removed.");
+  expect(push).toHaveBeenCalledWith("/en/quotation/v3");
+  cleanup();
+  // No code: the field. A refused removal says why and keeps the code.
+  await drawWith(
+    vi.fn(async () => SET),
+    null,
+  );
+  expect(screen.getByRole("textbox", { name: "Referral Code" })).toBeTruthy();
+  cleanup();
+  push.mockClear();
+  await drawWith(
+    vi.fn(async () => ({ reason: "job-accepted" })),
+    { code: "RUI2027", discount: { basisPoints: 500 } },
+  );
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove Code" })));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(screen.getByText("RUI2027")).toBeTruthy();
+  expect(push).not.toHaveBeenCalled();
+  cleanup();
+  await drawWith(
+    vi.fn(async () => ({ reason: "referral-code-missing" })),
+    { code: "RUI2027", discount: { basisPoints: 500 } },
+  );
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove Code" })));
+  expect(screen.getByRole("alert").textContent).toContain("There is no such code.");
+});

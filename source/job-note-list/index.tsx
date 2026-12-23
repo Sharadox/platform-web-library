@@ -26,6 +26,9 @@ export function JobNoteList({ locale, perform, job: jobPromise, mayAdd }: JobNot
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
+  // A note saved stays shown until the job read again holds it (a new `job`), never a moment of "No notes yet".
+  const [saved, setSaved] = useState<{ text: string; on: typeof job } | null>(null);
+  const kept = saved?.on === job ? saved.text : null;
   const words = JOB_WORDS.note;
   const save = async () => {
     const typed = text.trim();
@@ -34,13 +37,15 @@ export function JobNoteList({ locale, perform, job: jobPromise, mayAdd }: JobNot
     setOpen(false);
     const done = await run(() => perform("job-note-add", { jobId: job.id, text: typed }), say(words.added, locale));
     setSaving(null);
-    if (done) setText("");
-    else setOpen(true);
+    if (done) {
+      setSaved({ text: typed, on: job });
+      setText("");
+    } else setOpen(true);
   };
   return (
     <Card title={say(words.notes, locale)}>
       <div className={styles.notes}>
-        {job.notes.length === 0 && !saving ? (
+        {job.notes.length === 0 && !saving && !kept ? (
           <p className={styles.meta}>{say(words.none, locale)}</p>
         ) : (
           <ul className={styles.list}>
@@ -52,6 +57,11 @@ export function JobNoteList({ locale, perform, job: jobPromise, mayAdd }: JobNot
                 </span>
               </li>
             ))}
+            {kept && (
+              <li className={styles.note}>
+                <p>{kept}</p>
+              </li>
+            )}
             {saving && (
               <li className={styles.note}>
                 <p>{saving}</p>

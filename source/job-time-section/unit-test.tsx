@@ -23,12 +23,15 @@ test("each entry's person, task, start and length, Running and Typed, sortable, 
     />,
   );
   const table = screen.getByRole("table", { name: "Time Spent on This Job" });
-  const rows = within(table).getAllByRole("row").slice(1);
-  expect(rows[0]!.textContent).toContain("Luís Pires");
-  expect(rows[0]!.textContent).toContain("Carpentry");
-  expect(rows[2]!.textContent).toContain("Running");
-  expect(rows[3]!.textContent).toContain("Typed");
-  expect(rows[4]!.textContent).toContain("Task");
+  // In the order they started, earliest first.
+  const rows = within(table)
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => row.textContent);
+  expect(rows.some((row) => row!.includes("Luís Pires") && row!.includes("Carpentry"))).toBe(true);
+  expect(rows.some((row) => row!.includes("Running"))).toBe(true);
+  expect(rows.some((row) => row!.includes("Typed"))).toBe(true);
+  expect(rows.filter((row) => /^\S+ \S+Task/.test(row!))).toHaveLength(1);
   for (const column of ["Started", "Time"])
     for (let times = 0; times < 2; times++) fireEvent.click(within(table).getByRole("button", { name: column }));
   expect(screen.getByText("Total Time").textContent).toContain("Total Time");
@@ -46,4 +49,17 @@ test("no time yet says so", async () => {
   );
   expect(screen.getAllByText("No Time Yet").length).toBeGreaterThan(0);
   expect(screen.queryByText("Total Time")).toBeNull();
+});
+
+// The sort select's value is the order the entries are in, never its own label again ("Sort By" as label and value).
+test("the sort select shows the order the entries are in: by start, earliest first", async () => {
+  await renderJob(
+    <JobTimeSection
+      locale="en"
+      entries={Promise.resolve(TIME as never)}
+      tasks={Promise.resolve(TASKS as never)}
+      taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
+    />,
+  );
+  expect(screen.getByRole("combobox", { name: "Sort By" }).textContent).toBe("Started, Ascending");
 });

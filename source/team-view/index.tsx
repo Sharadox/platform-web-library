@@ -17,6 +17,7 @@ function View({
   const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <TeamSection
+      hideTitle
       locale={locale}
       teams={teams}
       people={people}

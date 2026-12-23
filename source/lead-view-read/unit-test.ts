@@ -22,3 +22,10 @@ test("each lead with its Party's name, each Party read once; a lead without one,
   expect(named.items.map((lead) => lead.partyName)).toEqual(["Maria Fernandes", "Maria Fernandes", null, null]);
   expect(readName).toHaveBeenCalledTimes(2);
 });
+
+// The booking form writes its lines in Portuguese: the English screens showed "Nome:", "Pedidos:", "Língua: en".
+test("in a locale, each lead's text has the booking form's labels in the screen's language", async () => {
+  const lead = testLeadView({ partyId: null, messageText: "Nome: Ana Silva\nPedidos: Estofos\nLíngua: en" });
+  const named = await nameLeads({ items: [lead], nextCursor: null }, vi.fn(), "en");
+  expect(named.items[0]!.messageText).toBe("Name: Ana Silva\nRequests: Estofos\nLanguage: English");
+});

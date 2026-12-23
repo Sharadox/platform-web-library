@@ -17,4 +17,6 @@ export interface PayoutLedgerProperties {
   /** Staff: the site's server action and what the account may do; left out, no actions. */
   perform?: PlatformPerform;
   allowed?: Promise<PayoutLedgerAllowed>;
+  /** Under a section heading that already names it (the Referrals page): no heading of its own. */
+  hideTitle?: boolean;
 }

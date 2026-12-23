@@ -23,6 +23,7 @@ export function ClientNoteView({ locale, party, partyId, timeZone, perform }: Cl
   };
   return (
     <PartyNoteList
+      hideTitle
       locale={locale}
       notes={notes}
       timeZone={timeZone}

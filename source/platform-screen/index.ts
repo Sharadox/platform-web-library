@@ -1,4 +1,5 @@
 import { runPlatformOperation } from "@sharadox/platform-web-library/platform-operation-run";
+import { createPlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory";
 import { readPlatformWays } from "@sharadox/platform-web-library/platform-way-read";
 import type { PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
 import type { PlatformScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer/type";
@@ -46,15 +47,18 @@ export function createPlatformScreen({
   locale,
   perform,
 }: PlatformScreenInput): PlatformScreen {
+  // One page, one request, one Access: who calls and each way are asked once for all of its reads.
+  const memory = createPlatformCallMemory();
   return {
     locale,
     perform,
     words: server.configuration.words[locale] ?? {},
     read: async <Result>(name: string, input: unknown = {}) => {
-      const answer = await runPlatformOperation({ server, registry, access, name, input });
+      const answer = await runPlatformOperation({ server, registry, access, name, input, memory });
       if (answer.status !== 200) throw new PlatformScreenRefusal(name, answer.refused);
       return answer.result as Result;
     },
-    may: async (action, way) => (await readPlatformWays(server, access, [{ action, way }]))[`${action}:${way}`]!,
+    may: async (action, way) =>
+      (await readPlatformWays(server, access, [{ action, way }], memory))[`${action}:${way}`]!,
   };
 }

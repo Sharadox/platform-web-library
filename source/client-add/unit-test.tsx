@@ -12,12 +12,16 @@ afterEach(cleanup);
 
 type Answer = { result: unknown } | { reason: string };
 type Perform = (name: string, input?: unknown) => Promise<Answer>;
-const draw = async (allowed: boolean, perform = vi.fn<Perform>(async () => ({ result: { partyId: "x" } }))) => {
+const ALL = ["client", "supplier", "referrer"] as const;
+const draw = async (
+  roles: readonly ("client" | "supplier" | "referrer")[],
+  perform = vi.fn<Perform>(async () => ({ result: { partyId: "x" } })),
+) => {
   await act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
         <Suspense>
-          <ClientAdd locale="en" allowed={Promise.resolve(allowed)} perform={perform} />
+          <ClientAdd locale="en" roles={Promise.resolve(roles)} perform={perform} />
         </Suspense>
       </ToastProvider>,
     ),
@@ -25,9 +29,9 @@ const draw = async (allowed: boolean, perform = vi.fn<Perform>(async () => ({ re
   return perform;
 };
 
-test("Add opens the party form; Create makes the party through `party-create`, closes and reads the lists again", async () => {
-  const perform = await draw(true);
-  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+test("Add Client opens the party form; Create makes the party through `party-create`, closes and reads the lists again", async () => {
+  const perform = await draw(ALL);
+  fireEvent.click(screen.getByRole("button", { name: "Add Client" }));
   const dialog = screen.getByRole("dialog");
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Vera Santos Interiores" } });
   await act(async () => fireEvent.submit(dialog.querySelector("form")!));
@@ -38,10 +42,10 @@ test("Add opens the party form; Create makes the party through `party-create`, c
 
 test("a refused party keeps the form open with the reason", async () => {
   const perform = await draw(
-    true,
+    ALL,
     vi.fn(async (): Promise<Answer> => ({ reason: "tax-number-taken" })),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add Client" }));
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tecidos" } });
   await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
   expect(perform).toHaveBeenCalled();
@@ -50,6 +54,23 @@ test("a refused party keeps the form open with the reason", async () => {
 });
 
 test("no Add button for an account that may add none", async () => {
-  await draw(false);
-  expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  await draw([]);
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+// A supplier made with Supplier ticked was saved as "Client, Supplier": the form opened with Client already ticked.
+test("Add Supplier opens the form for a supplier only: the party made is a supplier, never also a client", async () => {
+  const perform = await draw(ALL);
+  fireEvent.click(screen.getByRole("button", { name: "Add Supplier" }));
+  const dialog = screen.getByRole("dialog", { name: "Add Supplier" });
+  expect((screen.getByRole("checkbox", { name: "Client" }) as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByRole("checkbox", { name: "Supplier" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tecidos do Sul" } });
+  await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+  expect(perform).toHaveBeenCalledWith("party-create", expect.objectContaining({ roles: ["supplier"] }));
+});
+
+test("only the roles the account may add have their button", async () => {
+  await draw(["referrer"]);
+  expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Add Referrer"]);
 });

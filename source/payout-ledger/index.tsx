@@ -21,6 +21,7 @@ function LoadedLedger({ locale, payouts, perform, ...properties }: PayoutLedgerP
     explainScreenAnswer(perform!(name, { commissionPayoutId: payout.id }), locale, REFERRAL_WORDS.refusal);
   return (
     <CommissionPayoutSection
+      hideTitle={properties.hideTitle ?? false}
       locale={locale}
       payouts={payouts}
       documentAddress={documentAddress}
@@ -43,7 +44,15 @@ function LoadedLedger({ locale, payouts, perform, ...properties }: PayoutLedgerP
  */
 export function PayoutLedger(properties: PayoutLedgerProperties) {
   return (
-    <Suspense fallback={<CommissionPayoutSection locale={properties.locale} payouts={properties.payouts} />}>
+    <Suspense
+      fallback={
+        <CommissionPayoutSection
+          hideTitle={properties.hideTitle ?? false}
+          locale={properties.locale}
+          payouts={properties.payouts}
+        />
+      }
+    >
       <LoadedLedger {...properties} />
     </Suspense>
   );

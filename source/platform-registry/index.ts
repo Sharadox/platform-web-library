@@ -195,6 +195,7 @@ const ACCESS: Record<string, Access[]> = {
   "job-appointment-list": ownWork(on("appointment", "read"), "read", ownThing("job", "jobId")),
   // The referrer's code and commission are staff's: the client sees the discount it gave on the job.
   "job-referral-read": [on("referral", "read")],
+  "job-referral-code-read": [on("referral", "read"), ...ownWork(on("job", "read"), "read", ownThing("job", "jobId"))],
   "job-history-read": [on("report", "read")],
   "item-list": [...ownWork(on("item", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
   "item-read": open(on("item", "read")),
@@ -382,6 +383,7 @@ const PRICED = new Set([
   "job-payment-request-list",
   "job-invoice-list",
   "job-referral-read",
+  "job-referral-code-read",
   "payment-method-read",
   "payment-uninvoiced-list",
   "report-profit-read",

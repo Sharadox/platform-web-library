@@ -80,6 +80,7 @@ export function ReferralPage({ screen, currency, today, linkHome, defaults, payo
       </PlatformSection>
       <PlatformSection {...section("commission")}>
         <CommissionLedger
+          hideTitle
           locale={locale}
           commissions={commissions}
           referrers={referrers}
@@ -90,6 +91,7 @@ export function ReferralPage({ screen, currency, today, linkHome, defaults, payo
       </PlatformSection>
       <PlatformSection {...section("payout")}>
         <PayoutLedger
+          hideTitle
           locale={locale}
           payouts={payouts}
           referrers={referrers}
