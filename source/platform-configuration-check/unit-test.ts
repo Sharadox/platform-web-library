@@ -98,7 +98,17 @@ test("names schedules that don't add up, clocks that can't be read and empty lis
       ],
       paymentSchedule: [{ key: "deposit", basisPoints: 3000, when: "acceptance" }],
       reminders: { ...configuration.reminders, quietHours: ["9pm", "09:00"] },
-      scheduling: { ...configuration.scheduling, workdays: [], hours: ["09:00", "25:00"] },
+      scheduling: {
+        ...configuration.scheduling,
+        workdays: [],
+        hours: ["09:00", "25:00"],
+        closures: [
+          { from: "2027-08-01", to: "2027-08-15" },
+          { from: "2027-12-24", to: "2027-12-20" },
+          { from: "1 August", to: "2027-08-15" },
+          { from: "2027-08-01", to: "2027-13-01" },
+        ],
+      },
       referral: { ...configuration.referral, defaultWays: [] },
     })),
   ).toEqual([
@@ -110,6 +120,9 @@ test("names schedules that don't add up, clocks that can't be read and empty lis
     'reminders.quietHours "9pm" is not a time of day (hh:mm)',
     "scheduling.workdays is empty",
     'scheduling.hours "25:00" is not a time of day (hh:mm)',
+    'scheduling.closures "2027-12-24" to "2027-12-20" is not a range of days (yyyy-mm-dd, the first not after the last)',
+    'scheduling.closures "1 August" to "2027-08-15" is not a range of days (yyyy-mm-dd, the first not after the last)',
+    'scheduling.closures "2027-08-01" to "2027-13-01" is not a range of days (yyyy-mm-dd, the first not after the last)',
     "referral.defaultWays is empty",
   ]);
 });
