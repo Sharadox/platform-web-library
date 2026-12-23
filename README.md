@@ -620,7 +620,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
 - **Shared pieces** (no state, safe on the server): **`task-card`** `TaskCard({ locale, id, name, state, job?,
 client?, item?, photo?, deadline?, urgent?, priority?, audience?, blockers?, materials?, actions? })`;
   **`task-strip`** `TaskStrip({ locale, tasks, currentId?, label? })` and `arrangeTaskStrip(tasks)` (columns by
-  dependency, left to right); **`blocker-list`** `BlockerList({ locale, audience, blockers })` and
+  dependency, left to right; sideways in its own scroll on a phone, wrapped onto more rows on a desktop, never cut
+  off at the right); **`blocker-list`** `BlockerList({ locale, audience, blockers })` and
   `describeBlocker(blocker, audience, locale)` ("Waiting for Linen From the Supplier", "Waiting for Your Approval");
   **`material-location`** `MaterialLocation({ locale, name, state, quantity?, expectedOn?, warehouse?, code?, href? })`
   with **`storage-location-path`** `storageLocationPath(locale, labelCode)` (`/<locale>/stock/location/<label code>`,

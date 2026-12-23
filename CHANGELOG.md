@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.36
+
+A job's task strip wraps onto more rows on a desktop, so no task is cut off at the card's right edge; on a phone it still scrolls sideways in its own box.
+
 ## 0.3.35
 
 Every page's response ends: no fallback waits on a promise that never settles (feed, schedule, stock, finance, referrals, a job's pages, payment requests). A job's payments, invoices and visits, the schedule's calendar, the feed's work types and materials read what their operations really answer. A job's page and a client's job page list their own sections in the side menu, without the Jobs heading over a job. A document's file link never prefetches.
