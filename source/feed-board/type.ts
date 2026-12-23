@@ -24,6 +24,11 @@ export interface FeedBoardProperties {
   /** Whether the person may put a task first (`priority:write`); without it, Put First is refused at once. */
   mayPutFirst: Promise<boolean>;
   /**
+   * Whether the person may add a note to a task (`task:write`, or their own as `assigned-task:write`): More's Add Note,
+   * through `task-update`; without it, none.
+   */
+  mayNote?: Promise<boolean>;
+  /**
    * Each task's materials by task id (`readFeedMaterials`), on their way: drawn under each task once they come in;
    * without it, none.
    */

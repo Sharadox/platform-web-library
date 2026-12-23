@@ -25,6 +25,15 @@ afterEach(() => {
   form = undefined;
 });
 
+/** The figures as printed, but the PDF. */
+const DRAFT_FIGURES = {
+  number: "FR 2026/120",
+  atcud: "JJ37GTBF-120",
+  issuedOn: "2026-12-21",
+  total: { amount: 18500, currency: "EUR" },
+  tax: { amount: 3459, currency: "EUR" },
+};
+
 const FIGURES = {
   number: "FR 2026/120",
   atcud: "JJ37GTBF-120",
@@ -133,4 +142,61 @@ test("nothing for an account that may not record, nor when no draft waits for on
     ),
   );
   expect(document.body.textContent).toBe("");
+});
+
+test("Save Draft keeps the figures typed before the PDF is there (invoice-draft-save), and they fill the form again", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ result: null }));
+  const saved = {
+    ...RECORDED_DRAFT_INVOICE,
+    total: FIGURES.total,
+    tax: FIGURES.tax,
+    issuedOn: FIGURES.issuedOn,
+    recordedDraft: { number: FIGURES.number, atcud: FIGURES.atcud },
+  };
+  await act(async () =>
+    render(
+      <DraftInvoiceRecord
+        locale="en"
+        perform={perform}
+        currency="EUR"
+        today="2026-12-21"
+        invoices={Promise.resolve({ items: [saved], nextCursor: null })}
+        names={Promise.resolve(PARTY_NAMES)}
+        allowed={Promise.resolve(true)}
+      />,
+    ),
+  );
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Record / })));
+  const figures = DRAFT_FIGURES;
+  expect(form!.draft).toEqual(figures);
+  let answer: unknown;
+  await act(async () => {
+    answer = await form!.onDraftSave!({
+      kind: "invoice",
+      customerPartyId: "ignored",
+      ...figures,
+      number: "FR 2026/121",
+    });
+  });
+  expect(answer).toBeNull();
+  expect(perform).toHaveBeenLastCalledWith("invoice-draft-save", {
+    draftInvoiceId: saved.id,
+    ...figures,
+    number: "FR 2026/121",
+  });
+  expect(refresh).toHaveBeenCalled();
+  // Still waiting for its PDF: the row stays.
+  expect(screen.getByRole("button", { name: /^Record / })).toBeTruthy();
+});
+
+test("a draft without saved figures fills nothing; a refused Save Draft is answered for the form to say", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ reason: "number-invalid" }));
+  await draw(perform);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Record / })));
+  expect(form!.draft).toBeUndefined();
+  const figures = DRAFT_FIGURES;
+  expect(await form!.onDraftSave!({ kind: "invoice", customerPartyId: "ignored", ...figures })).toEqual({
+    reason: "number-invalid",
+  });
+  expect(refresh).not.toHaveBeenCalled();
 });

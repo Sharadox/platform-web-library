@@ -250,3 +250,27 @@ test("the fixture's work types and materials are what their operations answer", 
     expect(materials).toEqual(pageOf("task-material-list", materials.items));
   }
 });
+
+test("Add Note in the feed's More menu for whoever may write tasks (task:write or assigned-task:write), never for others", async () => {
+  const page = (denied: string[]) =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FeedPage
+          screen={createFixtureScreen({ results: { "feed-read": ANSWER }, denied })}
+          filter={EMPTY_FEED_FILTER}
+        />
+      </ToastProvider>,
+    );
+  const more = async () => {
+    await act(async () => screen.getByRole("button", { name: "More" }).click());
+    return screen.queryByRole("menuitem", { name: "Add Note" });
+  };
+  await act(async () => page(["task:write"]));
+  expect(await more()).toBeTruthy();
+  cleanup();
+  await act(async () => page(["assigned-task:write"]));
+  expect(await more()).toBeTruthy();
+  cleanup();
+  await act(async () => page(["task:write", "assigned-task:write"]));
+  expect(await more()).toBeNull();
+});

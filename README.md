@@ -583,7 +583,8 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
   `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
-  prefetches: **`file-link`** `FileLink` (for `Button`'s `link`) and `isFileAddress(href)`.
+  prefetches: file-web-library's `FileLink` (`@sharadox/file-web-library/file-link`, for `Button`'s `link`) and
+  `isFileAddress(href)` (`@sharadox/file-web-library/file-address`).
 
 ```ts
 // src/app/action/platform.ts
@@ -614,7 +615,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
   refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips), `task-material-list` (`readFeedMaterials`: each task's materials under it, one read per job),
   `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
-  only with `priority:write`) and `time-entry-start` (only with
+  only with `priority:write`), `task-update` (More's Add Note, `{ taskId, note }`, offered only with `task:write` or
+  `assigned-task:write`: `FeedBoard`'s `mayNote`) and `time-entry-start` (only with
   `staffMemberId`: no operation answers the caller's own staff member yet). It says which work types the feed shows
   (`workTypeIds`: the person's own by default). **`feed-board`** `FeedBoard` and `FeedBoardFallback({ locale, feed })` are its browser
   half (the fallback waits on the page's own `feed-read`).
@@ -703,7 +705,8 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   once no longer open), To Invoice (draft documents waiting for the invoicing program; a records-only company's drafts
   each with Record, **`draft-invoice-record`** `DraftInvoiceRecord({ locale, perform, currency, today, invoices, names,
 allowed })`: invoice-web-library's `InvoiceRecordForm` in a dialog, the PDF uploaded as an invoice's document,
-  recorded through `invoice-record` with `draftInvoiceId`), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
+  recorded through `invoice-record` with `draftInvoiceId`; before the PDF is there, Save Draft keeps the figures typed
+  through `invoice-draft-save` (`invoice:create`), and the draft's `recordedDraft` fills the form again), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
   PDF at `/file/<id>.pdf`), Refunds and Disputes, and Exports (a month, the current one on the company's clock by
   default: its SAF-T through `invoice-saft-export`, a provider without it saying the SAF-T comes from the company's
   invoicing program; and its documents and payments as CSV, read page by page). Ways: `payment-request:write|delete`, `payment:create|delete|read`,

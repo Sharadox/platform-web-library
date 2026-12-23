@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.41
+
+This round's development builds, one copy each (account 0.31.2-development.282, file 0.1.7-development.25, interface 0.5.4-development.56, invoice 0.2.6-development.22, work 0.1.7-development.60 and the others). FileLink and isFileAddress come from file-web-library (platform's own file-link is gone). The feed's More menu has Add Note (task-update) for whoever may write tasks. To Invoice's Record form has Save Draft (invoice-draft-save, invoice:create) and fills in a draft's saved figures.
+
 ## 0.3.40
 
 Refund asks to Confirm It's You and tries again; Make a Quotation links a lead to its client (found by Email, chosen or added); a refund before its payment's document is recorded queues its credit note; lists refresh after actions; notes, feed and item labels load; payments, configuration and client invoices show names; referrers start at Your Referrals; on phones the areas live in the site's menu; titles once; a stored file's Open link never prefetches.

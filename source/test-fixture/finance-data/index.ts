@@ -142,6 +142,7 @@ const invoice = (fields: Partial<InvoiceSummary> & Pick<InvoiceSummary, "id">): 
   externalId: "112",
   permalinkToken: null,
   fileId: "018f0000-0000-7000-8000-00000000d901",
+  recordedDraft: null,
   creditedInvoiceId: null,
   paidInvoiceId: null,
   credited: euro(0),
@@ -190,6 +191,7 @@ export const DRAFT_INVOICES: InvoiceSummary[] = [
     atcud: null,
     externalId: null,
     fileId: null,
+    recordedDraft: null,
   }),
 ];
 

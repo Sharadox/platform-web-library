@@ -40,6 +40,9 @@ function settled<Value>(value: Value): Promise<Value> {
 
 const NOTHING = async (): Promise<ScreenAnswer> => null;
 
+/** No way to add notes, already settled. */
+const NO_NOTE = settled(false);
+
 /** The date range's words. */
 const rangeWords = (locale: PlatformLocale) => ({
   chooseDates: FEED_WORDS.filter.chooseDates[locale],
@@ -175,7 +178,7 @@ function TaskMaterials({
  * address (`router.replace`, so the page reads `feed-read` again with them; the feed shows busy meanwhile); the
  * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
  * with every change through the registry by name (`task-start`, `task-finish`, `task-hold`, `task-resume`,
- * `task-first-put`, `time-entry-start`), the page's data read again once each is done, and each task's materials
+ * `task-first-put`, `time-entry-start`, and `task-update` for More's Add Note with `mayNote`), the page's data read again once each is done, and each task's materials
  * under it (`materials`, as they come in). Its sections are the side
  * menu's Now, Next, On Hold and Assigned to Others. Never a Role filter.
  *
@@ -192,6 +195,7 @@ export function FeedBoard({
   timer,
   mayTime,
   mayPutFirst,
+  mayNote,
   staffMemberId,
   materials,
   filter: given,
@@ -203,6 +207,7 @@ export function FeedBoard({
   const peopleNames = use(people);
   const timing = use(mayTime);
   const ordering = use(mayPutFirst);
+  const noting = use(mayNote ?? NO_NOTE);
   const router = useRouter();
   const path = usePathname();
   const board = useSectionIds(locale);
@@ -345,6 +350,7 @@ export function FeedBoard({
             onHold={(taskId, reason) => run("task-hold", { taskId, reason })}
             onResume={(taskId) => run("task-resume", { taskId })}
             {...(ordering ? { onPutFirst: (taskId: string) => run("task-first-put", { taskId }) } : {})}
+            {...(noting ? { onNoteAdd: (taskId: string, note: string) => run("task-update", { taskId, note }) } : {})}
             {...(staffMemberId && timing ? { onTimerStart: startTimer } : {})}
           />
         )}
