@@ -1,3 +1,4 @@
+import type { PlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory/type";
 import type { Access } from "@sharadox/account-web-library/access-read/type";
 import type { Way } from "@sharadox/account-web-library/way/type";
 import type { IdentifierWords } from "@sharadox/interface-web-library/identifier-words/type";
@@ -32,4 +33,6 @@ export interface PlatformScreenInput {
   locale: PlatformLocale;
   /** The site's `"use server"` action calling `performPlatformOperation` with the session's Access. */
   perform: PlatformPerform;
+  /** The request's memory, when another part of the page (its menu) shares it; else the screen makes its own. */
+  memory?: PlatformCallMemory;
 }

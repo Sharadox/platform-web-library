@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.46
+
+Faster pages and server starts: the menu asks every area's way at once (account-web-library 0.31.4's mayEach: 9 statements instead of 145), onAccountPath sends one statement besides its work's in its own transaction (three before), the migration check reads every library's records in two statements (22 before), and account-web-library 0.31.4 sets the platform up again with few statements (the start's preparation went from about 1,400 statements to about 220). readPlatformAreaKeys and createPlatformScreen take the request's PlatformCallMemory, so a page's menu and body ask each way once.
+
 ## 0.3.45
 
 Uses the newest development builds (web-library 0.12.1-development.75, account-web-library 0.31.3-development.285 and the libraries below them), so the Luis Pires Decor sites install one copy of each.

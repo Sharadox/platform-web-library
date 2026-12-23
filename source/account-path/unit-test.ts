@@ -50,3 +50,33 @@ test("a failing statement in the work is the error told, not the path's", async 
   ).rejects.toThrow(/missing_table/);
   expect(await path(memory.database)).toBe(PLATFORM_SEARCH_PATH);
 });
+
+// Every read of a page asks the account system through here: outside a transaction, its own transaction's end puts
+// the path back by itself (a `set_config(…, true)` lasts until then), so it needs one statement besides the work's,
+// not three (each a round trip to the database).
+test("outside a transaction it sends one statement besides the work's, and the commit puts the path back", async () => {
+  const sent: string[] = [];
+  let prototype = Object.getPrototypeOf(memory.database.getExecutor()) as Record<string, unknown> | null;
+  while (prototype && !Object.hasOwn(prototype, "executeQuery")) prototype = Object.getPrototypeOf(prototype);
+  const original = prototype!.executeQuery as (...input: unknown[]) => unknown;
+  prototype!.executeQuery = function (this: unknown, ...input: unknown[]) {
+    sent.push((input[0] as { sql: string }).sql);
+    return original.apply(this, input);
+  };
+  try {
+    expect(await onAccountPath(memory.database, (database) => path(database))).toBe(ACCOUNT_SEARCH_PATH);
+  } finally {
+    prototype!.executeQuery = original;
+  }
+  expect(sent).toHaveLength(2);
+  expect(await path(memory.database)).toBe(PLATFORM_SEARCH_PATH);
+});
+
+test("inside a transaction too, a failing statement in the work is the error told", async () => {
+  await expect(
+    inTransaction(memory.database, (transaction) =>
+      onAccountPath(transaction, (database) => sql`select * from missing_table`.execute(database)),
+    ),
+  ).rejects.toThrow(/missing_table/);
+  expect(await path(memory.database)).toBe(PLATFORM_SEARCH_PATH);
+});
