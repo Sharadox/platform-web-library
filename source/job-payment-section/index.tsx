@@ -43,7 +43,7 @@ export function JobPaymentSection({
   const cancel = use(mayCancel);
   const refund = use(mayRefund);
   const record = use(mayRecord);
-  const call = useJobCall(perform);
+  const call = useJobCall(perform, locale, PAYMENT_WORDS.refusal);
   const router = useRouter();
   // Record Payment's data, read only for an account that may record.
   const recordable = record && payers ? { requests: use(requests), payers: use(payers) } : null;

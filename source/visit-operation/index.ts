@@ -5,6 +5,8 @@ import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
 import { readTaskSummaries } from "@sharadox/work-web-library/task-summary-read";
 import { createScheduleOperations } from "@sharadox/schedule-web-library/schedule-operation";
 import { readAppointment } from "@sharadox/schedule-web-library/appointment-read";
+import { updateJob } from "@sharadox/work-web-library/job-update";
+import { readClientAddress } from "@sharadox/platform-web-library/client-address-read";
 import { readTaskPlaces } from "@sharadox/platform-web-library/task-job-read";
 import { isOpenJob, OPEN_JOB_STATES } from "@sharadox/platform-web-library/platform-scope";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
@@ -15,6 +17,18 @@ type Database = Kysely<PlatformDatabase>;
 type Options = Pick<PlatformOptions, "schedule" | "workOperations">;
 
 const id = z.uuid();
+
+/** A job's client's address, set as the job's (`readClientAddress`), or null while the client has none. */
+async function clientAddressOf(database: Database, jobId: string) {
+  const { client_party_id } = await database
+    .selectFrom("job")
+    .select("client_party_id")
+    .where("id", "=", jobId)
+    .executeTakeFirstOrThrow();
+  const addressId = await readClientAddress(database, client_party_id);
+  if (addressId !== null) await updateJob(database as never, { jobId, addressId });
+  return addressId;
+}
 
 /** The open visit tasks: of a visit task type, neither finished nor canceled. */
 function listOpenVisitTasks(database: Database) {
@@ -93,7 +107,8 @@ async function listVisitTasks(
  * - `task-visit-list`: the open visit tasks of open jobs (`OPEN_JOB_STATES`), each titled "<task type> · <job
  *   number>" in the reader's language, with its client's name, the day it can be done and its standing appointment;
  * - `task-appointment-create`: books a visit task's appointment through schedule-web-library's `appointment-create`
- *   (a time, or slots for the client to choose from), at the job's address unless another is given, once while it
+ *   (a time, or slots for the client to choose from), at the job's address unless another is given (else its
+ *   client's, which becomes the job's: `readClientAddress`), once while it
  *   stands (a canceled one is replaced).
  *
  * Each is `{ name, way, description, input, output, run }`, as the domain libraries' operations, for the registry.
@@ -128,7 +143,7 @@ export function createVisitOperations(options: Options, server: Pick<PlatformSer
       name: "task-appointment-create",
       way: "create" as const,
       description:
-        "Books a visit task's appointment: with its time (planned, to be confirmed) or slots for the client to choose from (tentative), booking teams, people and vehicles, at the job's address unless another is given. Refusals: task-missing, task-not-visit, task-appointment-exists (one stands already: cancel it first), address-missing, and appointment-create's (time-invalid, conflicts).",
+        "Books a visit task's appointment: with its time (planned, to be confirmed) or slots for the client to choose from (tentative), booking teams, people and vehicles, at the job's address unless another is given (a job without one takes its client's first address, which becomes the job's). Refusals: task-missing, task-not-visit, task-appointment-exists (one stands already: cancel it first), address-missing (neither the job nor its client has an address), and appointment-create's (time-invalid, conflicts).",
       input,
       output: create.output,
       run: (database: Database, { taskId, addressId, ...rest }: { taskId: string; addressId?: string }) =>
@@ -158,8 +173,10 @@ export function createVisitOperations(options: Options, server: Pick<PlatformSer
                 .where("job_id", "=", jobId)
                 .executeTakeFirst()
             )?.address_id;
-          if (address === undefined) throw new WorkRefusal("address-missing", { jobId });
-          const appointment = await create.run(transaction as never, { ...rest, addressId: address } as never);
+          // A job without an address is visited at its client's, which becomes the job's.
+          const visited = address ?? (await clientAddressOf(transaction, jobId));
+          if (visited === null) throw new WorkRefusal("address-missing", { jobId });
+          const appointment = await create.run(transaction as never, { ...rest, addressId: visited } as never);
           if (link) await transaction.deleteFrom("task_appointment").where("id", "=", link.id).execute();
           await transaction
             .insertInto("task_appointment")

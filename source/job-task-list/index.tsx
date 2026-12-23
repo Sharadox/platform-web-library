@@ -117,6 +117,7 @@ export function JobTaskList({
           <div className={styles.add}>
             <Select
               label={say(JOB_WORDS.task.taskType, locale)}
+              placeholder={say(JOB_WORDS.task.chooseTaskType, locale)}
               options={Object.entries(names).map(([value, label]) => ({ value, label }))}
               value={taskType}
               onChange={setTaskType}
@@ -189,6 +190,7 @@ export function JobTaskList({
                     <div className={styles.add}>
                       <Select
                         label={say(JOB_WORDS.item.addDependency, locale)}
+                        placeholder={say(JOB_WORDS.task.chooseTask, locale)}
                         options={offered.map((other) => ({ value: other.id, label: where(other) }))}
                         value={choice[task.id] ?? ""}
                         onChange={(value) => setChoice((known) => ({ ...known, [task.id]: value }))}

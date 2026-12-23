@@ -27,6 +27,26 @@ test("the approval with Approve and Reject", async () => {
   expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
 });
 
+test("the client adds their files to the approval (a photo of the room, a fabric they like) and sees them", async () => {
+  const asked: unknown[] = [];
+  await draw({
+    "approval-read": WORK_APPROVAL,
+    "file-list": (input: unknown) => {
+      asked.push(input);
+      return {
+        items: [{ fileId: "f1", contentType: "image/jpeg", byteSize: 2048, originalName: "fabric.jpg" }],
+        nextCursor: null,
+      };
+    },
+    "file-read": { address: "https://bucket.invalid/f1" },
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(asked).toEqual([{ thing: "approval", thingId: WORK_APPROVAL.id }]);
+  const files = screen.getByRole("region", { name: "Files" });
+  expect(files.textContent).toContain("fabric.jpg");
+  expect(files.querySelector("button")?.textContent).toContain("Add Files");
+});
+
 test("a change order's approval reads its change order", async () => {
   const asked: unknown[] = [];
   await draw({

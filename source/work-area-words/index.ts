@@ -67,6 +67,10 @@ export const WORK_AREA_WORDS = {
       en: "The quotations of this job and the terms you accepted.",
       pt: "Os orçamentos deste trabalho e as condições que aceitou.",
     },
+    approvalFile: {
+      en: "Photos and documents for this approval. Add yours (a room, a fabric you like, a plan): we see them at once.",
+      pt: "Fotografias e documentos para esta aprovação. Adicione as suas (uma divisão, um tecido de que gosta, uma planta): vemo-las de imediato.",
+    },
     file: {
       en: "Photos and documents of this job. Add yours (a room, a fabric you like, a plan): we see them at once.",
       pt: "Fotografias e documentos deste trabalho. Adicione as suas (uma divisão, um tecido de que gosta, uma planta): vemo-las de imediato.",

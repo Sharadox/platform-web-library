@@ -14,7 +14,7 @@ function View({
   perform,
   people,
 }: Omit<TeamViewProperties, "resources"> & { people: readonly CalendarResource[] }) {
-  const handlers = useMemo(() => scheduleHandlers(perform), [perform]);
+  const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <TeamSection
       locale={locale}

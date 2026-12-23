@@ -50,7 +50,7 @@ test("no pieces yet says so", async () => {
   expect(screen.getByText("No Pieces Yet")).toBeTruthy();
 });
 
-test("a step waiting for another names it, by its task type", async () => {
+test("a step waiting for another says so once, in the steps (after it, by its task type), never again below", async () => {
   const [first, second] = [WORK_TASKS[0]!, WORK_TASKS[1]!];
   await draw(
     [WORK_ITEMS[0]!],
@@ -66,5 +66,7 @@ test("a step waiting for another names it, by its task type", async () => {
       },
     ],
   );
-  expect(screen.getByText("Waiting for Strip Old Fabric")).toBeTruthy();
+  expect(screen.queryByText("Waiting for Strip Old Fabric")).toBeNull();
+  expect(screen.queryByText(/^Waiting for/)).toBeNull();
+  expect(screen.getByText(/After Strip Old Fabric/)).toBeTruthy();
 });

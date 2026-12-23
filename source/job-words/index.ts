@@ -82,6 +82,16 @@ export const JOB_WORDS = {
     chooseClient: { en: "Choose a client first.", pt: "Escolha primeiro um cliente." },
     typeTitle: { en: "Type a title.", pt: "Escreva um título." },
   },
+  address: {
+    change: { en: "Change Address", pt: "Alterar Morada" },
+    choose: { en: "Choose an Address", pt: "Escolha uma Morada" },
+    another: { en: "Another Address", pt: "Outra Morada" },
+    line1: { en: "Street and Number", pt: "Rua e Número" },
+    line2: { en: "Floor, Door or Building", pt: "Andar, Porta ou Edifício" },
+    postalCode: { en: "Postal Code", pt: "Código Postal" },
+    locality: { en: "Locality", pt: "Localidade" },
+    countryCode: { en: "Country Code", pt: "Código do País" },
+  },
   summary: {
     client: { en: "Client", pt: "Cliente" },
     state: { en: "State", pt: "Estado" },
@@ -149,6 +159,8 @@ export const JOB_WORDS = {
   task: {
     add: { en: "Add Task", pt: "Adicionar Tarefa" },
     taskType: { en: "Task Type", pt: "Tipo de Tarefa" },
+    chooseTaskType: { en: "Choose a Task Type", pt: "Escolha um Tipo de Tarefa" },
+    chooseTask: { en: "Choose a Task", pt: "Escolha uma Tarefa" },
     added: { en: "Task added.", pt: "Tarefa adicionada." },
     task: { en: "Task", pt: "Tarefa" },
     noJobTasks: { en: "No Job Tasks", pt: "Sem Tarefas do Trabalho" },
@@ -209,7 +221,20 @@ export const JOB_WORDS = {
       pt: "As visitas de medição, recolha, entrega e instalação marcadas para este trabalho aparecem aqui.",
     },
   },
+  note: {
+    notes: { en: "Notes", pt: "Notas" },
+    note: { en: "Note", pt: "Nota" },
+    none: { en: "No notes yet.", pt: "Ainda sem notas." },
+    add: { en: "Add Note", pt: "Adicionar Nota" },
+    added: { en: "Note added.", pt: "Nota adicionada." },
+  },
   referral: {
+    set: { en: "Set Code", pt: "Definir Código" },
+    code: { en: "Referral Code", pt: "Código de Recomendação" },
+    apply: { en: "Apply", pt: "Aplicar" },
+    applied: { en: "Code applied.", pt: "Código aplicado." },
+    remove: { en: "Remove Code", pt: "Remover Código" },
+    removed: { en: "Code removed.", pt: "Código removido." },
     none: { en: "No Referral", pt: "Sem Recomendação" },
     noneText: {
       en: "No referral code brought this job.",

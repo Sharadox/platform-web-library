@@ -139,6 +139,12 @@ export interface PlatformDocuments {
 }
 
 /** What a company declares to run the platform; `preparePlatform` keeps the database in step with it. */
+/** A time the company is closed: its first and last day (`yyyy-mm-dd`, inclusive). */
+export interface PlatformClosure {
+  from: string;
+  to: string;
+}
+
 export interface PlatformConfiguration {
   /**
    * The account system's Applications: the platform's own and the one people sign in on (its parent), and the start
@@ -230,7 +236,17 @@ export interface PlatformConfiguration {
     /** When documents are issued: for each payment received, when a request is sent, or by Finance. */
     issueOn: "payment" | "request" | "manual";
   };
-  scheduling: { workdays: Weekday[]; hours: [string, string]; slotMinutes: number; slotsOffered: number };
+  scheduling: {
+    workdays: Weekday[];
+    hours: [string, string];
+    slotMinutes: number;
+    slotsOffered: number;
+    /**
+     * The days the company is closed (holidays), each from its first to its last day (`yyyy-mm-dd`, inclusive, in the
+     * company's time zone): the slots suggested start on the first open day after one.
+     */
+    closures?: PlatformClosure[];
+  };
   /** A new supplier order's number prefix (`PO-`). */
   supplierOrderNumberPrefix?: string;
   /** Test accounts for previews, with their platform Roles (made only off production). */

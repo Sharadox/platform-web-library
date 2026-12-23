@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/platform-web-library",
-  "version": "0.3.38",
+  "version": "0.3.39",
   "description": "A generic work-management platform for web applications: quotations, jobs, tasks, stock, payments, invoices and teams composed from the domain libraries, with its screens, API and migrations, configured per company.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -90,10 +90,10 @@
     "@sharadox/reminder-web-library": "0.2.1-development.12",
     "@sharadox/schedule-web-library": "0.2.4-development.19",
     "@sharadox/scroll-web-library": "0.7.4-development.55",
-    "@sharadox/stock-web-library": "0.1.3-development.13",
+    "@sharadox/stock-web-library": "0.1.4-development.16",
     "@sharadox/time-web-library": "0.5.0-development.65",
     "@sharadox/web-library": "^0.11.1",
-    "@sharadox/work-web-library": "0.1.5-development.54",
+    "@sharadox/work-web-library": "0.1.6-development.57",
     "kysely": "^0.28.21",
     "zod": "^4.6.7"
   },

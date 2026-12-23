@@ -5,6 +5,7 @@ import { INVOICE_WORDS } from "@sharadox/invoice-web-library/invoice-words";
 import { REFERRAL_WORDS } from "@sharadox/referral-web-library/referral-words";
 import { SCHEDULE_WORDS } from "@sharadox/schedule-web-library/schedule-words";
 import { PARTY_WORDS } from "@sharadox/party-web-library/party-words";
+import { REFUSAL_WORDS } from "@sharadox/platform-web-library/refusal-words";
 import type { PlatformLocale, PlatformText } from "@sharadox/platform-web-library/platform-words/type";
 
 /**
@@ -87,9 +88,10 @@ export const PLATFORM_WORDS = {
   },
 } as const satisfies Record<string, Record<string, PlatformText>>;
 
-/** Every refusal table, the platform's first: a reason is explained by the first that knows it. */
+/** Every refusal table, the platform's first (then `REFUSAL_WORDS`): a reason is explained by the first that knows it. */
 const REFUSALS: readonly Readonly<Record<string, PlatformText>>[] = [
   PLATFORM_WORDS.refusal,
+  REFUSAL_WORDS,
   WORK_WORDS.refusal,
   STOCK_WORDS.refusal,
   PAYMENT_WORDS.refusal,

@@ -12,7 +12,7 @@ import type { VehicleViewProperties } from "@sharadox/platform-web-library/vehic
  * <VehicleView locale="en" vehicles={vehicles} perform={screen.perform} />
  */
 export function VehicleView({ locale, vehicles, perform }: VehicleViewProperties) {
-  const handlers = useMemo(() => scheduleHandlers(perform), [perform]);
+  const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <VehicleSection
       locale={locale}

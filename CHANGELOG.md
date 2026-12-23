@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.39
+
+Jobs take their client's address (and Change Address on the job, typed addresses joining the client); screens' times reach operations as text; every refusal the libraries give has words in English and Portuguese, and the schedule, job and quotation actions show them; the workshop sees a job's Summary without the client; Set Code and Remove Code on a job before acceptance, and a coupon field on a sent quotation; a job's notes with Add Note on the job and item pages; Add Approval shows the approval at once; offered slots start after the company's closures (scheduling.closures); task types named for the workshop; a step's wait said once; files on the client's approval page; work-web-library and stock-web-library development builds.
+
 ## 0.3.38
 
 The workshop (assigned-task:write) adds notes to the open jobs and their tasks it sees (job-note-add, task-update scoped by openJob).
