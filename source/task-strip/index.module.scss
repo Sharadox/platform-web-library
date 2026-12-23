@@ -1,6 +1,9 @@
 @use "style/platform" as *;
 
-/* Sideways inside itself, with room for the focus ring and the mark, so the page never scrolls sideways. */
+/*
+ * Sideways inside itself on a phone (under the finger), with room for the focus ring and the mark, so the page never
+ * scrolls sideways; on a desktop it wraps onto more rows instead, so no task is cut off at the card's right edge.
+ */
 :where(.strip) {
   width: 100%;
   min-width: 0;
@@ -73,4 +76,16 @@
   color: $soft;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/* A desktop: the steps wrap onto more rows, each task still saying what it comes after (no line from row to row). */
+@media (min-width: 900px) {
+  :where(.steps) {
+    flex-wrap: wrap;
+    row-gap: 16px;
+    width: auto;
+  }
+  :where(.step) + :where(.step)::before {
+    display: none;
+  }
 }
