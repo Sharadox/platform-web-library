@@ -8,6 +8,14 @@ import type { PlatformPerform } from "@sharadox/platform-web-library/platform-sc
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+/** Reading the page again: done at once, unless a test holds it (`refreshing.until`). */
+const refreshing = vi.hoisted(() => ({ until: Promise.resolve() }));
+vi.mock("@sharadox/platform-web-library/page-refresh", () => ({
+  usePageRefresh: () => () => {
+    navigation.refresh();
+    return refreshing.until;
+  },
+}));
 
 const shown: ReferralCodeSectionProperties[] = [];
 vi.mock("@sharadox/referral-web-library/referral-code-section", () => ({
@@ -137,4 +145,23 @@ test("while the data is on its way: the section without actions", async () => {
     ),
   );
   expect(screen.getByText("Waiting")).toBeTruthy();
+});
+
+test('a code added answers (so Add Code\'s loader ends and "Code added." shows) only once the list is drawn again', async () => {
+  const section = await draw(vi.fn<PlatformPerform>(async () => ({ result: CODES[0] })));
+  let drawn: () => void = () => {};
+  refreshing.until = new Promise((resolve) => (drawn = resolve));
+  let answered = false;
+  const answer = section.onCreate!({ ...VALUE, code: "MARIA10", referrerPartyId: REFERRERS[0]!.value }).then(
+    (given) => {
+      answered = true;
+      return given;
+    },
+  );
+  await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalledTimes(1));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(answered).toBe(false);
+  drawn();
+  expect(await answer).toBeNull();
+  refreshing.until = Promise.resolve();
 });

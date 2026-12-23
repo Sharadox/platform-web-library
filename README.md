@@ -590,7 +590,8 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
 - **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform, memory? })` → `PlatformScreen`
   (`memory`: the request's, when its menu shares it; else its own)
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
-  site's server action; the configuration's `words` in the locale; `may(action, way)`), and
+  site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `may(action,
+way)`), and
   `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
@@ -906,9 +907,15 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   the lead's name and Email, `party-create`; the party made a client
   (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<id>`), Follow Up
   (`lead-follow-up-add`, the date in the company's time zone), Follow-Up Done and Mark as Lost (`lead-lose`). Pieces:
-  `LeadListView`, `LeadAddView`, `nameLeads(page, readName, locale?)` (with a locale, each text's booking form
-  labels in that language: **`lead-text-translate`** `translateLeadText(text, locale)`, "Pedidos:" → "Requests:",
-  "Língua: en" → "Language: English"; the visitor's message after the first empty line stays as it is).
+  `LeadListView` (`requests?` for the pages read in the browser), `LeadAddView`, `nameLeads(page, readName, locale?,
+requests?)` (with a locale, each text's booking form labels in that language: **`lead-text-translate`**
+  `translateLeadText(text, locale, requests?)`, "Pedidos:" → "Requests:", "Língua: en" → "Language: English", and
+  each request named in it, "Pedidos: sofas" → "Requests: Sofas & Armchairs", by key or by an older lead's name, from
+  **`lead-request-name-read`** `readLeadRequestNames(words, locale)`, the configuration's
+  `platform.lead_request.<key>` words in every locale; the visitor's message after the first empty line stays as it
+  is). Every change's notification shows once the page, read again, is drawn (**`page-refresh`** `usePageRefresh()`:
+  `router.refresh()` in a transition, answering once the new data is drawn; also the feed's and the referral
+  codes' changes).
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's

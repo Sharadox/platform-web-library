@@ -3,6 +3,7 @@ import { LeadAddView } from "@sharadox/platform-web-library/lead-add-view";
 import { LeadListView } from "@sharadox/platform-web-library/lead-list-view";
 import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { nameLeads } from "@sharadox/platform-web-library/lead-view-read";
+import { readLeadRequestNames } from "@sharadox/platform-web-library/lead-request-name-read";
 import { LEAD_SECTIONS } from "@sharadox/platform-web-library/lead-words";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
@@ -13,7 +14,8 @@ import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-pag
 
 /**
  * The Leads area's page body (`/<locale>/lead`): Add Lead first, then New, Following Up, Quoted and Lost
- * (`LEAD_SECTIONS`), each its state's leads (`lead-list`, with each Party's name from `party-read`) on
+ * (`LEAD_SECTIONS`), each its state's leads (`lead-list`, with each Party's name from `party-read`, and the booking
+ * form's lines and requests in the screen's language, from the configuration's words: `readLeadRequestNames`) on
  * lead-web-library's cards, with Make a Quotation (the client and a draft job, the lead linked, then the job's page),
  * Follow Up and Lost for an account that may change leads.
  *
@@ -23,6 +25,8 @@ import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-pag
  */
 export function LeadPage({ screen, timeZone, now = new Date() }: LeadPageProperties) {
   const { locale, perform } = screen;
+  // The booking form's requests named in the locale, whatever language wrote them.
+  const requests = readLeadRequestNames(screen.allWords ?? { [locale]: screen.words }, locale);
   const writable = screen.may("lead", "write");
   const quotable = Promise.all([screen.may("client", "write"), screen.may("job", "create")]).then((ways) =>
     ways.every(Boolean),
@@ -33,7 +37,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
       screen,
       page.items.flatMap(({ partyId }) => (partyId ? [partyId] : [])),
     );
-    return nameLeads(page, async (partyId) => names[partyId] ?? null, locale);
+    return nameLeads(page, async (partyId) => names[partyId] ?? null, locale, requests);
   };
   return (
     <>
@@ -60,6 +64,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
             writable={writable}
             quotable={quotable}
             perform={perform}
+            requests={requests}
           />
         </PlatformSection>
       ))}

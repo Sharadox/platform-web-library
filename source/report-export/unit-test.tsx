@@ -32,10 +32,12 @@ const draw = async (perform: PlatformPerform, more: Partial<React.ComponentProps
 
 const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-test("the month before's time, payments and documents, each through its export, saved as the server names it", async () => {
+// In December, December so far (it was November, the month before, until 2026-12-23's run).
+test("this month's time, payments and documents (so far), each through its export, saved as the server names it", async () => {
   const perform = vi.fn<PlatformPerform>(async (name) => file(`${name}.csv`));
   const { save } = await draw(perform);
-  const span = { from: "2026-12-01", to: "2026-12-31", locale: "en" };
+  expect(screen.getByRole("combobox", { name: "Month" }).textContent).toContain("January 2027");
+  const span = { from: "2027-01-01", to: "2027-01-31", locale: "en" };
   await press("Download Time per Person");
   expect(perform).toHaveBeenLastCalledWith("report-time-export", span);
   expect(save).toHaveBeenLastCalledWith("report-time-export.csv", "a,b\n");

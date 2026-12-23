@@ -41,3 +41,17 @@ test("a text without the form's lines, or a label it doesn't know, stays as it i
   expect(translateLeadText("Please call me tomorrow.", "en")).toBe("Please call me tomorrow.");
   expect(translateLeadText("Cor: azul\nLíngua: de", "en")).toBe("Cor: azul\nLanguage: de");
 });
+
+// The booking form's choices by key ("Pedidos: sofas, curtains"); older leads have their Portuguese names.
+const REQUESTS = { sofas: "Sofas & Armchairs", "sofás & cadeirões": "Sofas & Armchairs", curtains: "Curtains" };
+
+test("the requests by key, named in the screen's language; old ones by name too; any other as it is", () => {
+  expect(translateLeadText("Pedidos: sofas, curtains\nLíngua: pt", "en", REQUESTS)).toBe(
+    "Requests: Sofas & Armchairs, Curtains\nLanguage: Portuguese",
+  );
+  expect(translateLeadText("Pedidos: Sofás & Cadeirões, Estofos", "en", REQUESTS)).toBe(
+    "Requests: Sofas & Armchairs, Estofos",
+  );
+  // Only the requests line: another line's value that happens to be a key stays.
+  expect(translateLeadText("Local: curtains", "en", REQUESTS)).toBe("Place: curtains");
+});

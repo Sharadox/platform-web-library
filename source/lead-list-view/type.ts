@@ -1,6 +1,7 @@
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { LeadView } from "@sharadox/lead-web-library/lead-card/type";
 import type { LeadState } from "@sharadox/lead-web-library/lead-query/type";
+import type { LeadRequestNames } from "@sharadox/platform-web-library/lead-request-name-read/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
@@ -20,4 +21,6 @@ export interface LeadListViewProperties {
   quotable: Promise<boolean>;
   /** The site's server action. */
   perform: PlatformPerform;
+  /** The leads' requests named in the locale (`readLeadRequestNames`), for the pages read in the browser. */
+  requests?: LeadRequestNames;
 }

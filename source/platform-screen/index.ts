@@ -53,6 +53,7 @@ export function createPlatformScreen({
     locale,
     perform,
     words: server.configuration.words[locale] ?? {},
+    allWords: server.configuration.words,
     read: async <Result>(name: string, input: unknown = {}) => {
       const answer = await runPlatformOperation({ server, registry, access, name, input, memory });
       if (answer.status !== 200) throw new PlatformScreenRefusal(name, answer.refused);
