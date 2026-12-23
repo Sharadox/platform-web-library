@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { JOB_SECTIONS, JobPage } from "@sharadox/platform-web-library/job-page";
 import { answerOf } from "../test-fixture/operation-answer";
@@ -199,4 +199,34 @@ test("the job fixture's payments, invoices and visits are what their operations 
   for (const name of ["job-payment-request-list", "job-invoice-list", "job-appointment-list"]) {
     expect(answerOf(name, results[name])).toBe(results[name]);
   }
+});
+
+test("Payments offers Add Request to an account that may request a payment, due on the first open day", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const after = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const jobScreen = createJobScreen({ changes: { "job-payment-request-create": null } });
+  await renderJob(
+    <JobPage
+      screen={jobScreen}
+      jobId={JOB}
+      currency="EUR"
+      validityDays={30}
+      timeZone="UTC"
+      closures={[{ from: today, to: today }]}
+    />,
+  );
+  fireEvent.click(within(region("Payments")!).getByRole("button", { name: "Add Request" }));
+  // Today is closed: due by default the day after.
+  expect(region("Payments")!.querySelector<HTMLInputElement>('input[name="dueDate"]')!.value).toBe(after);
+  const amount = within(region("Payments")!).getByRole("textbox", { name: "Amount" });
+  fireEvent.change(amount, { target: { value: "25" } });
+  fireEvent.blur(amount);
+  await act(async () => fireEvent.submit(amount.closest("form")!));
+  expect(jobScreen.performed.at(-1)).toEqual({
+    name: "job-payment-request-create",
+    input: { jobId: JOB, amount: { amount: 2_500, currency: "EUR" }, dueDate: after },
+  });
+  cleanup();
+  await open({ denied: ["payment-request:create"] });
+  expect(within(region("Payments")!).queryByRole("button", { name: "Add Request" })).toBeNull();
 });

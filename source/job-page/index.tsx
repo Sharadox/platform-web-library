@@ -161,7 +161,7 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
  * // src/app/[locale]/(platform)/job/[id]/page.tsx
  * return <JobPage screen={screen} jobId={id} currency="EUR" validityDays={30} />;
  */
-export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = "UTC" }: JobPageProperties) {
+export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = "UTC", closures }: JobPageProperties) {
   const { locale, perform, words } = screen;
   const read: JobRead = screen.read;
   const { job, jobId, client, tasks, taskTypes, totals, jobNotes } = readJobParts(screen, id);
@@ -361,6 +361,10 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
             mayCancel={may("payment-request", "delete")}
             mayRefund={may("payment", "delete")}
             mayRecord={may("payment", "create")}
+            mayCreate={may("payment-request", "create")}
+            jobId={id}
+            timeZone={timeZone}
+            {...(closures ? { closures } : {})}
             payers={payers}
           />
         </Section>

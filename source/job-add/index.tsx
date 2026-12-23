@@ -1,5 +1,5 @@
 "use client";
-import { use, useEffect, useMemo, useState } from "react";
+import { Fragment, use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Dialog } from "@sharadox/interface-web-library/dialog";
@@ -20,6 +20,18 @@ interface ClientChoice {
   name: string;
   email: string | null;
 }
+
+/**
+ * An email with places it may break at on a narrow screen: after "+" and "@", and before each ".", so it never breaks
+ * mid-word unless a part alone is wider than the line.
+ */
+const emailBreaks = (email: string) =>
+  email.split(/(?<=[@+])|(?=\.)/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 
 /** How long after the last key the clients are searched. */
 const SEARCH_WAIT_MILLISECONDS = 300;
@@ -122,12 +134,23 @@ export function JobAdd({ locale, perform, allowed }: JobAddProperties) {
             {clients?.map((client) => (
               <Button
                 key={client.id}
+                className={styles.client}
                 look={chosen?.id === client.id ? "primary" : "secondary"}
                 aria-pressed={chosen?.id === client.id}
+                {...(client.email ? { "aria-label": `${client.name} · ${client.email}` } : {})}
                 {...(chosen?.id === client.id ? { icon: "check" as const } : {})}
                 onClick={() => setChosen(client)}
               >
-                {client.email ? `${client.name} · ${client.email}` : client.name}
+                <span className={styles.choice}>
+                  <span className={styles.name} data-client-part="name">
+                    {client.name}
+                  </span>
+                  {client.email && (
+                    <span className={styles.email} data-client-part="email">
+                      {emailBreaks(client.email)}
+                    </span>
+                  )}
+                </span>
               </Button>
             ))}
           </div>

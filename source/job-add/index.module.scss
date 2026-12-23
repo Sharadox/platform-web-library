@@ -15,13 +15,34 @@
   max-height: 240px;
   overflow-y: auto;
   @include scrollbar;
-  // A long name and email wraps inside its button instead of being cut at the dialog's sides.
-  > * {
-    max-width: 100%;
-    padding-block: 8px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+}
+// A client: its name, then its email on a line of its own in the email's own case, wrapping inside the button instead
+// of being cut at the dialog's sides; a rounded card rather than a pill once it takes two lines.
+.client {
+  max-width: 100%;
+  padding-block: 8px;
+  border-radius: $small-radius;
+  text-align: start;
+  white-space: normal;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  overflow-wrap: break-word;
+}
+// Breaks after "+" and "@" and before "." (its <wbr>), and mid-part only when one part alone is wider than the line.
+.email {
+  font-size: 0.875em;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: break-word;
+  opacity: 0.8;
 }
 .soft {
   margin: 0;

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.50
+
+Request a payment for a job by hand: Add Request in the job's Payments (job-payment-request-create, for the job's client, due by default on the first open day). Add a Job shows each client's name and email on two lines, the email in its own case, breaking after + and @ and before dots. Builds of stock, party and schedule whose refusals show on their field.
+
 ## 0.3.49
 
 A worker's job page reads only what the role may (no refused quotation, approval, payment, invoice, visit, referral, time or configuration reads); Record Arrival and Add Material keep their forms as chosen when refused (Record Arrival stays open with its loader while the server answers); Add Job's client buttons wrap long names; the dialog check looks at every element inside each dialog and at 300 px too; the new builds of stock, invoice, party, schedule, payment, referral and work.

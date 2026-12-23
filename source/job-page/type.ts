@@ -1,4 +1,5 @@
 import type { Way } from "@sharadox/account-web-library/way/type";
+import type { PlatformClosure } from "@sharadox/platform-web-library/platform-configuration/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
 import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
 
@@ -20,4 +21,7 @@ export interface JobPageProperties {
   validityDays: number;
   /** The company's time zone (`configuration.company.timeZone`), for the visits' times; UTC unless told. */
   timeZone?: string;
+  /** The company's closures (`configuration.scheduling.closures`): a payment requested by hand is due by default on
+   * the first open day; none unless told. */
+  closures?: readonly PlatformClosure[];
 }

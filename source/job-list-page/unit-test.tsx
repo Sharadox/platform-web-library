@@ -171,6 +171,26 @@ test("Add Job: choose a client and type a title, then the new job opens", async 
   expect(await screen.findByText("Job created.")).toBeTruthy();
 });
 
+test("Add Job: each client shows its name, then its email on a line of its own, breaking after @ and + and before dots", async () => {
+  await open({});
+  const add = await screen.findByRole("button", { name: "Add Job" });
+  await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(add);
+  const dialog = screen.getByRole("dialog", { name: "Add a Job" });
+  fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search Clients" }), { target: { value: "ana" } });
+  const ana = await within(dialog).findByRole("button", {
+    name: "Ana Margarida Ferreira dos Santos · administration+ana@sharadox.com",
+  });
+  // Two lines: the name, then the email as typed (never in capitals), each its own element.
+  const [name, email] = [...ana.querySelectorAll("[data-client-part]")] as HTMLElement[];
+  expect(name!.dataset.clientPart).toBe("name");
+  expect(name!.textContent).toBe("Ana Margarida Ferreira dos Santos");
+  expect(email!.dataset.clientPart).toBe("email");
+  expect(email!.textContent).toBe("administration+ana@sharadox.com");
+  // It may break only at the sensible places: after "+" and "@", and before ".".
+  expect(email!.innerHTML).toBe("administration+<wbr>ana@<wbr>sharadox<wbr>.com");
+});
+
 test("Add Job: no client found, a refused creation and Cancel keep the page", async () => {
   await open({
     results: {

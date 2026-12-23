@@ -168,3 +168,37 @@ test("Record Payment for the job's client or another payer, on a request or the 
   expect(await paymentSection!.onRecord!({ ...money, payerPartyId: ANA })).toEqual({ reason: "amount-invalid" });
   expect(await paymentSection!.onRecord!(money)).toEqual({ reason: "Choose who paid." });
 });
+
+test("Request Payment, for an account that may: a draft for the job's client, due by default on the first open day", async () => {
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const perform = vi.fn<(name: string, input?: unknown) => Promise<{ result: unknown }>>(async () => ({
+    result: null,
+  }));
+  await renderJob(
+    <JobPaymentSection
+      locale="en"
+      perform={perform}
+      currency="EUR"
+      jobId="job-1"
+      timeZone="UTC"
+      closures={[{ from: day(-1), to: day(2) }]}
+      requests={Promise.resolve(PAYMENT_REQUESTS as never)}
+      payments={Promise.resolve(PAYMENTS as never)}
+      maySend={Promise.resolve(false)}
+      mayCancel={Promise.resolve(false)}
+      mayRefund={Promise.resolve(false)}
+      mayCreate={Promise.resolve(true)}
+    />,
+  );
+  // Today falls in a closure: the form's due date starts on the first day after it.
+  expect(requestSection!.today).toBe(day(3));
+  expect(await requestSection!.onCreate!({ amount: { amount: 2_500, currency: "EUR" }, dueDate: day(10) })).toBeNull();
+  expect(perform.mock.calls).toEqual([
+    ["job-payment-request-create", { jobId: "job-1", amount: { amount: 2_500, currency: "EUR" }, dueDate: day(10) }],
+  ]);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  cleanup();
+  // Without the way (or without the job), no Request Payment, and today is the first day.
+  await open(true);
+  expect(requestSection!.onCreate).toBeUndefined();
+});

@@ -187,3 +187,40 @@ test("refuses another client's job, and never shows a manufacturer the job's mon
   }
   expect((await request(maker, "/api/job/referral-read", { jobId: job.jobId })).status).toBe(403);
 });
+
+test("requests a payment for a job by hand: the job's client pays, the request is the job's, a draft until sent", async () => {
+  const before = await result(agent, "/api/job/payment-request-list", { jobId: other.jobId });
+  const made = await result(agent, "/api/job/payment-request-create", {
+    jobId: other.jobId,
+    amount: { amount: 2_500, currency: "EUR" },
+    dueDate: "2027-04-01",
+  });
+  expect(made).toMatchObject({
+    payerPartyId: other.clientPartyId,
+    state: "draft",
+    dueDate: "2027-04-01",
+    amount: { amount: 2_500, currency: "EUR" },
+  });
+  const after = await result(agent, "/api/job/payment-request-list", { jobId: other.jobId });
+  expect(after.items).toHaveLength(before.items.length + 1);
+  // Made by hand: no schedule step's moment.
+  expect(after.items.at(-1)).toMatchObject({ request: { id: made.id }, moment: null });
+  // Staff's only: never the client, a stranger or the workshop; a job that isn't there is refused.
+  const input = { jobId: other.jobId, amount: { amount: 100, currency: "EUR" }, dueDate: "2027-04-01" };
+  for (const caller of [eva, stranger, maker])
+    expect((await request(caller, "/api/job/payment-request-create", input)).status).toBe(403);
+  const missing = await request(agent, "/api/job/payment-request-create", {
+    ...input,
+    jobId: "01890000-0000-7000-8000-000000000000",
+  });
+  expect(missing.body.refused).toBe("job-missing");
+  // A refused request (no amount) is neither made nor linked.
+  const refused = await request(agent, "/api/job/payment-request-create", {
+    ...input,
+    amount: { amount: 0, currency: "EUR" },
+  });
+  expect(refused.body.refused).toBe("amount-invalid");
+  expect((await result(agent, "/api/job/payment-request-list", { jobId: other.jobId })).items).toHaveLength(
+    after.items.length,
+  );
+});
