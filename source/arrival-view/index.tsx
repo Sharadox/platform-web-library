@@ -7,7 +7,8 @@ import { Select } from "@sharadox/interface-web-library/select";
 import { useScreenAction } from "@sharadox/interface-web-library/screen-action";
 import { ArrivalForm } from "@sharadox/stock-web-library/arrival-form";
 import type { ArrivalValues } from "@sharadox/stock-web-library/arrival-form/type";
-import { STOCK_WORDS } from "@sharadox/stock-web-library/stock-words";
+import { explainStockRefusal, STOCK_WORDS } from "@sharadox/stock-web-library/stock-words";
+import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action/type";
 import type { SupplierOrder } from "@sharadox/stock-web-library/stock/type";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { platformActionWords } from "@sharadox/platform-web-library/platform-action-words";
@@ -26,6 +27,9 @@ const withArrival = (order: SupplierOrder, { supplierOrderLineId, quantity }: Ar
     line.id === supplierOrderLineId ? { ...line, arrivedQuantity: line.arrivedQuantity + quantity } : line,
   ),
 });
+
+/** The refusals of an arrival that are about its quantity. */
+const QUANTITY_REFUSALS = ["arrival-too-much", "quantity-invalid"];
 
 /** Whether an order still waits for something. */
 const waits = (order: SupplierOrder) => order.lines.some((line) => line.arrivedQuantity < line.quantity);
@@ -51,8 +55,19 @@ function View({
   // Arrivals recorded here, counted at once and taken back if refused.
   const [recorded, setRecorded] = useState<readonly ArrivalValues[]>([]);
   const [chosen, setChosen] = useState("");
-  const orders = (given ?? []).map((order) => recorded.reduce(withArrival, order)).filter(waits);
-  const order = orders.find(({ id }) => id === chosen);
+  // The arrival the server is answering, and its order: the order stays, its form open as it was, until the answer.
+  const [saving, setSaving] = useState<{ orderId: string; arrival: ArrivalValues } | null>(null);
+  // The refusal of the last arrival, on the quantity when it's about it.
+  const [error, setError] = useState<string | null>(null);
+  const orders = (given ?? [])
+    .map((order) => recorded.reduce(withArrival, order))
+    .filter((order) => waits(order) || order.id === saving?.orderId);
+  const found = (given ?? []).find(({ id }) => id === chosen);
+  // The form's order, without the arrival on its way (counted in the list, not yet in the form's lines).
+  const order =
+    found && orders.some(({ id }) => id === chosen)
+      ? recorded.filter((value) => value !== saving?.arrival).reduce(withArrival, found)
+      : undefined;
   const names = new Map(suppliers.map(({ id, name }) => [id, name]));
   if (given && orders.length === 0)
     return (
@@ -65,13 +80,25 @@ function View({
         />
       </Card>
     );
+  /** Counts the arrival at once, the form open and waiting: done, it closes; refused, it stays as chosen. */
   const record = async (arrival: ArrivalValues) => {
+    let answer = null as ScreenAnswer;
     setRecorded((before) => [...before, arrival]);
-    setChosen("");
-    if (!(await run(() => handlers.recordArrival(arrival), say(STOCK_WORDS.order.arrivalRecorded, locale))))
-      setRecorded((before) => before.filter((value) => value !== arrival));
-    // The stock items' quantities and the orders, as the server now keeps them.
-    else router.refresh();
+    setSaving({ orderId: chosen, arrival });
+    setError(null);
+    const done = await run(
+      async () => (answer = await handlers.recordArrival(arrival)),
+      say(STOCK_WORDS.order.arrivalRecorded, locale),
+    );
+    setSaving(null);
+    if (done) {
+      setChosen("");
+      // The stock items' quantities and the orders, as the server now keeps them.
+      router.refresh();
+      return;
+    }
+    setRecorded((before) => before.filter((value) => value !== arrival));
+    setError(answer && QUANTITY_REFUSALS.includes(answer.reason) ? explainStockRefusal(answer, locale) : null);
   };
   return (
     <Card title={say(STOCK_WORDS.arrival.title, locale)}>
@@ -81,8 +108,11 @@ function View({
           label={say(WORDS.order, locale)}
           placeholder={say(WORDS.choose, locale)}
           value={chosen}
-          onChange={setChosen}
-          disabled={!given}
+          onChange={(value) => {
+            setError(null);
+            setChosen(value);
+          }}
+          disabled={!given || saving !== null}
           options={orders.map(({ id, number, supplierPartyId }) => ({
             value: id,
             label: names.has(supplierPartyId) ? `${number} · ${names.get(supplierPartyId)}` : number,
@@ -96,8 +126,13 @@ function View({
             stockItems={stockItems}
             locations={locations}
             warehouseName={configurationWord(words, "warehouse")}
+            pending={saving?.orderId === order.id}
+            error={error}
             onSubmit={record}
-            onCancel={() => setChosen("")}
+            onCancel={() => {
+              setError(null);
+              setChosen("");
+            }}
           />
         )}
       </div>

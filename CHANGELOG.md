@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.49
+
+A worker's job page reads only what the role may (no refused quotation, approval, payment, invoice, visit, referral, time or configuration reads); Record Arrival and Add Material keep their forms as chosen when refused (Record Arrival stays open with its loader while the server answers); Add Job's client buttons wrap long names; the dialog check looks at every element inside each dialog and at 300 px too; the new builds of stock, invoice, party, schedule, payment, referral and work.
+
 ## 0.3.48
 
 Add Material is a form: a quantity pasted or filled in enables Add at once and Enter adds it (NumberField's fix), then Material Added. Add Client and Add Referrer leave the Kind to choose, Add Supplier starts it as Company. A browser test checks that every dialog the screens' fixtures open fits at 1280 and 320 px in both looks (a new fixture for To Invoice's Record dialog). Uses interface 0.5.7-development.66, invoice 0.2.9-development.31, stock 0.1.9-development.33, party 0.3.6-development.29, account 0.31.5-development.292, payment 0.1.10-development.34 and the other libraries moved onto that interface build (one copy of each).
