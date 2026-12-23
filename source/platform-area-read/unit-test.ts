@@ -84,3 +84,11 @@ test("a client's own areas show only once the account is linked to a Party", asy
 test("no Access reads no area", async () => {
   expect(await readPlatformAreaKeys(test_.server, null)).toEqual([]);
 });
+
+test("with a page's memory, the menu's ways are the page's: asked once for both", async () => {
+  const { createPlatformCallMemory } = await import("@sharadox/platform-web-library/platform-call-memory");
+  const rita = await access(await test_.createCaller("rita-memory", { roles: ["worker-test"] }));
+  const memory = createPlatformCallMemory();
+  expect(await readPlatformAreaKeys(test_.server, rita, memory)).toEqual(["feed", "scan"]);
+  expect(await memory.ways.get("assigned-task:read")).toEqual({ allowed: true });
+});

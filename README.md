@@ -83,7 +83,7 @@ A lead's `lead_quoted.job_id` is the job–lead link (there is no `job_lead`).
 account system's functions name their tables without a schema, and both schemas have tables of the same names
 (file-web-library's `file`, `file_png`…; account-web-library's own `file` tables), so account functions run through
 `onAccountPath(database, work)`, which puts `account, public` first for the work, in the platform's transaction when
-there is one, and back afterwards.
+there is one, and back afterwards (in its own transaction, whose end puts it back: one statement besides the work's).
 
 ## API
 
@@ -119,7 +119,7 @@ Each export has its own entry point (`@sharadox/platform-web-library/<name>`), i
 - **`platform-migrate`** `migratePlatform(database, options?)` → the names applied (`<library>/<name>`): a deploy step,
   after `migrateAccountSystem`, with the unpooled address; it puts the connection's search path back.
 - **`platform-migration-check`** `checkPlatformMigrations(database, options?)` → `{ pending, unknown }`, reading only:
-  for feature previews, which refuse to start while anything is pending.
+  for feature previews, which refuse to start while anything is pending (two statements, whatever the libraries).
 - **`platform-database`** (types) `PlatformDatabase` (every library's tables and the platform's own),
   `PlatformOwnDatabase` and each table's row type.
 - **`platform-server`** (type) `PlatformServer`: `database` (the platform's search path), `account` (the account
@@ -578,15 +578,17 @@ does, so the screens follow whatever the configuration's Roles allow.
   enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
 sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
   `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
-- **`platform-area-read`** `readPlatformAreaKeys(server, access)` → the areas the Access may read (the account
-  system's `may`); **`platform-way-read`** `readPlatformWays(server, access, ways)` → `{ "job:create": true, … }` (a way
-  that only waits for a fresh Authentication counts: the server then asks to confirm it's you; an optional
-  `PlatformCallMemory` shares the answers with the page's reads).
+- **`platform-area-read`** `readPlatformAreaKeys(server, access, memory?)` → the areas the Access may read (the account
+  system's `may`; with the page's `PlatformCallMemory`, the page asks none of them again); **`platform-way-read`**
+  `readPlatformWays(server, access, ways, memory?)` → `{ "job:create": true, … }` (a way that only waits for a fresh
+  Authentication counts: the server then asks to confirm it's you), every way asked together (the account system's
+  `mayEach`: a few statements however many; an optional `PlatformCallMemory` shares the answers with the page's reads).
 - **`platform-call-memory`** `createPlatformCallMemory()` → `PlatformCallMemory`: one page's answers from the account
   system (who calls, and each Action and way asked), so a page's reads and ways ask each once
   (`createPlatformScreen` makes one per screen; `runPlatformOperation`'s `memory`). **`platform-way-ask`**
   `askPlatformWay(server, access, action, way, memory?)`: the account system's `may`, remembered in the memory.
-- **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform })` → `PlatformScreen`
+- **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform, memory? })` → `PlatformScreen`
+  (`memory`: the request's, when its menu shares it; else its own)
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
   site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `may(action,
 way)`), and

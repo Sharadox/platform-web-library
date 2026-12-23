@@ -35,3 +35,22 @@ test("reads another schema when told", async () => {
   const { pending } = await checkPlatformMigrations(memory.database, { schema: "shop" });
   expect(pending).toContain("platform/0001-configuration");
 });
+
+// Every server start checks the migrations before it answers: one statement per library's table and one per its
+// records was 22 round trips to the database, one after the other.
+test("checks every library's records in two statements", async () => {
+  const sent: string[] = [];
+  let prototype = Object.getPrototypeOf(memory.database.getExecutor()) as Record<string, unknown> | null;
+  while (prototype && !Object.hasOwn(prototype, "executeQuery")) prototype = Object.getPrototypeOf(prototype);
+  const original = prototype!.executeQuery as (...input: unknown[]) => unknown;
+  prototype!.executeQuery = function (this: unknown, ...input: unknown[]) {
+    sent.push((input[0] as { sql: string }).sql);
+    return original.apply(this, input);
+  };
+  try {
+    expect((await checkPlatformMigrations(memory.database)).pending).toEqual([]);
+  } finally {
+    prototype!.executeQuery = original;
+  }
+  expect(sent.length).toBeLessThanOrEqual(2);
+});

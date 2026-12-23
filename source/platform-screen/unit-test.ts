@@ -136,3 +136,12 @@ test("a screen's reads and ways ask the account system who calls, and each way, 
   const again = await countQueries(() => next.read("job-list", {}));
   expect(again.filter((text) => /from "application" where lower\(identifier\)/.test(text))).toHaveLength(1);
 });
+
+test("a screen given the request's memory shares it (the menu and the page ask each way once)", async () => {
+  const { createPlatformCallMemory } = await import("@sharadox/platform-web-library/platform-call-memory");
+  const memory = createPlatformCallMemory();
+  const perform = async () => ({ result: null });
+  const screen = createPlatformScreen({ server: test_.server, registry, access: owner, locale: "en", perform, memory });
+  expect(await screen.may("job", "read")).toBe(true);
+  expect(memory.ways.has("job:read")).toBe(true);
+});

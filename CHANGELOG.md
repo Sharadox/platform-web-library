@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.47
+
+Faster pages and server starts: the menu asks every area's way at once (account-web-library 0.31.4's mayEach: 9 statements instead of 145), onAccountPath sends one statement besides its work's in its own transaction (three before), the migration check reads every library's records in two statements (22 before), and account-web-library 0.31.4 sets the platform up again with few statements (the start's preparation went from about 1,400 statements to about 220). readPlatformAreaKeys and createPlatformScreen take the request's PlatformCallMemory, so a page's menu and body ask each way once.
+
 ## 0.3.46
 
 Notifications come with what they speak of: a feed change (Add Note), a referral code's and a lead's change answer once the page, read again, is drawn (usePageRefresh). Make a Quotation says Quotation made. (lead-web-library 0.1.6-development.22). A lead's booking requests named in the screen's language from the configuration's platform.lead_request words, by key or by an older lead's Portuguese name, on every page of leads. Reports' month starts on this month.

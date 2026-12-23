@@ -46,9 +46,9 @@ export function createPlatformScreen({
   access,
   locale,
   perform,
+  memory = createPlatformCallMemory(),
 }: PlatformScreenInput): PlatformScreen {
   // One page, one request, one Access: who calls and each way are asked once for all of its reads.
-  const memory = createPlatformCallMemory();
   return {
     locale,
     perform,
