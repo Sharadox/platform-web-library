@@ -44,7 +44,15 @@ async function addJobAddress(
     const { addresses } = (await readParty(parties, job.client_party_id))!;
     let addressId = addresses.find(same)?.id;
     if (addressId === undefined) {
-      const kept = addresses.map(({ id: _id, ...address }) => address);
+      // Each kept as it reads, so it keeps its row (its id is the party library's to keep).
+      const kept = addresses.map(({ line1, line2, postalCode, locality, countryCode, billing }) => ({
+        line1,
+        ...(line2 ? { line2 } : {}),
+        postalCode,
+        locality,
+        countryCode,
+        billing,
+      }));
       await updateParty(parties, { partyId: job.client_party_id, addresses: [...kept, wanted] });
       ({ id: addressId } = (await readParty(parties, job.client_party_id))!.addresses.find(same)!);
     }

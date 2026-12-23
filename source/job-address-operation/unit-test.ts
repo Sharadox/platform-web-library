@@ -65,6 +65,11 @@ test("a typed address joins the client's addresses and becomes the job's; the cl
   expect(await result(office, "/api/job/address-add", { jobId, address: HOME })).toEqual({ addressId: home.id });
   expect((await result(office, "/api/party/read", { partyId })).addresses).toHaveLength(2);
   expect((await result(office, "/api/job/read", { jobId })).addressId).toBe(home.id);
+  // Another one keeps the client's others as they were, with their second lines.
+  await result(office, "/api/job/address-add", { jobId, address: { ...HOME, line1: "Rua Nova 1" } });
+  const three = (await result(office, "/api/party/read", { partyId })).addresses;
+  expect(three.slice(0, 2)).toEqual(party.addresses);
+  expect(three).toHaveLength(3);
 });
 
 test("refuses a job that isn't there, an address that isn't one, and an account that can't change jobs", async () => {
