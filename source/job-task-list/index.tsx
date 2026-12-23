@@ -298,7 +298,14 @@ export function JobTaskList({
                     </Button>
                   )}
                   {materialTask === task.id && (
-                    <div className={styles.add}>
+                    <form
+                      className={styles.add}
+                      onSubmit={(event) => {
+                        // Enter in a field adds it, as the Add button does, once both are chosen.
+                        event.preventDefault();
+                        if (stockItemId !== "" && quantity !== null) void addMaterial(task.id);
+                      }}
+                    >
                       <Select
                         label={say(JOB_WORDS.task.stockItem, locale)}
                         placeholder={say(JOB_WORDS.task.chooseStockItem, locale)}
@@ -321,15 +328,15 @@ export function JobTaskList({
                           {say(JOB_WORDS.common.cancel, locale)}
                         </Button>
                         <Button
+                          type="submit"
                           look="primary"
                           icon="plus"
                           disabled={stockItemId === "" || quantity === null}
-                          onClick={() => void addMaterial(task.id)}
                         >
                           {say(JOB_WORDS.common.add, locale)}
                         </Button>
                       </div>
-                    </div>
+                    </form>
                   )}
                 </li>
               );

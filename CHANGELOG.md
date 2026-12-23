@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.48
+
+Add Material is a form: a quantity pasted or filled in enables Add at once and Enter adds it (NumberField's fix), then Material Added. Add Client and Add Referrer leave the Kind to choose, Add Supplier starts it as Company. A browser test checks that every dialog the screens' fixtures open fits at 1280 and 320 px in both looks (a new fixture for To Invoice's Record dialog). Uses interface 0.5.7-development.66, invoice 0.2.9-development.31, stock 0.1.9-development.33, party 0.3.6-development.29, account 0.31.5-development.292, payment 0.1.10-development.34 and the other libraries moved onto that interface build (one copy of each).
+
 ## 0.3.47
 
 Faster pages and server starts: the menu asks every area's way at once (account-web-library 0.31.4's mayEach: 9 statements instead of 145), onAccountPath sends one statement besides its work's in its own transaction (three before), the migration check reads every library's records in two statements (22 before), and account-web-library 0.31.4 sets the platform up again with few statements (the start's preparation went from about 1,400 statements to about 220). readPlatformAreaKeys and createPlatformScreen take the request's PlatformCallMemory, so a page's menu and body ask each way once.

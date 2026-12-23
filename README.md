@@ -622,7 +622,9 @@ const allowed = await readPlatformAreaKeys(server, access);
 **Visual tests.** Every screen has a fixture (`source/<screen>/test-fixture/index.tsx`, its data from
 `createFixtureScreen` in `source/test-fixture/screen-fixture`) and an `end-to-end-test.ts` calling
 `checkScreenLook(screen, { path })`: both looks (plain and a dark, gold one), on a desktop, a phone and at 320 px,
-failing when anything reaches past the screen sideways, compared with the kept screenshots in `snapshot/`.
+failing when anything reaches past the screen sideways, compared with the kept screenshots in `snapshot/`. A screen
+whose buttons open dialogs also calls `checkDialogsFit(screen, buttons, { path })` (`visual-harness/dialog-check`):
+each dialog, in both looks at 1280 and 320 px, must not reach past its own width.
 `pnpm visual:start` serves the fixtures (`/?screen=<folder>&theme=plain|decorated&path=/en/feed`) with Vite;
 `pnpm test:end-to-end` runs Playwright against them, one worker unless `PLAYWRIGHT_WORKERS` says more
 (`--update-snapshots` keeps new screenshots).
@@ -860,7 +862,7 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   component and operation, Add Note: `job-note-add`, the workshop's too on an open job; on the item page too), Items
   (`job-item-list`: each card leads to the item, its tasks as chips, its price only with `price:read`), Job Tasks
   (`job-task-list`: under each task its materials, its notes with their authors and Add Material, a stock item and a
-  quantity through `task-material-add`; the item page's tasks too; `readTaskExtras` reads them), Quotations (`job-quotation-section`: versions with Send and Withdraw,
+  quantity through `task-material-add`, a form, so Enter adds it too; the item page's tasks too; `readTaskExtras` reads them), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
   (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them, with
   Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`),
@@ -897,7 +899,8 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   its Account ID through `party-link`), Jobs (`job-list` of the client, each opening `/<locale>/job/<id>`),
   Payments (read-only: `payment-request-list` and `payment-list` of the payer) and Notes (`party-note-add`,
   `party-note-delete`). Its pieces: `ClientDetailView`, `ClientAccountView`, `ClientJobList`, `ClientPaymentView`,
-  `ClientNoteView`, `PartyListView`, `ClientSearch`, `ClientAdd`, `AllowedContent` (its children, or a note when the
+  `ClientNoteView`, `PartyListView`, `ClientSearch`, `ClientAdd` (Add Client, Add Supplier, Add Referrer: the Kind a
+  choice, a supplier's starting as Company, a client's and a referrer's chosen each time), `AllowedContent` (its children, or a note when the
   account may not read them).
 - **`lead-page`** `LeadPage({ screen, timeZone, now? })` (`/<locale>/lead`): Add Lead (`lead-create`), then New,
   Following Up, Quoted and Lost (`lead-list` by state, named by `party-read`), with lead-web-library's buttons:
