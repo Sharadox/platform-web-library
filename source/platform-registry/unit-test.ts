@@ -218,11 +218,6 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["appointment", "read", undefined],
     ["own-work", "read", "own"],
   ]);
-  // The workshop notes what it sees on a job it works on (an open one), as staff do.
-  expect(access("job-note-add")).toEqual([
-    ["job", "write", undefined],
-    ["assigned-task", "write", "open-job"],
-  ]);
   expect(access("job-address-add")).toEqual([["job", "write", undefined]]);
 });
 

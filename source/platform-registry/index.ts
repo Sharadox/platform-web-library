@@ -183,8 +183,6 @@ const ACCESS: Record<string, Access[]> = {
     ...ownWork(on("job", "read"), "read", ownParty("clientPartyId")).slice(1),
   ],
   "job-read": [...ownWork(on("job", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
-  // The workshop notes what it sees on a job it works on (an open one), as staff do.
-  "job-note-add": [on("job", "write"), on("assigned-task", "write", openJob())],
   "job-priority-set": [on("priority", "write")],
   "job-start-set": [on("priority", "write")],
   "job-deadline-set": [on("priority", "write")],
