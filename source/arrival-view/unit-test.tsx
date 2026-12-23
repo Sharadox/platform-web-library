@@ -5,7 +5,13 @@ import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { ArrivalView } from "@sharadox/platform-web-library/arrival-view";
 import { ITEMS, LOCATIONS, ORDERS, SUPPLIER_NAMES, WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
 
-afterEach(cleanup);
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+
+afterEach(() => {
+  cleanup();
+  navigation.refresh.mockClear();
+});
 
 const draw = async (
   perform = vi.fn(async () => ({ result: null }) as never),
@@ -75,6 +81,8 @@ test("recording an arrival records it through the operation, counts it at once a
   expect(screen.queryByRole("button", { name: "Record" })).toBeNull();
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: "Order" })));
   expect(screen.getAllByRole("option")).toHaveLength(1);
+  // The stock items' quantities and the orders are read again.
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
 });
 
 test("a refused arrival keeps the order waiting, saying why", async () => {
@@ -85,6 +93,7 @@ test("a refused arrival keeps the order waiting, saying why", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Record" })));
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: "Order" })));
   expect(screen.getAllByRole("option")).toHaveLength(2);
+  expect(navigation.refresh).not.toHaveBeenCalled();
 });
 
 test("with nothing on its way it says so", async () => {

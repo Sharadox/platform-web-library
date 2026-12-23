@@ -37,8 +37,11 @@ test("Add Lead, then the four states' leads, each with its Party's name", async 
     "quoted",
     "lost",
   ]);
-  for (const name of ["New", "Following Up", "Quoted", "Lost"])
-    expect(screen.getAllByRole("region", { name })[0]!.textContent).toContain("Maria Fernandes");
+  // Each state's title once: lead-web-library's section names itself, with no second region around it.
+  for (const name of ["New", "Following Up", "Quoted", "Lost"]) {
+    expect(screen.getAllByRole("region", { name })).toHaveLength(1);
+    expect(screen.getByRole("region", { name }).textContent).toContain("Maria Fernandes");
+  }
   expect(screen.getByRole("button", { name: "Add Lead" })).toBeTruthy();
   expect(screen.getAllByRole("button", { name: "Make a Quotation" }).length).toBeGreaterThan(0);
 });

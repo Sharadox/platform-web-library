@@ -6,6 +6,9 @@ import { CODES, REFERRERS } from "@sharadox/platform-web-library/test-fixture/re
 import type { ReferralCodeSectionProperties } from "@sharadox/referral-web-library/referral-code-section/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+
 const shown: ReferralCodeSectionProperties[] = [];
 vi.mock("@sharadox/referral-web-library/referral-code-section", () => ({
   ReferralCodeSection: (properties: ReferralCodeSectionProperties) => {
@@ -16,6 +19,7 @@ vi.mock("@sharadox/referral-web-library/referral-code-section", () => ({
 
 afterEach(() => {
   cleanup();
+  navigation.refresh.mockClear();
   shown.length = 0;
 });
 
@@ -95,6 +99,18 @@ test("Save, Disable and Enable change the code through the registry", async () =
   expect(perform).toHaveBeenCalledWith("referral-code-disable", { referralCodeId: CODES[0]!.id });
   await section.onEnable!(CODES[0]!);
   expect(perform).toHaveBeenCalledWith("referral-code-enable", { referralCodeId: CODES[0]!.id });
+});
+
+test("the list is read again once a code is added or saved, never after a refusal", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ result: CODES[0] }));
+  const section = await draw(perform);
+  await section.onCreate!({ ...VALUE, code: "MARIA10", referrerPartyId: REFERRERS[0]!.value });
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  await section.onSave!(CODES[0]!, VALUE);
+  expect(navigation.refresh).toHaveBeenCalledTimes(2);
+  perform.mockResolvedValue({ reason: "code-taken" });
+  await section.onSave!(CODES[0]!, VALUE);
+  expect(navigation.refresh).toHaveBeenCalledTimes(2);
 });
 
 test("without the ways: the codes only", async () => {

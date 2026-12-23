@@ -3,7 +3,22 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, expect, test, vi } from "vitest";
 import { FileList, writeByteSize } from "@sharadox/platform-web-library/file-list";
 
-afterEach(cleanup);
+// next/link's own props, to see what it was told about prefetching.
+const linked = vi.hoisted(() => [] as { href: string; prefetch?: unknown }[]);
+vi.mock("next/link", async (original) => {
+  const { default: Link } = await original<typeof import("next/link")>();
+  return {
+    default: (properties: Parameters<typeof Link>[0]) => {
+      linked.push({ href: String(properties.href), prefetch: properties.prefetch });
+      return <Link {...properties} />;
+    },
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  linked.length = 0;
+});
 const FILES = [
   {
     id: "f1",
@@ -56,6 +71,13 @@ test("lists each file with its size, Staff Only, Open in a new tab and the actio
   expect(within(items[2]!).getByText("Document")).toBeTruthy();
   expect(within(items[2]!).getByRole("button", { name: "Remove Measurements.pdf" })).toBeTruthy();
   expect(items[1]!.querySelector("img")!.getAttribute("src")).toBe(FILES[1]!.previewAddress);
+});
+
+test("Open never prefetches a stored file's address (`/file/…` answers with a redirect to storage)", () => {
+  render(<FileList locale="en" caption="Files" files={[{ ...FILES[2]!, address: "/file/f3.pdf" }]} />);
+  expect(screen.getByRole("link", { name: "Open Measurements.pdf" }).getAttribute("href")).toBe("/file/f3.pdf");
+  expect(linked.filter((link) => link.href === "/file/f3.pdf").every((link) => link.prefetch === false)).toBe(true);
+  expect(linked.some((link) => link.href === "/file/f3.pdf")).toBe(true);
 });
 
 test("an image opens in the viewer, which moves among the images only", () => {

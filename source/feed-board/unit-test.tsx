@@ -407,3 +407,11 @@ test("without materials: the feed draws none", async () => {
   await draw();
   expect(view.last!.renderMaterials).toBeUndefined();
 });
+
+test("the feed's skeleton takes the feed as the server sends it (a thenable whose then answers nothing)", async () => {
+  const { flightThenable } = await import("@sharadox/platform-web-library/test-fixture/flight-thenable");
+  await act(async () =>
+    render(<FeedBoardFallback locale="en" feed={flightThenable({ feed: FEED, names: NAMES, workTypeIds: OWN })} />),
+  );
+  expect(await view.last!.feed).toBe(FEED);
+});

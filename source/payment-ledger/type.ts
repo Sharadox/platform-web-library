@@ -18,6 +18,11 @@ export interface PaymentLedgerProperties {
   payments: Promise<readonly Payment[]>;
   /** The open requests a payment may be recorded on (its payer is theirs). */
   requests: Promise<readonly ShownPaymentRequest[]>;
+  /**
+   * The requests the payments are placed on (`payment-request-read` of their allocations), so a payment placed on one
+   * no longer open still says "number · payer"; never offered to Record Payment.
+   */
+  placed?: Promise<readonly ShownPaymentRequest[]>;
   /** The payers' names by Party id. */
   names: Promise<Readonly<Record<string, string>>>;
   allowed: Promise<PaymentLedgerAllowed>;

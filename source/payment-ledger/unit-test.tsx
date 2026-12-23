@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { PaymentLedger } from "@sharadox/platform-web-library/payment-ledger";
 import {
@@ -11,6 +11,9 @@ import {
 import type { PaymentSectionProperties } from "@sharadox/payment-web-library/payment-section/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+
 const shown: PaymentSectionProperties[] = [];
 vi.mock("@sharadox/payment-web-library/payment-section", () => ({
   PaymentSection: (properties: PaymentSectionProperties) => {
@@ -21,6 +24,7 @@ vi.mock("@sharadox/payment-web-library/payment-section", () => ({
 
 afterEach(() => {
   cleanup();
+  navigation.refresh.mockClear();
   shown.length = 0;
 });
 
@@ -99,6 +103,49 @@ test("a payment recorded on a request is the payer's chosen", async () => {
   });
 });
 
+test("a request no longer open, which a payment is placed on, is named by number and payer but never offered", async () => {
+  const paid = {
+    ...OVERDUE_REQUEST,
+    id: "01940000-0000-7000-8000-00000000c0aa",
+    number: "2026-0050",
+    state: "paid" as const,
+  };
+  await act(async () =>
+    render(
+      <PaymentLedger
+        locale="en"
+        currency="EUR"
+        perform={vi.fn()}
+        payments={Promise.resolve(PAYMENTS)}
+        requests={Promise.resolve([SENT_REQUEST])}
+        placed={Promise.resolve([paid, SENT_REQUEST])}
+        names={Promise.resolve(PARTY_NAMES)}
+        allowed={Promise.resolve({ record: true, refund: true })}
+      />,
+    ),
+  );
+  const section = shown.at(-1)!;
+  const named = section.requests!.find((request) => request.id === paid.id)!;
+  expect(named.label).toBe(`2026-0050 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`);
+  // Record Payment offers the chosen payer's requests (and those without one): this one belongs to no payer offered.
+  expect(section.payers!.some((payer) => payer.partyId === named.payerPartyId)).toBe(false);
+  expect(named.payerPartyId).toBeDefined();
+  expect(section.requests!.filter((request) => request.id === SENT_REQUEST.id)).toHaveLength(1);
+});
+
+test("the payments are read again once one is recorded or refunded, never after a refusal", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ result: null }));
+  const section = await draw(perform);
+  const record = { amount: euro(5000), method: "cash" as const, reference: "Cash" };
+  await section.onRecord!({ ...record, payerPartyId: SENT_REQUEST.payerPartyId });
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  await section.onRefund!(PAYMENTS[1]!, { amount: euro(1000), reason: "Returned." });
+  expect(navigation.refresh).toHaveBeenCalledTimes(2);
+  perform.mockResolvedValue({ reason: "amount-invalid" });
+  await section.onRecord!({ ...record, payerPartyId: SENT_REQUEST.payerPartyId });
+  expect(navigation.refresh).toHaveBeenCalledTimes(2);
+});
+
 test("Oldest Open First places it on the chosen payer's open requests, the one due first first", async () => {
   const perform = vi.fn<PlatformPerform>(async () => ({ result: null }));
   const later = { ...OVERDUE_REQUEST, id: "01940000-0000-7000-8000-00000000c0ff", dueDate: "2026-12-20" };
@@ -147,17 +194,48 @@ test("a payment refused gives the section its reason, and one without a payer is
   expect(perform).not.toHaveBeenCalled();
 });
 
-test("a refund that needs a fresh Authentication says so in words", async () => {
+test("a refund that needs a fresh Authentication asks to confirm it's you, then tries again", async () => {
   const perform = vi.fn<PlatformPerform>(async () => ({ reason: "authentication" }));
   const section = await draw(perform);
-  expect(await section.onRefund!(PAYMENTS[1]!, { amount: euro(1000), reason: "Returned." })).toEqual({
-    reason: "Please confirm it's you first, then try again.",
+  let refunded!: Promise<unknown>;
+  await act(async () => {
+    refunded = section.onRefund!(PAYMENTS[1]!, { amount: euro(1000), reason: "Returned." });
   });
-  expect(perform).toHaveBeenCalledWith("payment-refund", {
+  const dialog = screen.getByRole("dialog", { name: "Confirm It's You" });
+  // The account site's own page lists every Authentication Method, in a new tab, and comes back here.
+  const confirm = within(dialog).getByRole("link", { name: /Confirm It's You/ });
+  expect(confirm.getAttribute("href")).toBe(
+    `http://localhost:3000/en/authentication?confirm&return=${encodeURIComponent(window.location.href)}`,
+  );
+  expect(confirm.getAttribute("target")).toBe("_blank");
+  perform.mockResolvedValueOnce({ result: null });
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Try Again" })));
+  expect(await refunded).toBeNull();
+  expect(perform).toHaveBeenCalledTimes(2);
+  expect(perform).toHaveBeenLastCalledWith("payment-refund", {
     paymentId: PAYMENTS[1]!.id,
     amount: euro(1000),
     reason: "Returned.",
   });
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
+});
+
+test("a refund whose confirmation is canceled says so in words", async () => {
+  const perform = vi.fn<PlatformPerform>(async () => ({ reason: "authentication" }));
+  const section = await draw(perform);
+  let refunded!: Promise<unknown>;
+  await act(async () => {
+    refunded = section.onRefund!(PAYMENTS[1]!, { amount: euro(1000), reason: "Returned." });
+  });
+  await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })));
+  expect(await refunded).toEqual({ reason: "Please confirm it's you first, then try again." });
+  expect(perform).toHaveBeenCalledTimes(1);
+  // Closed by its own Close button, the same.
+  await act(async () => {
+    refunded = section.onRefund!(PAYMENTS[1]!, { amount: euro(1000), reason: "Returned." });
+  });
+  await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" })));
+  expect(await refunded).toEqual({ reason: "Please confirm it's you first, then try again." });
 });
 
 test("without the ways: no Record, no Refund", async () => {

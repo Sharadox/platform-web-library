@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Suspense, use, useMemo, useState } from "react";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -45,6 +46,7 @@ function View({
   locations: Parameters<typeof ArrivalForm>[0]["locations"];
 }) {
   const run = useScreenAction(useMemo(() => platformActionWords(locale), [locale]));
+  const router = useRouter();
   const handlers = useMemo(() => stockHandlers(perform), [perform]);
   // Arrivals recorded here, counted at once and taken back if refused.
   const [recorded, setRecorded] = useState<readonly ArrivalValues[]>([]);
@@ -68,6 +70,8 @@ function View({
     setChosen("");
     if (!(await run(() => handlers.recordArrival(arrival), say(STOCK_WORDS.order.arrivalRecorded, locale))))
       setRecorded((before) => before.filter((value) => value !== arrival));
+    // The stock items' quantities and the orders, as the server now keeps them.
+    else router.refresh();
   };
   return (
     <Card title={say(STOCK_WORDS.arrival.title, locale)}>

@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { JOB_SECTIONS } from "@sharadox/platform-web-library/job-words";
 import { WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { glideTo } from "@sharadox/scroll-web-library/glide";
 import { platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
+import { usePhoneMenu } from "@sharadox/platform-web-library/phone-menu-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { PlatformAreaSection } from "@sharadox/platform-web-library/platform-area/type";
@@ -37,7 +39,8 @@ const topOf = (element: HTMLElement) =>
 
 /**
  * The platform as an application: what every page keeps on top (the running timer), the areas the account may read
- * across the top (Feed, Jobs, Clients…, then a client's Your Work), and the open area as one page, its heading and
+ * across the top (Feed, Jobs, Clients…, then a client's Your Work; while the site's phone menu shows, inside it instead,
+ * `usePhoneMenu`, so nothing scrolls sideways on a phone), and the open area as one page, its heading and
  * its sections, with a side menu (sticky beside them; across, on phones) that glides to each, even in the middle of
  * another glide, and marks the one being read as the page scrolls. Put it in a layout: it stays while only the
  * area's page changes, so whatever is open around it stays open. A page inside an area (`/job/12`) is in its area.
@@ -47,6 +50,7 @@ const topOf = (element: HTMLElement) =>
  */
 export function PlatformShell({ locale, areas, top, children }: PlatformShellProperties) {
   const path = usePathname();
+  const phone = usePhoneMenu();
   const key = platformAreaOfPath(path);
   const open = areas.find((area) => area.key === key);
   // `/<locale>/<segment>`: the area's page, with its sections; deeper, the page of one thing, with its own (or none).
@@ -166,20 +170,34 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
     release.current = stop;
   };
 
+  const label = say(PLATFORM_WORDS.area.main, locale);
+  /** The areas, each a link (`tapped` hears a tap on one: in the phone menu, it closes the menu). */
+  const areaList = (tapped?: () => void) => (
+    <ul>
+      {areas.map((area) => (
+        <li key={area.key}>
+          <Link href={area.href} aria-current={area.key === key ? "page" : undefined} onClick={tapped}>
+            {area.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className={styles.shell}>
       {top}
-      <nav className={styles.areas} aria-label={say(PLATFORM_WORDS.area.main, locale)}>
-        <ul>
-          {areas.map((area) => (
-            <li key={area.key}>
-              <Link href={area.href} aria-current={area.key === key ? "page" : undefined}>
-                {area.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {/* With the site's phone menu showing (a phone), the areas live in it, never scrolling across the page. */}
+      <nav className={styles.areas} aria-label={label} hidden={phone.shown || undefined}>
+        {areaList()}
       </nav>
+      {phone.slot &&
+        createPortal(
+          <nav className={styles.menuAreas} aria-label={label}>
+            {areaList(phone.close)}
+          </nav>,
+          phone.slot,
+        )}
       <div className={styles.body} data-sections={sections.length > 0 || undefined}>
         {sections.length > 0 && (
           <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>

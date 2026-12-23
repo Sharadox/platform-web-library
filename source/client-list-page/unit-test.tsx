@@ -45,6 +45,9 @@ test("Clients, Suppliers and Referrers, each its role's parties as `party-list` 
   ])
     expect(screen.getByRole("region", { name: section }).textContent).toContain(name);
   expect(lists).toHaveBeenCalledWith({ role: "supplier", search: "a" });
+  // The area's heading says Clients already: its first list doesn't say it again.
+  expect(screen.queryByRole("heading", { name: "Clients" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Suppliers" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
   expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("a");
 });

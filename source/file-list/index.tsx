@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { MouseEvent } from "react";
 import { newTab } from "@sharadox/web-library/navigation/new-tab";
+import { FileLink } from "@sharadox/file-web-library/file-link";
 import { Button } from "@sharadox/interface-web-library/button";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
@@ -112,6 +113,8 @@ export function FileList({ locale, caption, files, actions, empty, readAddress }
                 look="secondary"
                 icon="external"
                 href={file.address}
+                // Never prefetched: a stored file's address answers with a redirect to storage.
+                link={FileLink}
                 arrow={false}
                 aria-label={`${say(JOB_WORDS.file.open, locale)} ${file.name}`}
                 {...newTab(file.address)}

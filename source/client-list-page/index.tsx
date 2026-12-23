@@ -56,6 +56,8 @@ export function ClientListPage({ screen, search }: ClientListPageProperties) {
             key={key}
             id={key}
             title={label(key)}
+            // The area's heading says Clients already: the first list's title is for screen readers only.
+            hideTitle={key === "clients"}
             loading={say(PLATFORM_WORDS.common.loading, locale)}
             unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
           >

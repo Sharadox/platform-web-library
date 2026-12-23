@@ -78,6 +78,40 @@ test("Finance: every section in its place, each reading through the registry", a
   expect(screen.getByRole("button", { name: "Download SAF-T" })).toBeTruthy();
 });
 
+test("a payment placed on a request already paid names it by number and payer, as the open ones", async () => {
+  const paid = { ...SENT_REQUEST, id: "018f0000-0000-7000-8000-00000000b0aa", number: "2026-0030", state: "paid" };
+  const placed = {
+    ...PAYMENTS[0]!,
+    id: "018f0000-0000-7000-8000-00000000c0aa",
+    payerPartyId: paid.payerPartyId,
+    allocations: [
+      { ...PAYMENTS[0]!.allocations[0]!, id: "018f0000-0000-7000-8000-00000000c1aa", paymentRequestId: paid.id },
+    ],
+  };
+  const read = vi.fn(() => paid);
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FinancePage
+          screen={createFixtureScreen({
+            results: {
+              ...results,
+              "payment-list": { items: [placed, ...PAYMENTS], nextCursor: null },
+              "payment-request-read": read,
+            },
+          })}
+          currency="EUR"
+          today="2026-12-21"
+        />
+      </ToastProvider>,
+    ),
+  );
+  expect(screen.getByText(new RegExp(`^2026-0030 · ${PARTY_NAMES[paid.payerPartyId]}: `))).toBeTruthy();
+  // Only the requests no longer open are read.
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledWith({ paymentRequestId: paid.id });
+});
+
 test("a part the account can't read says so in its place, the rest stays", async () => {
   const { "payment-list": _refused, ...readable } = results;
   void _refused;

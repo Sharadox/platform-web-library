@@ -2,12 +2,15 @@
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { StockPage } from "@sharadox/platform-web-library/stock-page";
 import { createFixtureScreen, type FixtureResults } from "../test-fixture/screen-fixture";
 import { STOCK_RESULTS } from "./test-fixture/results";
 import { WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+
+// Arrivals read the page again once one is recorded.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), usePathname: () => "/en/stock" }));
 
 afterEach(cleanup);
 

@@ -47,3 +47,19 @@ test("a signed-in client goes to Your Work, linked to a Party yet or not", async
   await linkParty(test_.platform.database, { partyId, accountId: eva.accountId });
   expect(await readHomeDestination(test_.server, await access(eva), { locale: "pt" })).toBe("/pt/work");
 });
+
+test("a person whose Parties are only referrers goes to Your Referrals, not to an empty Your Work", async () => {
+  const rui = await test_.createCaller("rui-referrer");
+  const partyId = await createParty(test_.platform.database, { name: "Rui", kind: "person", roles: ["referrer"] });
+  await linkParty(test_.platform.database, { partyId, accountId: rui.accountId });
+  expect(await readHomeDestination(test_.server, await access(rui), { locale: "en" })).toBe("/en/your-referral");
+  // Once also a client, their work comes first again.
+  const both = await test_.createCaller("rui-both");
+  const client = await createParty(test_.platform.database, {
+    name: "Rui Both",
+    kind: "person",
+    roles: ["referrer", "client"],
+  });
+  await linkParty(test_.platform.database, { partyId: client, accountId: both.accountId });
+  expect(await readHomeDestination(test_.server, await access(both), { locale: "en" })).toBe("/en/work");
+});

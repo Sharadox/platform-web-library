@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import PageFixture, { WORK_JOB_LISTS } from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { answerOf } from "../test-fixture/operation-answer";
@@ -44,6 +44,7 @@ const RESULTS = {
       page(WORK_INVOICES.map((invoice) => ({ ...invoice, lines: [], failures: [] }))),
     );
   },
+  "party-read": (input: unknown) => ({ id: (input as { partyId: string }).partyId, name: "Ana Margarida Santos" }),
   "job-appointment-list": (input: unknown) => {
     expect(input).toEqual({ jobId: WORK_JOB.id });
     return answerOf("job-appointment-list", page(WORK_APPOINTMENTS));
@@ -94,6 +95,10 @@ test("every section of the client's job, from its own reads", async () => {
   expect(screen.queryByText(/couldn.t be loaded/)).toBeNull();
   expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(WORK_REQUESTS[0]!.number);
   expect(screen.getByRole("region", { name: "Invoices" }).textContent).toContain(WORK_INVOICES[0]!.number);
+  // Each invoice's client by name, in the table's Client column.
+  expect(
+    within(screen.getByRole("region", { name: "Invoices" })).getAllByText("Ana Margarida Santos").length,
+  ).toBeGreaterThanOrEqual(WORK_INVOICES.length);
   const visits = screen.getByRole("region", { name: "Visits" });
   expect(visits.textContent).toContain("Waiting for a Choice");
   expect(visits.querySelector(`a[href="/en/appointment/${WORK_APPOINTMENTS[0]!.appointment.id}"]`)).toBeTruthy();

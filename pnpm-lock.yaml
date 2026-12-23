@@ -21,8 +21,8 @@ importers:
         specifier: 0.10.0-development.95
         version: 0.10.0-development.95
       '@sharadox/file-web-library':
-        specifier: 0.1.5-development.19
-        version: 0.1.5-development.19(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
+        specifier: 0.1.6-development.22
+        version: 0.1.6-development.22(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
       '@sharadox/interface-web-library':
         specifier: 0.5.3-development.53
         version: 0.5.3-development.53(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -1117,6 +1117,18 @@ packages:
     peerDependencies:
       react: '>=19'
     peerDependenciesMeta:
+      react:
+        optional: true
+
+  '@sharadox/file-web-library@0.1.6-development.22':
+    resolution: {integrity: sha512-bRQ0iQeyHCI9yjuu0zioeuB/WLKrmfwogUdMOzr9Ycivn7VmeehdS8hJrLn9Q+30QWmrb5p4gEcvqDKdJFIEpQ==}
+    engines: {node: '>=26'}
+    peerDependencies:
+      next: '>=16'
+      react: '>=19'
+    peerDependenciesMeta:
+      next:
+        optional: true
       react:
         optional: true
 
@@ -3856,6 +3868,24 @@ snapshots:
       - '@types/node'
       - eslint
       - next
+
+  '@sharadox/file-web-library@0.1.6-development.22(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
+    dependencies:
+      '@aws-sdk/client-s3': 3.1195.0
+      '@aws-sdk/s3-request-presigner': 3.1195.0
+      '@sharadox/database-web-library': 0.8.0-development.56(@electric-sql/pglite@0.5.16)(eslint@9.39.5)
+      '@sharadox/interface-web-library': 0.5.3-development.53(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
+      '@sharadox/web-library': 0.11.1
+      '@vercel/oidc-aws-credentials-provider': 3.3.25
+      kysely: 0.28.21
+      sharp: 0.35.6(@types/node@26.6.6)
+    optionalDependencies:
+      next: 16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@electric-sql/pglite'
+      - '@types/node'
+      - eslint
 
   '@sharadox/icon-web-library@0.7.0-development.36(react@19.3.1)':
     optionalDependencies:

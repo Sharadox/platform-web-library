@@ -48,3 +48,21 @@ test("a refused change isn't read again", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
   expect(refresh).not.toHaveBeenCalled();
 });
+
+test("the party as the server sends it (a thenable whose then answers nothing) still shows its notes", async () => {
+  const { flightThenable } = await import("@sharadox/platform-web-library/test-fixture/flight-thenable");
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <ClientNoteView
+          locale="en"
+          party={flightThenable(party)}
+          partyId={party.id}
+          timeZone="Europe/Lisbon"
+          perform={vi.fn()}
+        />
+      </ToastProvider>,
+    ),
+  );
+  expect(screen.getByText(/fabric samples/)).toBeTruthy();
+});

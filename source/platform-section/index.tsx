@@ -25,7 +25,7 @@ class SectionBoundary extends Component<{ notice: string; children: ReactNode },
  * One section of an area's page, the place its side menu glides to: a heading, an optional line under it, and its
  * content in its own `Suspense` (its fallback the real card without the data, or a skeleton), so the page shows at
  * once and each section fills in by itself. A read that fails (refused, or the server down) says so in its place,
- * keeping the rest of the page. It stops below the site's fixed bar when jumped to.
+ * keeping the rest of the page (`untitled`: content that is its own titled section, with no region around it). It stops below the site's fixed bar when jumped to.
  *
  * @example
  * <PlatformSection id="now" title="Now" loading="Loading…" unavailable="Couldn't load this.">
@@ -37,12 +37,24 @@ export function PlatformSection({
   title,
   description,
   hideTitle,
+  untitled,
   fallback,
   unavailable,
   loading,
   children,
 }: PlatformSectionProperties) {
   const titleId = `${id}-title`;
+  const content = (
+    <SectionBoundary notice={unavailable}>
+      <Suspense fallback={fallback ?? <Skeleton label={loading} shape="card" />}>{children}</Suspense>
+    </SectionBoundary>
+  );
+  if (untitled)
+    return (
+      <div id={id} className={styles.section}>
+        {content}
+      </div>
+    );
   return (
     <section
       id={id}
@@ -57,9 +69,7 @@ export function PlatformSection({
           {description && <div className={styles.description}>{description}</div>}
         </header>
       )}
-      <SectionBoundary notice={unavailable}>
-        <Suspense fallback={fallback ?? <Skeleton label={loading} shape="card" />}>{children}</Suspense>
-      </SectionBoundary>
+      {content}
     </section>
   );
 }

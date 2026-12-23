@@ -51,7 +51,8 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  *   day, at the start of the working day) and, with `invoicing.issueOn` `request`, plans its invoice; a request paid
  *   cancels its reminders, plans its invoice-receipts (`issueOn` `payment`) and advances the job; a request canceled
  *   cancels its reminders; a payment recorded says `payment-received`, a refund succeeded plans its credit note
- *   (`planRefundCreditNote`) and says `refund-sent` (its jobs'
+ *   (`planRefundCreditNote`; or, while its payment's document is still to be made, once it is recorded or issued)
+ *   and says `refund-sent` (its jobs'
  *   commissions follow the money that stayed: `adjustJobCommission`), a dispute
  *   opened `dispute-opened` to staff.
  * - the schedule: slots offered say `appointment-offered`, a slot chosen `slot-chosen` to staff, a confirmation
@@ -257,6 +258,28 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
       );
     },
     onInvoiceEvent: async (event) => {
+      if (event.type === "invoice-recorded" || event.type === "invoice-issued") {
+        // A refund made while its payment's document was still to be made (recorded elsewhere, or not issued yet)
+        // couldn't credit it: now it can, so its credit note is planned in its turn.
+        const waiting = await server.database
+          .selectFrom("payment_invoice")
+          .innerJoin("refund", "refund.payment_id", "payment_invoice.payment_id")
+          .innerJoin("refund_succeeded", "refund_succeeded.refund_id", "refund.id")
+          .select("refund.id")
+          .where("payment_invoice.invoice_id", "=", event.invoice.id)
+          .where(({ not, exists, selectFrom }) =>
+            not(
+              exists(selectFrom("refund_invoice").select("id").whereRef("refund_invoice.refund_id", "=", "refund.id")),
+            ),
+          )
+          .orderBy("refund.id")
+          .execute();
+        for (const { id } of waiting)
+          await tellQueuedInvoices(server.database, [
+            await planRefundCreditNote(server.database, { refundId: id }, flow),
+          ]);
+        return;
+      }
       // Staff hear of a document's first failure; the hourly retries after it say nothing new.
       if (event.type !== "invoice-failed" || event.invoice.failures.length !== 1) return;
       const link = await server.database

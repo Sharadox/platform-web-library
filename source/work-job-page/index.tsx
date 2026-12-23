@@ -1,4 +1,5 @@
 import { InvoiceLedger } from "@sharadox/platform-web-library/invoice-ledger";
+import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { handleRejection } from "@sharadox/platform-web-library/rejection-handle";
@@ -63,7 +64,8 @@ function Section({
  * appointment on the company's clock; one waiting for a choice leads to its page), Documents (the job's quotations
  * and the terms accepted) and Files (the job's, its pieces' and approvals' photos and documents, and Add Files for the
  * client's own: `WorkFileSection`, read by `readWorkFiles` through `file-list` and `file-read`). Reads, through the registry's `own-work` operations: `job-read`, `item-list`,
- * `approval-list`, the job's own `job-payment-request-list`, `job-invoice-list` and `job-appointment-list`,
+ * `approval-list`, the job's own `job-payment-request-list`, `job-invoice-list` (its client named by `party-read`) and
+ * `job-appointment-list`,
  * `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
  * `feed-read` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
  * asked to sign in; a job of someone else's says it isn't on the account.
@@ -121,6 +123,15 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
       // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
       screen.read<Page<Invoice>>("job-invoice-list", { jobId }),
     { items: [], nextCursor: null },
+  );
+  // The client's own name in the invoices' Client column (their Party, which the client may read).
+  const invoiceNames = handleRejection(
+    invoices.then((page) =>
+      readPartyNames(
+        screen,
+        page.items.map((invoice) => invoice.customerPartyId),
+      ),
+    ),
   );
   const visits = open(
     () =>
@@ -183,7 +194,7 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
           perform={perform}
           invoices={invoices}
           filter={{}}
-          names={Promise.resolve({})}
+          names={invoiceNames}
           caption={say(WORK_AREA_WORDS.section.invoice, locale)}
           empty={{ title: say(empty.invoice, locale), text: say(empty.invoiceText, locale) }}
         />
