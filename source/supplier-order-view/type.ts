@@ -19,8 +19,10 @@ export interface SupplierOrderViewProperties {
   /** The items below their minimum (`stock-item-list` with `belowMinimum`), for To Order. */
   belowMinimum: Promise<readonly StockItem[]>;
   suppliers: Promise<readonly SupplierName[]>;
-  /** The catalogue's names and units. */
+  /** The catalogue's names and units, with their suppliers' prices (a new order's lines take them). */
   stockItems: Promise<readonly StockItemName[]>;
   locations: Promise<readonly StorageLocation[]>;
+  /** What unit costs are in (ISO 4217, `EUR` unless told). */
+  currency?: string;
   perform: PlatformPerform;
 }

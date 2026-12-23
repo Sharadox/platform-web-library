@@ -7,7 +7,16 @@ import { toOrderLines } from "@sharadox/platform-web-library/to-order-line";
 import type { ToOrderLine } from "@sharadox/platform-web-library/to-order-line/type";
 import { ITEMS, SUPPLIER, SUPPLIER_NAMES } from "../test-fixture/stock-fixture";
 
-afterEach(cleanup);
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => navigation,
+}));
+
+afterEach(() => {
+  cleanup();
+  navigation.refresh.mockClear();
+});
 
 const names = Object.fromEntries(SUPPLIER_NAMES.map(({ id, name }) => [id, name]));
 const draw = (lines: readonly ToOrderLine[], perform = vi.fn(async () => ({ result: null }) as never)) => {
@@ -49,6 +58,8 @@ test("Create Draft Order orders the supplier's lines, and the group goes once do
   });
   expect(screen.queryByRole("region", { name: names[SUPPLIER.foam] })).toBeNull();
   expect(screen.getByText("Draft order created.")).toBeTruthy();
+  // The new draft shows in Supplier Orders: the page reads its data again.
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
 });
 
 test("a refused order keeps its group, saying why", async () => {
@@ -59,6 +70,7 @@ test("a refused order keeps its group, saying why", async () => {
   await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Create Draft Order" })[0]!));
   expect(screen.getByRole("region", { name: names[SUPPLIER.fabric] })).toBeTruthy();
   expect(screen.getByText("Your account can't do this.")).toBeTruthy();
+  expect(navigation.refresh).not.toHaveBeenCalled();
 });
 
 test("with nothing to order it says so", () => {

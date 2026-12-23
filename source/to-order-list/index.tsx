@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
@@ -44,6 +45,7 @@ const groupOf = (lines: readonly ToOrderLine[]): SupplierGroup[] => {
  */
 export function ToOrderList({ locale, lines, supplierName, perform }: ToOrderListProperties) {
   const run = useScreenAction(useMemo(() => platformActionWords(locale), [locale]));
+  const router = useRouter();
   const [ordered, setOrdered] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
   const groups = groupOf(lines).filter((group) => !group.supplierPartyId || !ordered.has(group.supplierPartyId));
@@ -65,7 +67,11 @@ export function ToOrderList({ locale, lines, supplierName, perform }: ToOrderLis
       say(WORDS.created, locale),
     );
     setPending(null);
-    if (done) setOrdered((before) => new Set([...before, supplierPartyId]));
+    if (done) {
+      setOrdered((before) => new Set([...before, supplierPartyId]));
+      // The new draft in Supplier Orders, as the server now keeps it.
+      router.refresh();
+    }
   };
   if (groups.length === 0)
     return (

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { StockPage } from "@sharadox/platform-web-library/stock-page";
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), us
 
 afterEach(cleanup);
 
-const draw = async (denied: readonly string[] = [], results: FixtureResults = STOCK_RESULTS) => {
+const draw = async (denied: readonly string[] = [], results: FixtureResults = STOCK_RESULTS, currency?: string) => {
   const reads: string[] = [];
   const fixture = createFixtureScreen({ results, words: WAREHOUSE_WORDS, denied });
   const page = {
@@ -27,7 +27,7 @@ const draw = async (denied: readonly string[] = [], results: FixtureResults = ST
   await act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
-        <StockPage screen={page} />
+        <StockPage screen={page} {...(currency && { currency })} />
       </ToastProvider>,
     ),
   );
@@ -48,6 +48,16 @@ test("a manager sees Items, Supplier Orders, Arrivals, and Warehouses and Locati
   expect(reads).toContain('stock-item-list {"belowMinimum":true,"limit":100}');
   expect(reads).toContain('supplier-order-list {"states":["placed","partly-arrived"],"limit":100}');
   expect(reads).toContain('party-list {"role":"supplier","limit":100}');
+});
+
+test("unit costs in the company's currency: Edit's Unit Cost and New Supplier Order's lines", async () => {
+  await draw([], STOCK_RESULTS, "GBP");
+  fireEvent.click(screen.getByRole("button", { name: "New Supplier Order" }));
+  const dialog = within(screen.getByRole("dialog", { name: "New Supplier Order" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Add Line" }));
+  expect(
+    dialog.getByRole("spinbutton", { name: "Unit Cost · Line 1" }).closest("div")!.parentElement!.textContent,
+  ).toContain("£");
 });
 
 test("the manufacturer (stock-arrival alone) sees only Arrivals, and reads nothing it may not", async () => {

@@ -170,6 +170,11 @@ export const JOB_WORDS = {
       pt: "Recolha, entrega, instalação e medições aparecem aqui.",
     },
     afterItems: { en: "After Every Item", pt: "Depois de Todas as Peças" },
+    addMaterial: { en: "Add Material", pt: "Adicionar Material" },
+    stockItem: { en: "Stock Item", pt: "Artigo de Stock" },
+    chooseStockItem: { en: "Choose a Stock Item", pt: "Escolha um Artigo de Stock" },
+    quantity: { en: "Quantity", pt: "Quantidade" },
+    materialAdded: { en: "Material added.", pt: "Material adicionado." },
   },
   quotation: {
     version: { en: "Version", pt: "Versão" },

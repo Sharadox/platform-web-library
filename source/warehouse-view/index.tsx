@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Suspense, use, useMemo } from "react";
 import { WarehouseSection } from "@sharadox/stock-web-library/warehouse-section";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
@@ -15,7 +16,8 @@ function View({
   perform,
   mayDelete,
 }: Omit<WarehouseViewProperties, "mayDelete"> & { mayDelete: boolean }) {
-  const handlers = useMemo(() => stockHandlers(perform), [perform]);
+  const router = useRouter();
+  const handlers = useMemo(() => stockHandlers(perform, () => router.refresh()), [perform, router]);
   return (
     <WarehouseSection
       locale={locale}

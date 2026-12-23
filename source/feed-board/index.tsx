@@ -8,6 +8,7 @@ import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { FeedView } from "@sharadox/work-web-library/feed-view";
 import { localeTag, WORK_WORDS } from "@sharadox/work-web-library/work-words";
 import { MaterialLocation } from "@sharadox/platform-web-library/material-location";
+import { NoteList } from "@sharadox/platform-web-library/note-list";
 import { applyFeedFilter } from "@sharadox/platform-web-library/feed-filter-apply";
 import { writeFeedFilter } from "@sharadox/platform-web-library/feed-filter-write";
 import { FEED_WORDS, fillText } from "@sharadox/platform-web-library/feed-words";
@@ -20,6 +21,7 @@ import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action
 import type { Feed } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedBoardProperties } from "@sharadox/platform-web-library/feed-board/type";
 import type { FeedMaterials } from "@sharadox/platform-web-library/feed-material-read/type";
+import type { FeedNotes } from "@sharadox/platform-web-library/feed-note-read/type";
 import type { FeedTask } from "@sharadox/work-web-library/feed-order/type";
 import type { FeedFilterValue, FeedPriority } from "@sharadox/platform-web-library/feed-filter/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
@@ -150,6 +152,16 @@ function useSectionIds(locale: PlatformLocale) {
   return board;
 }
 
+/** No materials or notes read: none drawn. */
+const NOTHING_READ = Promise.resolve({});
+
+/** A task's notes with their authors, once they come in (nothing meanwhile, nor for a task without any). */
+function TaskNotes({ locale, notes, taskId }: { locale: PlatformLocale; notes: Promise<FeedNotes>; taskId: string }) {
+  const list = use(notes)[taskId] ?? [];
+  if (list.length === 0) return null;
+  return <NoteList locale={locale} label={FEED_WORDS.task.notes[locale]} notes={list} className={styles.notes} />;
+}
+
 /** A task's materials, once they come in (nothing meanwhile, nor for a task without any). */
 function TaskMaterials({
   locale,
@@ -179,7 +191,7 @@ function TaskMaterials({
  * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
  * with every change through the registry by name (`task-start`, `task-finish`, `task-hold`, `task-resume`,
  * `task-first-put`, `time-entry-start`, and `task-update` for More's Add Note with `mayNote`), the page's data read again once each is done, and each task's materials
- * under it (`materials`, as they come in). Its sections are the side
+ * and notes with their authors under it (`materials`, `notes`, as they come in). Its sections are the side
  * menu's Now, Next, On Hold and Assigned to Others. Never a Role filter.
  *
  * @example
@@ -198,6 +210,7 @@ export function FeedBoard({
   mayNote,
   staffMemberId,
   materials,
+  notes,
   filter: given,
   jobHref,
 }: FeedBoardProperties) {
@@ -336,11 +349,12 @@ export function FeedBoard({
             names={answer.names}
             timer={timer}
             {...(jobHref ? { jobHref } : {})}
-            {...(materials
+            {...(materials || notes
               ? {
                   renderMaterials: (task: FeedTask) => (
                     <Suspense fallback={null}>
-                      <TaskMaterials locale={locale} materials={materials} taskId={task.id} />
+                      <TaskMaterials locale={locale} materials={materials ?? NOTHING_READ} taskId={task.id} />
+                      <TaskNotes locale={locale} notes={notes ?? NOTHING_READ} taskId={task.id} />
                     </Suspense>
                   ),
                 }

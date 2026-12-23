@@ -2,25 +2,30 @@
 import { use, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
-import { PendingMark } from "@sharadox/interface-web-library/pending-mark";
 import { TextArea } from "@sharadox/interface-web-library/text-area";
-import { writeDay } from "@sharadox/work-web-library/work-words";
 import { useJobAction } from "@sharadox/platform-web-library/job-action";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
+import { NoteList } from "@sharadox/platform-web-library/note-list";
 import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { JobNoteListProperties } from "@sharadox/platform-web-library/job-note-list/type";
 
+/** No notes read with their authors: the job's own are shown. */
+const UNSIGNED = Promise.resolve(null);
+
 /**
- * A job's notes, the newest last, each with its day; and Add Note for an account that may (`job-note-add`: staff, and
+ * A job's notes, the newest last, each with its author (given `notes`, from `job-note-list`) and its day; and Add Note for an account that may (`job-note-add`: staff, and
  * the workshop on a job it works on): the note shows at once, marked as saving, says Note Added once saved (the page
  * read again), or goes back to the form with the refusal in words.
  *
  * @example
  * <JobNoteList locale="en" perform={perform} job={job} mayAdd={mayAdd} />
  */
-export function JobNoteList({ locale, perform, job: jobPromise, mayAdd }: JobNoteListProperties) {
+export function JobNoteList({ locale, perform, job: jobPromise, notes: signed, mayAdd }: JobNoteListProperties) {
   const job = use(jobPromise);
+  const notes =
+    use(signed ?? UNSIGNED) ??
+    job.notes.map((note) => ({ id: note.id, text: note.text, createdAt: note.createdAt, author: null }));
   const may = use(mayAdd);
   const run = useJobAction(locale);
   const [open, setOpen] = useState(false);
@@ -40,27 +45,10 @@ export function JobNoteList({ locale, perform, job: jobPromise, mayAdd }: JobNot
   return (
     <Card title={say(words.notes, locale)}>
       <div className={styles.notes}>
-        {job.notes.length === 0 && !saving ? (
+        {notes.length === 0 && !saving ? (
           <p className={styles.meta}>{say(words.none, locale)}</p>
         ) : (
-          <ul className={styles.list}>
-            {job.notes.map((note) => (
-              <li key={note.id} className={styles.note}>
-                <p>{note.text}</p>
-                <span className={styles.meta}>
-                  {writeDay(new Date(note.createdAt).toISOString().slice(0, 10), locale)}
-                </span>
-              </li>
-            ))}
-            {saving && (
-              <li className={styles.note}>
-                <p>{saving}</p>
-                <span className={styles.meta}>
-                  <PendingMark label={say(JOB_WORDS.common.saving, locale)} />
-                </span>
-              </li>
-            )}
-          </ul>
+          <NoteList locale={locale} notes={notes} saving={saving} />
         )}
         {may && !open && (
           <div className={styles.buttons}>

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readFeedMaterials } from "@sharadox/platform-web-library/feed-material-read";
+import { readFeedMaterials, readShownMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { pageOf } from "@sharadox/platform-web-library/test-fixture/operation-answer";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
@@ -130,4 +130,32 @@ test("a job the person may not read whole: each of its tasks read by itself (the
 test("a feed that couldn't be read: no materials", async () => {
   const screen = createFixtureScreen();
   expect(await readFeedMaterials(screen, Promise.reject(new Error("refused")))).toEqual({});
+});
+
+test("a job's or an item's tasks' materials by task, as MaterialLocation shows them; none when refused", async () => {
+  const screen = createFixtureScreen({
+    locale: "en",
+    words: {},
+    results: {
+      "task-material-list": (input: { jobId?: string; itemId?: string }) =>
+        input.jobId === "job-1"
+          ? pageOf("task-material-list", [material({ places: [{ ...PLACE, code: "F-03" }] })])
+          : (() => {
+              throw new Error("scope");
+            })(),
+    },
+  });
+  expect(await readShownMaterials(screen, { jobId: "job-1" })).toEqual({
+    "task-1": [
+      {
+        name: "Linen Fabric, Natural",
+        quantity: "6.5 m",
+        state: "in-stock",
+        expectedOn: null,
+        warehouse: "workshop",
+        code: "F-03",
+      },
+    ],
+  });
+  expect(await readShownMaterials(screen, { itemId: "item-9" })).toEqual({});
 });

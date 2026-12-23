@@ -1,4 +1,5 @@
 import { FeedBoard, FeedBoardFallback } from "@sharadox/platform-web-library/feed-board";
+import { readFeedNotes } from "@sharadox/platform-web-library/feed-note-read";
 import { readFeedMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { readFeedClientNames } from "@sharadox/platform-web-library/feed-client-read";
 import { operationFeedInput } from "@sharadox/platform-web-library/feed-filter-apply";
@@ -24,7 +25,7 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
  * or Every Work Type), task type, job, client, person, urgency, priority and deadline; never Role. It reads
  * `feed-read` with every filter it takes (the deadline and Lower Priority are narrowed in the page),
  * `work-type-list` and `staff-list` for the chips (refused: the feed's own work types, no people), `party-read` for
- * the clients' names, `task-material-list` for each task's materials (one read per job, `readFeedMaterials`), `time-entry-running-read`, whether the person may record time and whether they may put a task
+ * the clients' names, `task-material-list` for each task's materials (one read per job, `readFeedMaterials`), `task-note-list` for each task's notes with their authors (`readFeedNotes`), `time-entry-running-read`, whether the person may record time and whether they may put a task
  * first (`priority:write`) and add notes (`task:write` or `assigned-task:write`); it does `task-start`, `task-finish`,
  * `task-hold`, `task-resume`, `task-first-put`, `time-entry-start` and `task-update` (More's Add Note). On the server,
  * awaiting nothing: the feed fills in inside its own section.
@@ -72,6 +73,7 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
         feed={feed}
         clients={readFeedClientNames(screen, feed)}
         materials={readFeedMaterials(screen, feed)}
+        notes={readFeedNotes(screen, feed)}
         workTypes={workTypes}
         people={people}
         timer={timer}

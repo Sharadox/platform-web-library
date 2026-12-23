@@ -21,6 +21,7 @@ import { planPaymentInvoices } from "@sharadox/platform-web-library/payment-invo
 import { readPaymentRequestJob } from "@sharadox/platform-web-library/payment-request-job-read";
 import { planRequestInvoice } from "@sharadox/platform-web-library/request-invoice-plan";
 import { planRefundCreditNote } from "@sharadox/platform-web-library/refund-credit-note-plan";
+import { reserveTaskMaterials } from "@sharadox/platform-web-library/task-material-reserve";
 import { tellReadyTasks } from "@sharadox/platform-web-library/task-ready-tell";
 import { readTaskPlaces } from "@sharadox/platform-web-library/task-job-read";
 import { readPlatformWorkers } from "@sharadox/platform-web-library/worker-read";
@@ -61,7 +62,7 @@ const reminders = (transaction: Kysely<PlatformDatabase>) => transaction as unkn
  * - referrals: a code made says `referral-code-created` to its referrer, a commission earned `commission-earned`, a
  *   payout paid `commission-paid`; invoices: a document's first failure `invoice-failed` to
  *   staff (once, not at every retry), and with a provider that can't issue each planned document `invoice-queued`, to
- *   make in the company's invoicing program and record; the stock: an arrival `material-arrived` to staff.
+ *   make in the company's invoicing program and record; the stock: an arrival sets what arrived aside for the items whose open tasks need it (`reserveTaskMaterials`) and says `material-arrived` to staff.
  * - the work's reads: `readOutsideBlockers`, `readOutsideDates`, `readWorkers`.
  * - the platform's own: `onWorkChanged` advances the job, `onJobCanceled` undoes what it had open.
  *
@@ -294,6 +295,12 @@ export function createFlowHooks(flow: PlatformFlow): PlatformHooks {
     },
     onStockEvent: async (event, transaction) => {
       if (event.name !== "arrival-recorded") return;
+      // What arrived is set aside for the items whose tasks need it.
+      await reserveTaskMaterials(
+        platform(transaction),
+        event.supplierOrder.lines.map((line) => line.stockItemId),
+        flow.options.stock,
+      );
       await send(
         { identifier: "material-arrived", audience: "staff", subjectId: event.supplierOrder.id, jobId: null },
         platform(transaction),

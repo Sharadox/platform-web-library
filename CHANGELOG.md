@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.42
+
+Stock: New Supplier Order and Edit on drafts, each item's supplier on Edit, every stock change reads the page again (To Order follows); an arrival reserves what tasks need; job and task notes show with their authors on the job, item and feed, with Add Material on each task (job-note-list, task-note-list).
+
 ## 0.3.41
 
 This round's development builds, one copy each (account 0.31.2-development.282, file 0.1.7-development.25, interface 0.5.4-development.56, invoice 0.2.6-development.22, work 0.1.7-development.60 and the others). FileLink and isFileAddress come from file-web-library (platform's own file-link is gone). The feed's More menu has Add Note (task-update) for whoever may write tasks. To Invoice's Record form has Save Draft (invoice-draft-save, invoice:create) and fills in a draft's saved figures.

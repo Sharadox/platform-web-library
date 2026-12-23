@@ -11,6 +11,10 @@ export interface StockItemViewProperties {
   items: Promise<readonly StockItem[]>;
   /** Every storage location (`storage-location-list`), to link each place to its page. */
   locations: Promise<readonly StorageLocation[]>;
+  /** The suppliers Add and Edit offer (`party-list` of suppliers): each item's Supplier, reference and unit cost. */
+  suppliers?: Promise<readonly { id: string; name: string }[]>;
+  /** What unit costs are in (ISO 4217, `EUR` unless told). */
+  currency?: string;
   /** Whether the account may delete items (`stock:delete`). */
   mayDelete: Promise<boolean>;
   perform: PlatformPerform;

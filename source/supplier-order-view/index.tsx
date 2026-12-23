@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Suspense, use, useMemo } from "react";
 import { Card } from "@sharadox/interface-web-library/card";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
@@ -26,10 +27,12 @@ function LoadedView({
   suppliers,
   stockItems,
   locations,
+  currency,
   perform,
   handlers,
 }: SupplierOrderViewProperties & { handlers: Handlers }) {
-  const supplierName = nameOf(new Map(use(suppliers).map(({ id, name }) => [id, name])));
+  const supplierList = use(suppliers);
+  const supplierName = nameOf(new Map(supplierList.map(({ id, name }) => [id, name])));
   return (
     <>
       <div className={styles.group}>
@@ -48,6 +51,10 @@ function LoadedView({
         stockItems={use(stockItems)}
         locations={use(locations)}
         warehouseName={configurationWord(words, "warehouse")}
+        suppliers={supplierList}
+        {...(currency && { currency })}
+        onCreate={handlers.createOrder}
+        onUpdate={handlers.updateOrder}
         onPlace={handlers.placeOrder}
         onCancel={handlers.cancelOrder}
         onRecordArrival={handlers.recordArrival}
@@ -58,8 +65,10 @@ function LoadedView({
 
 /**
  * The Stock page's Supplier Orders: To Order first (what is below its minimum, by supplier, each with Create Draft
- * Order), then stock-web-library's orders in tabs by state (Drafts, Arriving, Arrived, Canceled) with Place Order,
- * Record Arrival and Cancel Order, each through its operation. For the accounts that order (`supplier-order:create`);
+ * Order), then stock-web-library's orders in tabs by state (Drafts, Arriving, Arrived, Canceled) with New Supplier
+ * Order (a supplier, lines of stock items with quantities and unit costs, Save as Draft or Place Order:
+ * `supplier-order-create`), Edit on drafts (`supplier-order-update`), Place Order, Record Arrival and Cancel Order,
+ * each through its operation, the page's data read again once done. For the accounts that order (`supplier-order:create`);
  * while its data is on its way, the cards show empty and accept nothing.
  *
  * @example
@@ -67,7 +76,8 @@ function LoadedView({
  */
 export function SupplierOrderView(properties: SupplierOrderViewProperties) {
   const { locale, perform } = properties;
-  const handlers = useMemo(() => stockHandlers(perform), [perform]);
+  const router = useRouter();
+  const handlers = useMemo(() => stockHandlers(perform, () => router.refresh()), [perform, router]);
   return (
     <Suspense
       fallback={

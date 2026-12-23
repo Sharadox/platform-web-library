@@ -16,6 +16,7 @@ import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
 import { configurationName, JOB_SECTIONS, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
 import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
+import { readShownMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import type { ReactNode } from "react";
@@ -37,6 +38,9 @@ import type { JobPageProperties } from "@sharadox/platform-web-library/job-page/
 import type { JobRead } from "@sharadox/platform-web-library/job-read/type";
 import type { JobClient } from "@sharadox/platform-web-library/job-summary/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
+import type { StockItemName } from "@sharadox/stock-web-library/arrival-form/type";
+import type { NoteEntry } from "@sharadox/platform-web-library/note-list/type";
+import type { TaskNote } from "@sharadox/platform-web-library/feed-note-read/type";
 
 /** A job's page's sections, in order, with the way each needs (`JOB_SECTIONS` of `job-words`, the shell's too). */
 export { JOB_SECTIONS };
@@ -60,6 +64,35 @@ export function readJobParts(screen: PlatformScreen, id: string) {
     ),
     // Null while an item has no price (`item-unpriced`), or when the account can't read the totals.
     totals: quiet(jobId.then((id) => read<JobTotals>("job-total-read", { jobId: id })).catch(() => null)),
+    // The job's notes with their authors; null when the account may not read them (its own then show, unsigned).
+    jobNotes: quiet(
+      jobId
+        .then((id) => read<Page<NoteEntry>>("job-note-list", { jobId: id }))
+        .then((page): readonly NoteEntry[] | null => page.items)
+        .catch(() => null),
+    ),
+  };
+}
+
+/**
+ * What a job's or an item's task list shows under each task: its notes with their authors, its materials, and the
+ * catalogue Add Material chooses from (none for an account that can't read the stock); each refused read shows none.
+ */
+export function readTaskExtras(screen: PlatformScreen, target: Promise<{ jobId: string } | { itemId: string }>) {
+  const read: JobRead = screen.read;
+  return {
+    notes: quiet(
+      target
+        .then((input) => read<Page<TaskNote>>("task-note-list", input))
+        .then((page) => page.items)
+        .catch((): TaskNote[] => []),
+    ),
+    materials: quiet(target.then((input) => readShownMaterials(screen, input)).catch(() => ({}))),
+    stockItems: quiet(
+      read<Page<StockItemName>>("stock-item-list", { limit: 100 })
+        .then((page) => page.items)
+        .catch((): StockItemName[] => []),
+    ),
   };
 }
 
@@ -116,8 +149,10 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
  * Reads `job-read`, `party-read`, `item-list`, `task-list`, `feed-read` (the
  * task types' names), `job-total-read`, `configuration-read`, `quotation-list`, `approval-list`, `approval-read`,
  * `change-order-read`, `job-payment-request-list`, `payment-list` (the client's, kept to this job's requests),
- * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`; the job's notes under its summary,
- * with Add Note (`job-note-add`, the workshop's too on a job it works on).
+ * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`; the job's notes under its summary
+ * with their authors (`job-note-list`), with Add Note (`job-note-add`, the workshop's too on a job it works on); under
+ * each job task its materials and notes (`task-material-list`, `task-note-list`) and Add Material (`stock-item-list`,
+ * `task-material-add`).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/page.tsx
@@ -126,7 +161,11 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
 export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = "UTC" }: JobPageProperties) {
   const { locale, perform, words } = screen;
   const read: JobRead = screen.read;
-  const { job, jobId, client, tasks, taskTypes, totals } = readJobParts(screen, id);
+  const { job, jobId, client, tasks, taskTypes, totals, jobNotes } = readJobParts(screen, id);
+  const extras = readTaskExtras(
+    screen,
+    jobId.then((value) => ({ jobId: value })),
+  );
   const items = quiet(jobId.then((id) => read<Page<Item>>("item-list", { jobId: id })).then((page) => page.items));
   const clientPartyId = quiet(job.then((value) => value.clientPartyId));
   const quotations = quiet(
@@ -229,6 +268,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
           locale={locale}
           perform={perform}
           job={job}
+          notes={jobNotes}
           mayAdd={quiet(
             Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) => ways.some(Boolean)),
           )}
@@ -254,6 +294,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
           taskTypes={taskTypes}
           mayCreate={may("task", "create")}
           mayWrite={may("task", "write")}
+          {...extras}
         />
       </Section>
       <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("quotation", "read")}>
