@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.45
+
+Uses the newest development builds (web-library 0.12.1-development.75, account-web-library 0.31.3-development.285 and the libraries below them), so the Luis Pires Decor sites install one copy of each.
+
 ## 0.3.44
 
 Stock: New Supplier Order and Edit on drafts, each item's supplier on Edit, every stock change reads the page again (To Order follows); an arrival reserves what tasks need; job and task notes show with their authors on the job, item and feed, with Add Material on each task (job-note-list, task-note-list).
