@@ -327,7 +327,12 @@ const ACCESS: Record<string, Access[]> = {
   "stock-item-read": [on("stock", "read"), on("stock-arrival", "read")],
   // And the suppliers' names.
   "party-list": [...partyAccess("read"), on("stock-arrival", "read", partyRole("supplier"))],
-  "party-read": [...partyAccess("read"), on("stock-arrival", "read", partyRole("supplier"))],
+  // A client (or referrer) reads their own Party too: their name beside their invoices.
+  "party-read": [
+    ...partyAccess("read"),
+    on("stock-arrival", "read", partyRole("supplier")),
+    on("own-work", "read", ownParty("partyId")),
+  ],
   "staff-link": [on("staff-access", "write")],
   "staff-unlink": [on("staff-access", "write")],
   "staff-role-list": [on("staff-access", "read")],

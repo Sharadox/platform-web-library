@@ -22,6 +22,7 @@ const REQUEST: PaymentRequest = {
   gates: ["start"],
   state: "sent",
   paid: euro(0),
+  refunded: euro(0),
   owed: euro(60000),
   inProgress: false,
   fileId: null,

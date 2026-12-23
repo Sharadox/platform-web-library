@@ -9,9 +9,10 @@ import type { PlatformLocale } from "@sharadox/platform-web-library/platform-wor
  */
 export type ShownPaymentRequest =
   | PaymentRequest
-  | (Omit<PaymentRequest, "amount" | "paid" | "owed" | "kind"> & {
+  | (Omit<PaymentRequest, "amount" | "paid" | "refunded" | "owed" | "kind"> & {
       amount: null;
       paid: Money | null;
+      refunded: Money | null;
       owed: Money | null;
       kind: { type: "fixed" } | { type: "percentage"; basisPoints: number; baseAmount: Money | null };
     });

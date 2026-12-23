@@ -16,13 +16,16 @@ import type { JobPaymentSectionProperties } from "@sharadox/platform-web-library
 /** The requests a payment may be placed on. */
 const OPEN: ReadonlySet<PaymentRequestState> = new Set(["sent", "overdue", "partly-paid"]);
 const NONE = Promise.resolve(false);
+/** The payer a request no longer open is given: none Record Payment offers, so the request is only named. */
+const NAMED_ONLY = "";
 
 /**
  * A job's payments, composed from payment-web-library's sections: the job's own payment requests (Send and Cancel
  * for an account that may: `payment-request-send`, `payment-request-cancel`) and the payments made to them (Refund:
  * `payment-refund`), with Record Payment for an account that may (`payment-record`): the payer chosen among `payers`
  * (the job's client first, then the other payers of its requests), on the open request chosen or, Oldest Open First,
- * on that payer's open requests, the one due first first. A refusal reverts the row and says why.
+ * on that payer's open requests, the one due first first. Every payment names the requests it paid "2027-0001 · Ana
+ * Silva" (the number alone without the payer's name), open or not, never by id. A refusal reverts the row and says why.
  *
  * @example
  * <JobPaymentSection locale="en" perform={perform} currency="EUR" requests={requests} payments={payments} … />
@@ -45,22 +48,31 @@ export function JobPaymentSection({
   const record = use(mayRecord);
   const call = useJobCall(perform, locale, PAYMENT_WORDS.refusal);
   const router = useRouter();
-  // Record Payment's data, read only for an account that may record.
-  const recordable = record && payers ? { requests: use(requests), payers: use(payers) } : null;
+  const all = use(requests);
+  const given = payers ? use(payers) : [];
+  const named = new Map(given.map(({ partyId, name }) => [partyId, name]));
+  /** "2027-0001 · Ana Silva" (the number alone without the payer's name): never the request's id. */
+  const label = (request: (typeof all)[number]) => {
+    const name = named.get(request.payerPartyId);
+    return name ? `${request.number} · ${name}` : request.number;
+  };
+  const open = all.filter((request) => OPEN.has(request.state));
+  // Every request of the job is named; only the open ones carry their payer, so Record Payment offers only those.
+  const namedRequests = [
+    ...open.map((request) => ({ id: request.id, label: label(request), payerPartyId: request.payerPartyId })),
+    ...all
+      .filter((request) => !OPEN.has(request.state))
+      .map((request) => ({ id: request.id, label: label(request), payerPartyId: NAMED_ONLY })),
+  ];
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  /** Record Payment's requests, payers and action, on the open requests. */
-  const recordProperties = (
-    all: Awaited<JobPaymentSectionProperties["requests"]>,
-    given: Awaited<NonNullable<JobPaymentSectionProperties["payers"]>>,
-  ): Partial<PaymentSectionProperties> => {
-    const open = all.filter((request) => OPEN.has(request.state));
+  /** Record Payment's payers and action, on the open requests. */
+  const recordProperties = (): Partial<PaymentSectionProperties> => {
     const oldestOf = (payerPartyId: string) =>
       open
         .filter((request) => request.payerPartyId === payerPartyId)
         .toSorted((one, other) => one.dueDate.localeCompare(other.dueDate))
         .map((request) => request.id);
     return {
-      requests: open.map((request) => ({ id: request.id, label: request.number, payerPartyId: request.payerPartyId })),
       payers: given,
       onRecord: async ({ payerPartyId, paymentRequestId, ...money }) => {
         if (payerPartyId === undefined) return { reason: say(FINANCE_WORDS.received.choosePayer, locale) };
@@ -94,7 +106,8 @@ export function JobPaymentSection({
         locale={locale}
         currency={currency}
         payments={payments}
-        {...(recordable ? recordProperties(recordable.requests, recordable.payers) : {})}
+        requests={namedRequests}
+        {...(record && payers ? recordProperties() : {})}
         {...(refund
           ? { onRefund: (payment, given) => call("payment-refund", { paymentId: payment.id, ...given }) }
           : {})}
