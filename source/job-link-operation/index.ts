@@ -1,15 +1,51 @@
 import type { Kysely } from "kysely";
 import { z } from "zod";
+import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { createInvoiceOperations } from "@sharadox/invoice-web-library/invoice-operation";
 import { createPaymentOperations } from "@sharadox/payment-web-library/payment-operation";
+import { createPaymentRequest } from "@sharadox/payment-web-library/payment-request-create";
 import { createReferralOperations } from "@sharadox/referral-web-library/referral-operation";
 import { createScheduleOperations } from "@sharadox/schedule-web-library/schedule-operation";
 import { listJobPaymentRequests } from "@sharadox/platform-web-library/job-payment-request-list";
+import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
+import type { Money } from "@sharadox/money-web-library/money/type";
+import type { PaymentDatabase } from "@sharadox/payment-web-library/payment-database/type";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
 import type { PlatformOptions } from "@sharadox/platform-web-library/platform-options/type";
 
 type Database = Kysely<PlatformDatabase>;
 const jobInput = z.object({ jobId: z.uuid() });
+const money = z.object({ amount: z.number().int(), currency: z.string() });
+
+/**
+ * A payment request made by hand for a job: for its client, of `amount`, due by `dueDate`, a draft linked to the job
+ * (`job_payment_request`), in one transaction (refused, nothing is made). Refusals: `job-missing`, and the payment
+ * library's (`amount-invalid`, `date-invalid`).
+ */
+async function createJobPaymentRequest(
+  database: Database,
+  { jobId, amount, dueDate }: { jobId: string; amount: Money; dueDate: string },
+  options: PlatformOptions,
+) {
+  return inTransaction(database, async (transaction) => {
+    const job = await transaction
+      .selectFrom("job")
+      .select("client_party_id")
+      .where("id", "=", jobId)
+      .executeTakeFirst();
+    if (!job) throw new WorkRefusal("job-missing", { jobId });
+    const request = await createPaymentRequest(
+      transaction as unknown as Kysely<PaymentDatabase>,
+      { payerPartyId: job.client_party_id, amount, dueDate },
+      options.payment,
+    );
+    await transaction
+      .insertInto("job_payment_request")
+      .values({ job_id: jobId, payment_request_id: request.id })
+      .execute();
+    return request;
+  });
+}
 
 /** How a job's referral code arrived: a remembered link, a typed coupon, or set by staff. */
 export const JOB_REFERRAL_ARRIVALS = ["link", "coupon", "manual"] as const;
@@ -50,7 +86,8 @@ async function readJobReferral(database: Database, jobId: string) {
 
 /**
  * The platform's operations on one job's things the domain libraries keep apart and the platform links: its payment
- * requests (`job-payment-request-list`, from `job_payment_request`, each with its schedule step's moment), its
+ * requests (`job-payment-request-list`, from `job_payment_request`, each with its schedule step's moment; and
+ * `job-payment-request-create`, one requested by hand for the job's client), its
  * invoices (`job-invoice-list`, `job_invoice`), its appointments (`job-appointment-list`, through its tasks'
  * `task_appointment`) and its referral (`job-referral-read`: the code, how it arrived and the commission it earns).
  * Each is `{ name, way, description, input, output, run }`, as the domain libraries' operations, for the registry,
@@ -80,6 +117,16 @@ export function createJobLinkOperations(options: PlatformOptions) {
       ),
       run: (database: Database, { jobId }: { jobId: string }) =>
         listJobPaymentRequests(database, jobId, options.payment),
+    },
+    "job-payment-request-create": {
+      name: "job-payment-request-create",
+      way: "create" as const,
+      description:
+        "Requests a payment for one job by hand (an extra payment, or one the schedule didn't make): a draft payment request for the job's client, of a fixed amount (whole cents), due by a date, listed with the job's requests; send it with payment-request-send.",
+      input: jobInput.extend({ amount: money, dueDate: z.iso.date() }),
+      output: payment["payment-request-read"].output,
+      run: (database: Database, input: { jobId: string; amount: Money; dueDate: string }) =>
+        createJobPaymentRequest(database, input, options),
     },
     "job-invoice-list": {
       name: "job-invoice-list",

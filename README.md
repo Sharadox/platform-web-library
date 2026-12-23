@@ -181,7 +181,9 @@ all read it.
   answers `{ items, nextCursor }`. Throws when two operations share a name or a path.
 - **`job-link-operation`** `createJobLinkOperations(options)`: one job's things the platform links, for staff and
   the job's client (`own-work`, scoped to the job): `job-payment-request-list` (`payment-request:read`; each request
-  with its schedule step's `moment`), `job-invoice-list` (`invoice:read`), `job-appointment-list`
+  with its schedule step's `moment`), `job-payment-request-create` (staff's `payment-request:create`: a payment
+  requested by hand for the job's client, `{ jobId, amount, dueDate }`, a draft linked to the job; `job-missing`),
+  `job-invoice-list` (`invoice:read`), `job-appointment-list`
   (`appointment:read`; each appointment with the job's tasks it is for), `job-referral-code-read` (the code applied
   and the discount it gives, `{ code, discount }` or null: what the quotation page shows the client instead of the
   coupon field), and `job-referral-read` (`referral:read` only: the code, how it `arrived` (`link`, `coupon`,
@@ -852,10 +854,11 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 - **`job-list-page`** `JobListPage({ screen })` (`/<locale>/job`): Drafts, Quoted, Accepted and Booked, In Progress,
   Delivered, Closed and Canceled, each a paged list (`job-list` by state, `party-read` for the clients' names), with a
   search by number, title or client (`party-list` of clients) and filters by deadline and priority; Add Job
-  (`job-add`: choose a client, type a title, `job-create`, then open it). An account that reads only open jobs
+  (`job-add`: choose a client, each shown by its name and, on a line of its own, its email, breaking only after "+" and
+  "@" and before "."; type a title, `job-create`, then open it). An account that reads only open jobs
   (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
   state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
-- **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone? })` (`/<locale>/job/<jobId>`, showing the number): Summary
+- **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone?, closures? })` (`/<locale>/job/<jobId>`, showing the number): Summary
   (`job-summary`: client (left out for an account that can't read it), state, progress; dates and priority editable with
   `priority:write`, the estimate with `job:write`; the address with Change Address, `job-address-panel`: one of the
   client's or another typed, `job-update` or `job-address-add`), the job's notes with their authors (`job-note-list`
@@ -865,7 +868,9 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   quantity through `task-material-add`, a form, so Enter adds it too; the item page's tasks too; `readTaskExtras` reads them), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
   (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them, with
-  Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`),
+  Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`; and Add
+  Request for `payment-request:create`, `job-payment-request-create`, due by default on the company's first open day,
+  `closures`),
   Invoices (`job-invoice-section`, the job's own: `job-invoice-list`), Visits (`job-appointment-list`, on the company's
   clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`;
   `job-referral-action`: Set Code or Remove Code, `job-referral-set` as `coupon`, `job-referral-delete`)

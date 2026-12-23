@@ -194,6 +194,8 @@ const ACCESS: Record<string, Access[]> = {
   "job-note-list": [on("job", "read"), on("open-job", "read", openJob())],
   // One job's linked things: staff's Action of the thing, or the client whose job it is.
   "job-payment-request-list": ownWork(on("payment-request", "read"), "read", ownThing("job", "jobId")),
+  // Requesting a payment by hand is staff's: the payment request's own Action.
+  "job-payment-request-create": [on("payment-request", "create")],
   "job-invoice-list": ownWork(on("invoice", "read"), "read", ownThing("job", "jobId")),
   "job-appointment-list": ownWork(on("appointment", "read"), "read", ownThing("job", "jobId")),
   // The referrer's code and commission are staff's: the client sees the discount it gave on the job.
@@ -389,6 +391,7 @@ const PRICED = new Set([
   "job-read",
   "job-referral-set",
   "job-payment-request-list",
+  "job-payment-request-create",
   "job-invoice-list",
   "job-referral-read",
   "job-referral-code-read",
