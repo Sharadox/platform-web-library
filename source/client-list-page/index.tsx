@@ -4,7 +4,6 @@ import { ClientSearch } from "@sharadox/platform-web-library/client-search";
 import { CLIENT_LIST_SECTIONS } from "@sharadox/platform-web-library/client-words";
 import { PartyListView } from "@sharadox/platform-web-library/party-list-view";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
-import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
@@ -21,10 +20,11 @@ const LISTS: readonly { key: string; role: PartyRole; action: string }[] = [
 const NO_PAGE: Page<PartySummary> = { items: [], nextCursor: null };
 
 /**
- * The Clients area's page body (`/<locale>/client`): the search and Add (party-web-library's `PartyForm`) first,
+ * The Clients area's page body (`/<locale>/client`): the search and Add Client, Add Supplier, Add Referrer
+ * (party-web-library's `PartyForm`, with that role ticked) first,
  * then Clients, Suppliers and Referrers (`CLIENT_LIST_SECTIONS`), each its role's parties in party-web-library's
  * table, a page at a time (`party-list`, narrowed by `search`). A list the account may not read is never read and
- * says so; Add shows only to an account that may add a client, a supplier or a referrer.
+ * says so; each Add shows only to an account that may add that role.
  *
  * @example
  * // src/app/[locale]/(platform)/client/page.tsx
@@ -32,9 +32,10 @@ const NO_PAGE: Page<PartySummary> = { items: [], nextCursor: null };
  */
 export function ClientListPage({ screen, search }: ClientListPageProperties) {
   const { locale, perform } = screen;
-  const adding = readScreenWays(screen, {
-    add: LISTS.map(({ action }) => ({ action, way: "create" as const })),
-  }).then(({ add }) => add);
+  // Each role the account may add a party with, in the lists' order: one Add button each.
+  const adding = Promise.all(LISTS.map(({ action }) => screen.may(action, "create"))).then((ways) =>
+    LISTS.filter((_list, index) => ways[index]).map(({ role }) => role),
+  );
   const label = (key: string) => say(CLIENT_LIST_SECTIONS.find((section) => section.key === key)!.label, locale);
   return (
     <>
@@ -43,7 +44,7 @@ export function ClientListPage({ screen, search }: ClientListPageProperties) {
           <ClientSearch locale={locale} search={search} />
         </div>
         <Suspense>
-          <ClientAdd locale={locale} allowed={adding} perform={perform} />
+          <ClientAdd locale={locale} roles={adding} perform={perform} />
         </Suspense>
       </div>
       {LISTS.map(({ key, role, action }) => {

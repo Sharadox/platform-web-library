@@ -26,8 +26,10 @@ export const CLIENT_WORDS = {
     clear: { en: "Clear", pt: "Limpar" },
   },
   add: {
-    open: { en: "Add", pt: "Adicionar" },
-    title: { en: "Add Client, Supplier or Referrer", pt: "Adicionar Cliente, Fornecedor ou Referenciador" },
+    /** Each role's Add button, and its dialog's title: the party it makes has that role. */
+    client: { en: "Add Client", pt: "Adicionar Cliente" },
+    supplier: { en: "Add Supplier", pt: "Adicionar Fornecedor" },
+    referrer: { en: "Add Referrer", pt: "Adicionar Referenciador" },
     close: { en: "Close", pt: "Fechar" },
   },
   link: {

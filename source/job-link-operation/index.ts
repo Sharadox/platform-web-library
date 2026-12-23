@@ -122,6 +122,24 @@ export function createJobLinkOperations(options: PlatformOptions) {
         );
       },
     },
+    "job-referral-code-read": {
+      name: "job-referral-code-read",
+      way: "read" as const,
+      description:
+        "Reads the referral code applied to one job and the discount it gives (null when none is): what the job's client sees beside the quotation, never whose code it is or what it earns.",
+      input: jobInput,
+      output: z.object({ code: z.string(), discount: referral["referral-code-read"].output.shape.discount }).nullable(),
+      run: async (database: Database, { jobId }: { jobId: string }) => {
+        const found = await readJobReferral(database, jobId);
+        if (!found) return null;
+        const readCode = referral["referral-code-read"].run as (
+          database: Database,
+          input: { referralCodeId: string },
+        ) => Promise<{ code: string; discount: unknown }>;
+        const { code, discount } = await readCode(database, { referralCodeId: found.referral_code_id });
+        return { code, discount };
+      },
+    },
     "job-referral-read": {
       name: "job-referral-read",
       way: "read" as const,

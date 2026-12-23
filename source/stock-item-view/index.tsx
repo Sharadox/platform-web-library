@@ -16,6 +16,7 @@ function View({ locale, words, items, perform, labelCodes, mayDelete }: ViewProp
   const handlers = useMemo(() => stockHandlers(perform), [perform]);
   return (
     <StockItemSection
+      hideTitle
       locale={locale}
       items={items}
       warehouseName={configurationWord(words, "warehouse")}

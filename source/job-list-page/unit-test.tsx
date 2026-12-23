@@ -249,3 +249,11 @@ test("an account reading only open jobs sees their sections, each asking for its
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });
+
+// The sort select's value is the order the jobs are in, never its own label again ("Sort By" as label and value).
+test("each section's sort select shows the order it is in: by deadline, soonest first", async () => {
+  vi.stubGlobal("IntersectionObserver", InSight);
+  await open();
+  const sort = within(section("Drafts")).getByRole("combobox", { name: "Sort By" });
+  expect(sort.textContent).toBe("Deadline, Ascending");
+});

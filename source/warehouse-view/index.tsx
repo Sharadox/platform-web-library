@@ -18,6 +18,7 @@ function View({
   const handlers = useMemo(() => stockHandlers(perform), [perform]);
   return (
     <WarehouseSection
+      hideTitle
       locale={locale}
       warehouses={warehouses}
       warehouseName={configurationWord(words, "warehouse")}

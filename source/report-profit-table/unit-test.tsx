@@ -70,3 +70,14 @@ test("sorted by any amount or the margin, a missing one counted as nothing", asy
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Profit" })));
   expect(titles()).toHaveLength(2);
 });
+
+// The sort select's value is the order the jobs are in, never its own label again ("Sort By" as label and value).
+test("the sort select shows the order the jobs are in: the most profit first", async () => {
+  await draw(PROFITS);
+  expect(screen.getByRole("combobox", { name: "Sort By" }).textContent).toBe("Profit, Descending");
+  const rows = within(screen.getByRole("table", { name: "Profit per Job" }))
+    .getAllByRole("row")
+    .slice(1);
+  const profits = PROFITS.map((row) => row.profit!.amount).toSorted((one, other) => other - one);
+  expect(rows[0]!.textContent).toContain(PROFITS.find((row) => row.profit!.amount === profits[0])!.title);
+});

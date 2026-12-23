@@ -143,6 +143,19 @@ test("reads a job's referral: the code, how it arrived and its commission, to st
   expect((await request(eva, "/api/job/referral-read", { jobId: job.jobId })).status).toBe(403);
 });
 
+// The client's coupon field stayed after a code was applied: the quotation page had no way to know the job's code.
+test("reads a job's applied code and the discount it gives, to its client too (never whose it is or what it earns)", async () => {
+  const applied = { code: "ANA2027", discount: expect.anything() };
+  expect(await result(eva, "/api/job/referral-code-read", { jobId: job.jobId })).toEqual(applied);
+  expect(Object.keys(await result(agent, "/api/job/referral-code-read", { jobId: job.jobId })).sort()).toEqual([
+    "code",
+    "discount",
+  ]);
+  expect(await result(agent, "/api/job/referral-code-read", { jobId: other.jobId })).toBeNull();
+  expect((await request(eva, "/api/job/referral-code-read", { jobId: other.jobId })).status).toBe(403);
+  expect((await request(stranger, "/api/job/referral-code-read", { jobId: job.jobId })).status).toBe(403);
+});
+
 test("says whether the code arrived by a remembered link or a typed coupon", async () => {
   const database = test_.platform.database;
   const { id } = await database

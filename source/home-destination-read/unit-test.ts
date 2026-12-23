@@ -63,3 +63,30 @@ test("a person whose Parties are only referrers goes to Your Referrals, not to a
   await linkParty(test_.platform.database, { partyId: client, accountId: both.accountId });
   expect(await readHomeDestination(test_.server, await access(both), { locale: "en" })).toBe("/en/work");
 });
+
+// The seed's referrer (Rui Costa, the test-referrer account's Email) isn't linked when the account first comes home:
+// the link is made after the first area's answer, so the home must not wait for it (test-referrer landed on Your Work).
+test("a referrer not linked yet, whose verified Email is a referrer Party's (and no client's), goes to Your Referrals", async () => {
+  const caller = await test_.createCaller("rui-costa");
+  await createParty(test_.platform.database, {
+    name: "Rui Costa",
+    kind: "person",
+    roles: ["referrer"],
+    emails: ["rui-costa@example.com"],
+  });
+  expect(await readHomeDestination(test_.server, await access(caller), { locale: "en" })).toBe("/en/your-referral");
+  // Only the areas the site has pages for: without Your Referrals, Your Work.
+  expect(await readHomeDestination(test_.server, await access(caller), { locale: "en", areas: ["work"] })).toBe(
+    "/en/work",
+  );
+  // An Email of a client too (or of several Parties, which staff choose between): Your Work, as before.
+  const both = await test_.createCaller("ana-both");
+  for (const roles of [["referrer"], ["client"]] as const)
+    await createParty(test_.platform.database, {
+      name: "Ana",
+      kind: "person",
+      roles: [...roles],
+      emails: ["ana-both@example.com"],
+    });
+  expect(await readHomeDestination(test_.server, await access(both), { locale: "en" })).toBe("/en/work");
+});

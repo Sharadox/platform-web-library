@@ -15,6 +15,7 @@ export function VehicleView({ locale, vehicles, perform }: VehicleViewProperties
   const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <VehicleSection
+      hideTitle
       locale={locale}
       vehicles={vehicles}
       onCreate={handlers.createVehicle}

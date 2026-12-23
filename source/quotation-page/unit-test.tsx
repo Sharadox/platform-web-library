@@ -48,3 +48,25 @@ test("a visitor by the email's link is asked to sign in, coming back", async () 
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });
+
+test("a sent quotation shows the code applied to its job (`job-referral-code-read`), not an empty field", async () => {
+  const code = vi.fn(() => ({ code: "RUI2027", discount: { basisPoints: 500 } }));
+  await act(async () =>
+    render(
+      <QuotationPage
+        screen={createFixtureScreen({
+          results: { "quotation-read": { ...WORK_QUOTATION, state: "sent" }, "job-referral-code-read": code },
+        })}
+        quotationId={WORK_QUOTATION.id}
+      />,
+    ),
+  );
+  expect(code).toHaveBeenCalledWith({ jobId: WORK_QUOTATION.jobId });
+  expect(screen.getByText("RUI2027")).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();
+  cleanup();
+  // Accepted: no coupon, so no code is read.
+  code.mockClear();
+  await draw({ ...WORK_QUOTATION, state: "accepted" });
+  expect(code).not.toHaveBeenCalled();
+});

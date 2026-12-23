@@ -19,4 +19,6 @@ export interface CommissionLedgerProperties {
   allowed?: Promise<CommissionLedgerAllowed>;
   /** How payouts may pay (the company's `referral.payoutKinds`). */
   payoutKinds?: readonly CommissionPayoutKind[];
+  /** Under a section heading that already names it (the Referrals page): no heading of its own. */
+  hideTitle?: boolean;
 }
