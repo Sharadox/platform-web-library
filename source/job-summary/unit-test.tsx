@@ -117,6 +117,47 @@ test("a refused change shows why; without job:write the estimate stays; without 
   expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+test("Change Address picks one of the client's addresses, or adds one typed; only with job:write", async () => {
+  const other = {
+    id: "01a2a0c0-0000-7000-8000-0000000000aa",
+    line1: "Avenida do Mar, 3",
+    postalCode: "8125-401",
+    locality: "Quarteira",
+    countryCode: "PT",
+  };
+  const perform = await open({
+    job: { ...JOB, addressId: null },
+    client: { ...CLIENT, addresses: [...CLIENT.addresses, other] },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Change Address" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Address" }));
+  fireEvent.click(screen.getByRole("option", { name: "Avenida do Mar, 3, 8125-401 Quarteira" }));
+  fireEvent.submit(document.querySelector("form")!);
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(perform.mock.calls).toEqual([["job-update", { jobId: JOB.id, addressId: other.id }]]);
+  perform.mockClear();
+  fireEvent.click(await screen.findByRole("button", { name: "Change Address" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Address" }));
+  fireEvent.click(screen.getByRole("option", { name: "Another Address" }));
+  fireEvent.change(screen.getByLabelText("Street and Number"), { target: { value: "Rua Nova, 8" } });
+  fireEvent.change(screen.getByLabelText("Postal Code"), { target: { value: "8135-100" } });
+  fireEvent.change(screen.getByLabelText("Locality"), { target: { value: "Almancil" } });
+  fireEvent.submit(document.querySelector("form")!);
+  await waitFor(() => expect(perform).toHaveBeenCalled());
+  expect(perform.mock.calls).toEqual([
+    [
+      "job-address-add",
+      {
+        jobId: JOB.id,
+        address: { line1: "Rua Nova, 8", line2: "", postalCode: "8135-100", locality: "Almancil", countryCode: "PT" },
+      },
+    ],
+  ]);
+  cleanup();
+  await open({ write: false });
+  expect((screen.getByRole("button", { name: "Change Address" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
 test("the fallback is the real cards without data, accepting nothing", () => {
   render(<JobSummaryFallback locale="pt" />);
   expect(

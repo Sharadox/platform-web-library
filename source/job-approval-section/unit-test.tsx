@@ -99,3 +99,33 @@ test("a refused one keeps the form; Cancel closes it; without the ways, no butto
   await open({ entries: [] });
   expect(screen.getByRole("heading", { name: "No Approvals" })).toBeTruthy();
 });
+
+test("Add shows the new approval at once, marked as adding, and takes it back when refused", async () => {
+  let answer: (value: Answer) => void = () => {};
+  const perform = vi.fn(() => new Promise<Answer>((resolve) => (answer = resolve)));
+  await renderJob(
+    <JobApprovalSection
+      locale="en"
+      perform={perform}
+      jobId={Promise.resolve(JOB)}
+      approvals={Promise.resolve(ENTRIES)}
+      mayCreate={Promise.resolve(true)}
+      mayWrite={Promise.resolve(true)}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Add Approval" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "What the Client Approves" }), {
+    target: { value: "Oak legs" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  // At once: the form closes and the new one shows in the list, marked as adding.
+  expect(screen.queryByRole("textbox", { name: "What the Client Approves" })).toBeNull();
+  const added = card(/Oak legs/);
+  expect(within(added).getByText("Adding…")).toBeTruthy();
+  answer({ reason: "scope" });
+  expect(await screen.findByText("This isn't yours to change.")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: /Oak legs/ })).toBeNull();
+  expect((screen.getByRole("textbox", { name: "What the Client Approves" }) as HTMLInputElement).value).toBe(
+    "Oak legs",
+  );
+});

@@ -12,8 +12,8 @@ type StaffProperties = Omit<AppointmentCardProperties, "mode" | "mayWrite"> & { 
 /** The staff's card, with the buttons only for an account that may change the visit. */
 function StaffCard({ perform, appointmentId, mayWrite, ...card }: StaffProperties) {
   const handlers = useMemo(
-    () => appointmentHandlers(perform, appointmentId, card.appointment),
-    [perform, appointmentId, card.appointment],
+    () => appointmentHandlers(perform, appointmentId, card.appointment, card.locale),
+    [perform, appointmentId, card.appointment, card.locale],
   );
   if (!mayWrite) return <ScheduleAppointmentCard {...card} />;
   const { suggestSlots, ...actions } = handlers;

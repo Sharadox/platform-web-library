@@ -1,17 +1,21 @@
 import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action/type";
-import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
+import { SCHEDULE_WORDS } from "@sharadox/schedule-web-library/schedule-words";
+import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
+import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 
 /**
  * The schedule library's Teams, Vehicles and Absences sections' callbacks bound to the platform's operations (through
- * the site's server action), each answering as the sections take it (`ScreenAnswer`).
+ * the site's server action), each answering as the sections take it (`ScreenAnswer`; a refusal the schedule's words
+ * don't know already in words in `locale`).
  *
  * @example
- * const handlers = scheduleHandlers(perform);
+ * const handlers = scheduleHandlers(perform, "en");
  * <VehicleSection … onCreate={handlers.createVehicle} onUpdate={handlers.updateVehicle} onDelete={handlers.deleteVehicle} />
  */
-export function scheduleHandlers(perform: PlatformPerform) {
-  const run = (name: string, input: object): Promise<ScreenAnswer> => toScreenAnswer(perform(name, input));
+export function scheduleHandlers(perform: PlatformPerform, locale: PlatformLocale) {
+  const run = (name: string, input: object): Promise<ScreenAnswer> =>
+    explainScreenAnswer(perform(name, input), locale, SCHEDULE_WORDS.refusal);
   return {
     createTeam: (team: { identifier: string; memberIds: string[] }) => run("team-create", team),
     updateTeam: (team: { teamId: string; identifier: string; memberIds: string[] }) => run("team-update", team),

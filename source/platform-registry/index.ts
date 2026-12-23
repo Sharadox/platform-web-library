@@ -13,6 +13,7 @@ import { createPartyOperations } from "@sharadox/party-web-library/party-operati
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createDocumentLinkOperations } from "@sharadox/platform-web-library/document-link-operation";
 import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
+import { createJobAddressOperations } from "@sharadox/platform-web-library/job-address-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
@@ -28,6 +29,8 @@ import {
   ownWorkUpload,
 } from "@sharadox/platform-web-library/file-scope";
 import { readConfigurationIds } from "@sharadox/platform-web-library/configuration-id-read";
+import { readOpenMoment } from "@sharadox/platform-web-library/open-moment-read";
+import { readClientAddress } from "@sharadox/platform-web-library/client-address-read";
 import { readQuotationTerms } from "@sharadox/platform-web-library/quotation-terms-read";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
@@ -180,6 +183,8 @@ const ACCESS: Record<string, Access[]> = {
     ...ownWork(on("job", "read"), "read", ownParty("clientPartyId")).slice(1),
   ],
   "job-read": [...ownWork(on("job", "read"), "read", ownThing("job", "jobId")), on("open-job", "read", openJob())],
+  // The workshop notes what it sees on a job it works on (an open one), as staff do.
+  "job-note-add": [on("job", "write"), on("assigned-task", "write", openJob())],
   "job-priority-set": [on("priority", "write")],
   "job-start-set": [on("priority", "write")],
   "job-deadline-set": [on("priority", "write")],
@@ -411,6 +416,7 @@ const LIBRARIES: Library[] = [
   () => createPartyOperations(),
   () => createWorkTypeOperations(),
   (options: PlatformOptions) => createJobLinkOperations(options),
+  () => createJobAddressOperations(),
   (_options: PlatformOptions, server: PlatformServer) => createConfigurationOperations(server),
   (_options: PlatformOptions, server: PlatformServer, flow: PlatformFlow) =>
     createPeopleOperations(server, { send: flow.send }),
@@ -512,6 +518,41 @@ function freezeUnderTerms(operation: LibraryOperation, server: PlatformServer): 
 }
 
 /**
+ * The slots suggested from the first open day: a `from` (by default now) that falls in one of the company's closures
+ * (`scheduling.closures`) moves to the first day after it (`readOpenMoment`).
+ */
+function afterClosures(operation: LibraryOperation, server: PlatformServer): LibraryOperation {
+  const { closures = [] } = server.configuration.scheduling;
+  return {
+    ...operation,
+    description: `${operation.description} Never inside one of the company's closures (holidays): a start that falls in one moves to the first open day after it.`,
+    run: (database, input, context) => {
+      const given = input as { from?: Date };
+      const from = readOpenMoment(
+        given.from ?? server.now?.() ?? new Date(),
+        closures,
+        server.configuration.company.timeZone,
+      );
+      return operation.run(database, { ...given, from } as never, context);
+    },
+  };
+}
+
+/** A job made without an address is at its client's first address (`readClientAddress`), when it has one. */
+function atClientAddress(operation: LibraryOperation): LibraryOperation {
+  return {
+    ...operation,
+    description: `${operation.description} Without \`addressId\`, the client's first address, when it has one.`,
+    run: async (database, input, context) => {
+      const given = input as { clientPartyId: string; addressId?: string };
+      const addressId =
+        given.addressId ?? (await readClientAddress(database as Kysely<PlatformDatabase>, given.clientPartyId));
+      return operation.run(database, (addressId ? { ...given, addressId } : given) as never, context);
+    },
+  };
+}
+
+/**
  * The work's configuration with the ids of its rows (`readConfigurationIds`): `ids.taxRates`, `ids.taskTypes` and
  * `ids.itemTypes`, each by identifier, as the operations that take them need.
  */
@@ -601,7 +642,11 @@ export function createPlatformRegistry(server: PlatformServer, input: PlatformFl
             ? couponByDefault(operation)
             : operation.name === "quotation-freeze"
               ? freezeUnderTerms(operation, on)
-              : operation;
+              : operation.name === "job-create"
+                ? atClientAddress(operation)
+                : operation.name === "appointment-slot-suggest"
+                  ? afterClosures(operation, on)
+                  : operation;
     for (const library of LIBRARIES)
       for (const operation of Object.values(library(flow.options, on, flow)))
         operations.set(operation.name, wrap(operation));

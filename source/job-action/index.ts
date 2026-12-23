@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useScreenAction } from "@sharadox/interface-web-library/screen-action";
 import { isRefusal, toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
 import { explainPlatformRefusal, PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
+import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import type { ScreenAnswer } from "@sharadox/interface-web-library/screen-action/type";
 import type { PlatformPerform, PlatformScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
@@ -65,20 +66,22 @@ export function useJobSave(locale: PlatformLocale) {
 
 /**
  * An operation through the site's action as the domain libraries' screens take it (`ScreenAnswer`; they say what
- * happened themselves), the page's data read again in place once done.
+ * happened themselves), the page's data read again in place once done. A refusal the screen's words (`known`, its
+ * library's refusal table) don't know comes already in words in `locale` (`explainScreenAnswer`), so it never shows
+ * as the generic "That didn't work".
  *
  * @example
- * const call = useJobCall(perform);
+ * const call = useJobCall(perform, "en", WORK_WORDS.refusal);
  * <QuotationEditor onItemRemove={(itemId) => call("item-cancel", { itemId })} … />
  */
-export function useJobCall(perform: PlatformPerform) {
+export function useJobCall(perform: PlatformPerform, locale: PlatformLocale, known: Readonly<Record<string, unknown>>) {
   const router = useRouter();
   return useCallback(
     async (name: string, input?: unknown): Promise<ScreenAnswer> => {
-      const answer = await toScreenAnswer(perform(name, input));
+      const answer = await explainScreenAnswer(perform(name, input), locale, known);
       if (answer === null) router.refresh();
       return answer;
     },
-    [perform, router],
+    [perform, router, locale, known],
   );
 }

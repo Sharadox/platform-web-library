@@ -33,6 +33,21 @@ export async function readWorkFiles(
     ...items.map((item) => ({ thing: "item" as const, thingId: item.id, title: item.description })),
     ...approvals.map((approval) => ({ thing: "approval" as const, thingId: approval.id, title: approval.title })),
   ];
+  return readWorkFileGroups(screen, owners);
+}
+
+/**
+ * Some things' files as the client's Files sections show them (`readWorkFiles` reads a job's): each thing's group with
+ * its files and a short-lived address for each (`file-list`, `file-read`, as `own-work` lets the client).
+ *
+ * @example
+ * const groups = readWorkFileGroups(screen, [{ thing: "approval", thingId: approval.id, title: approval.title }]);
+ */
+export async function readWorkFileGroups(
+  screen: Pick<PlatformScreen, "locale" | "read">,
+  owners: readonly { thing: WorkFileThing; thingId: string; title: string }[],
+): Promise<WorkFileGroup[]> {
+  const { locale } = screen;
   return Promise.all(
     owners.map(async (owner) => {
       const { items: listed } = await screen.read<{ items: ListedFile[] }>("file-list", {

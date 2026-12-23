@@ -13,7 +13,7 @@ function View({
   perform,
   people,
 }: Omit<AbsenceViewProperties, "resources"> & { people: readonly CalendarResource[] }) {
-  const handlers = useMemo(() => scheduleHandlers(perform), [perform]);
+  const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <AbsenceSection
       locale={locale}

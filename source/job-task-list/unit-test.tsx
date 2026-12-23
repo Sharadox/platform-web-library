@@ -62,6 +62,8 @@ test("Add Task adds a task of the chosen type to the job, or to the item", async
   fireEvent.click(screen.getByRole("button", { name: "Add Task" }));
   const add = screen.getByRole("button", { name: "Add" });
   expect((add as HTMLButtonElement).disabled).toBe(true);
+  // Nothing chosen yet: the select says what to choose.
+  expect(screen.getByRole("combobox", { name: "Task Type" }).textContent).toContain("Choose a Task Type");
   fireEvent.click(screen.getByRole("combobox", { name: "Task Type" }));
   fireEvent.click(screen.getByRole("option", { name: "Sewing" }));
   fireEvent.click(add);

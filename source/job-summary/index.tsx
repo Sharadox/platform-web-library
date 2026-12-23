@@ -10,22 +10,18 @@ import { SkeletonValue } from "@sharadox/interface-web-library/skeleton-value";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { localeTag, say as sayWork, STATE_TONES, WORK_WORDS, writeDay } from "@sharadox/work-web-library/work-words";
 import { useJobSave } from "@sharadox/platform-web-library/job-action";
+import { JobAddressPanel } from "@sharadox/platform-web-library/job-address-panel";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { ReactNode } from "react";
 import type { Job } from "@sharadox/work-web-library/job-select/type";
 import type {
-  JobAddress,
   JobSummaryFallbackProperties,
   JobSummaryProperties,
 } from "@sharadox/platform-web-library/job-summary/type";
 import type { PlatformScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
-
-/** An address on one line. */
-const writeAddress = (address: JobAddress) =>
-  [address.line1, address.line2, `${address.postalCode} ${address.locality}`].filter(Boolean).join(", ");
 
 /** A day, or Not Set. */
 const writeOptionalDay = (day: string | null, locale: PlatformLocale) =>
@@ -45,25 +41,19 @@ function Values({ rows }: { rows: readonly [string, ReactNode][] }) {
   );
 }
 
-/** The summary's rows, with skeletons until the job and its client are there. */
+/** The summary's rows, with skeletons until the job and its client are there; without the client (null), no client. */
 function summaryRows(locale: PlatformLocale, job?: Job, client?: Awaited<JobSummaryProperties["client"]>) {
   const wait = <SkeletonValue width="12ch" />;
-  const address = job && client ? client.addresses.find((one) => one.id === job.addressId) : undefined;
-  return [
-    [say(JOB_WORDS.summary.client, locale), client ? client.name : wait],
-    [
-      say(JOB_WORDS.summary.state, locale),
-      job ? (
-        <StatusBadge tone={STATE_TONES.job[job.state]}>{sayWork(WORK_WORDS.jobState[job.state], locale)}</StatusBadge>
-      ) : (
-        wait
-      ),
-    ],
-    [
-      say(JOB_WORDS.summary.address, locale),
-      job && client ? (address ? writeAddress(address) : say(JOB_WORDS.summary.noAddress, locale)) : wait,
-    ],
-  ] as [string, ReactNode][];
+  const state: [string, ReactNode] = [
+    say(JOB_WORDS.summary.state, locale),
+    job ? (
+      <StatusBadge tone={STATE_TONES.job[job.state]}>{sayWork(WORK_WORDS.jobState[job.state], locale)}</StatusBadge>
+    ) : (
+      wait
+    ),
+  ];
+  if (client === null) return [state];
+  return [[say(JOB_WORDS.summary.client, locale), client ? client.name : wait], state] as [string, ReactNode][];
 }
 
 /** The planning panel's rows. */
@@ -118,15 +108,27 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       >
         <Values rows={planRows(locale)} />
       </Card>
+      <Card
+        title={say(JOB_WORDS.summary.address, locale)}
+        action={
+          <Button look="secondary" icon="pencil" disabled>
+            {say(JOB_WORDS.address.change, locale)}
+          </Button>
+        }
+      >
+        <SkeletonValue width="24ch" />
+      </Card>
     </div>
   );
 }
 
 /**
- * A job's summary: its number and title as the page's heading, its client, state, address and how many of its
- * tasks are done; then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
+ * A job's summary: its number and title as the page's heading, its client, state and how many of its tasks are
+ * done; then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
  * an account that may plan (`job-start-set`, `job-deadline-set`, `job-priority-set`; the estimate with `job:write`,
- * `job-estimate-set`), each changed value sent and the page read again.
+ * `job-estimate-set`), each changed value sent and the page read again; then its address with Change Address
+ * (`JobAddressPanel`, with `job:write`). Without the client (an account that can't read it), neither its name nor the
+ * address panel shows.
  *
  * @example
  * <JobSummary locale="en" perform={perform} job={job} client={client} mayPlan={screen.may("priority", "write")} mayWrite={screen.may("job", "write")} />
@@ -235,6 +237,7 @@ export function JobSummary({
         }
         onSave={onSave}
       />
+      {client && <JobAddressPanel locale={locale} perform={perform} job={job} client={client} mayWrite={write} />}
     </div>
   );
 }

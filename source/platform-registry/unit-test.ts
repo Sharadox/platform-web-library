@@ -10,6 +10,7 @@ import { createReminderOperations } from "@sharadox/reminder-web-library/reminde
 import { createPartyOperations } from "@sharadox/party-web-library/party-operation";
 import { createWorkTypeOperations } from "@sharadox/platform-web-library/work-type-operation";
 import { createVisitOperations } from "@sharadox/platform-web-library/visit-operation";
+import { createJobAddressOperations } from "@sharadox/platform-web-library/job-address-operation";
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
@@ -58,6 +59,7 @@ test("holds every operation of every domain library, once each", () => {
     createPartyOperations(),
     createWorkTypeOperations(),
     createJobLinkOperations(options),
+    createJobAddressOperations(),
     createConfigurationOperations(server),
     createPeopleOperations(server),
     createPaymentLinkOperations(options),
@@ -216,6 +218,12 @@ test("maps each object to its Action, and the plan's exceptions", () => {
     ["appointment", "read", undefined],
     ["own-work", "read", "own"],
   ]);
+  // The workshop notes what it sees on a job it works on (an open one), as staff do.
+  expect(access("job-note-add")).toEqual([
+    ["job", "write", undefined],
+    ["assigned-task", "write", "open-job"],
+  ]);
+  expect(access("job-address-add")).toEqual([["job", "write", undefined]]);
 });
 
 test("pages every list: { items, nextCursor }", () => {

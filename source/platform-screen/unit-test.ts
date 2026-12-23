@@ -55,6 +55,23 @@ test("performs an operation with the Access: its result once done, else its reas
   ).toEqual({ reason: "authorization" });
 });
 
+test("a screen's times reach the operation as the API's JSON would carry them (a Date as its ISO text)", async () => {
+  // The site's action hands the operation the browser's Dates as they are; an agent's JSON carries their ISO text.
+  expect(
+    await performPlatformOperation({
+      server: test_.server,
+      registry,
+      access: worker,
+      name: "appointment-update",
+      input: {
+        appointmentId: "0195f2a4-0000-7000-8000-000000000001",
+        startsAt: new Date("2027-03-01T09:00:00Z"),
+        endsAt: new Date("2027-03-01T11:00:00Z"),
+      },
+    }),
+  ).toEqual({ reason: "appointment-missing" });
+});
+
 test("a screen reads through the registry and rejects what is refused", async () => {
   const perform = async () => ({ result: null });
   const screen = createPlatformScreen({ server: test_.server, registry, access: owner, locale: "pt", perform });

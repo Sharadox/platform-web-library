@@ -1,0 +1,59 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
+import { renderJob } from "../test-fixture/job-render";
+import { JOB_DETAIL } from "../test-fixture/job-fixture";
+import type { Job } from "@sharadox/work-web-library/job-select/type";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+afterEach(() => {
+  cleanup();
+  refresh.mockClear();
+});
+type Answer = { result: unknown } | { reason: string };
+const JOB = {
+  ...JOB_DETAIL,
+  notes: [{ id: "n1", text: "Client prefers mornings.", createdAt: new Date("2027-01-04T10:00:00Z"), createdBy: null }],
+} as unknown as Job;
+
+const open = async (may = true, answer: () => Promise<Answer> = async () => ({ result: { noteId: "n2" } })) => {
+  const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(answer);
+  await renderJob(
+    <JobNoteList locale="en" perform={perform} job={Promise.resolve(JOB)} mayAdd={Promise.resolve(may)} />,
+  );
+  return perform;
+};
+
+test("the job's notes, and Add Note shows the new one at once, then says so", async () => {
+  let answer: (value: Answer) => void = () => {};
+  const perform = await open(true, () => new Promise<Answer>((resolve) => (answer = resolve)));
+  expect(screen.getByText("Client prefers mornings.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: " The frame is cracked. " } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(perform).toHaveBeenCalledWith("job-note-add", { jobId: JOB.id, text: "The frame is cracked." });
+  expect(screen.getByText("The frame is cracked.")).toBeTruthy();
+  expect(screen.getByText("Saving…")).toBeTruthy();
+  await act(async () => answer({ result: { noteId: "n2" } }));
+  expect(await screen.findByText("Note added.")).toBeTruthy();
+  expect(refresh).toHaveBeenCalled();
+});
+
+test("a refused note goes back to the form and says why; nothing typed sends nothing; without the way, no Add Note", async () => {
+  const perform = await open(true, async () => ({ reason: "scope" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(perform).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "Cracked" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expect(await screen.findByText("This isn't yours to change.")).toBeTruthy();
+  expect((screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toBe("Cracked");
+  expect(screen.queryAllByText("Cracked").filter((element) => element.tagName === "P")).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
+  cleanup();
+  await open(false);
+  expect(screen.queryByRole("button", { name: "Add Note" })).toBeNull();
+});

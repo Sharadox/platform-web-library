@@ -90,6 +90,22 @@ test("a manufacturer sees the job, its items and tasks and nothing of money; mis
   expect(within(region("Job Tasks")!).getAllByText("Task").length).toBeGreaterThan(0);
 });
 
+test("a manufacturer who can't read the client still sees the job's Summary, the client left out", async () => {
+  await open({
+    denied: ["client:read", "price:read"],
+    results: {
+      "party-read": () => {
+        throw new Error("authorization");
+      },
+    },
+  });
+  const summary = region("Summary")!;
+  expect(within(summary).queryByText("This job doesn't exist, or your account can't see it.")).toBeNull();
+  expect(within(summary).getByRole("heading", { level: 1 }).textContent).toContain("2027-0012");
+  expect(within(summary).queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
+  expect(within(summary).queryByRole("button", { name: "Change Address" })).toBeNull();
+});
+
 test("an id that isn't a job says so", async () => {
   await open({
     results: {
@@ -113,6 +129,11 @@ test("reads the job's own lists (its payment requests, invoices, visits and refe
   expect(reads.map(([name]) => name)).not.toContain("invoice-list");
   // The client's payments, only those paying this job's requests.
   expect(within(region("Payments")!).getAllByText(/MB WAY/).length).toBeGreaterThan(0);
+});
+
+test("a job no code brought offers Set Code in its Referral section, to a manager", async () => {
+  await open({ results: { "job-referral-read": null } });
+  expect(within(region("Referral")!).getByRole("button", { name: "Set Code" })).toBeTruthy();
 });
 
 test("a job no referral code brought says so, and shows no commission", async () => {

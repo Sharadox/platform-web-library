@@ -95,7 +95,7 @@ test("a refused freeze sends nothing; a refused change reads nothing again", asy
     answers: { "quotation-freeze": { reason: "item-unpriced" }, "item-cancel": { reason: "scope" } },
   });
   expect(await editor!.onSend()).toEqual({ reason: "item-unpriced" });
-  expect(await editor!.onItemRemove("i1")).toEqual({ reason: "scope" });
+  expect(await editor!.onItemRemove("i1")).toEqual({ reason: "This isn't yours to change." });
   expect(perform).not.toHaveBeenCalledWith("quotation-send", expect.anything());
   expect(refresh).not.toHaveBeenCalled();
 });

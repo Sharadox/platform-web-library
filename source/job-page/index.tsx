@@ -5,6 +5,8 @@ import { JobItemList } from "@sharadox/platform-web-library/job-item-list";
 import { JobPaymentSection } from "@sharadox/platform-web-library/job-payment-section";
 import { JobQuotationSection } from "@sharadox/platform-web-library/job-quotation-section";
 import { quiet } from "@sharadox/platform-web-library/job-read";
+import { JobReferralAction } from "@sharadox/platform-web-library/job-referral-action";
+import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
 import { JobSummary, JobSummaryFallback } from "@sharadox/platform-web-library/job-summary";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
 import { JobTimeSection } from "@sharadox/platform-web-library/job-time-section";
@@ -101,18 +103,21 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
 }
 
 /**
- * One job's page (`/<locale>/job/<jobId>`, showing its number): Summary (client, state, address, dates and priority, editable),
+ * One job's page (`/<locale>/job/<jobId>`, showing its number): Summary (client, state, dates and priority, and the
+ * address with Change Address, editable; an account that can't read the client sees the job without it),
  * Items (each with its tasks as small chips and its price), Job Tasks (Add Task), Quotations (versions, Send,
  * Withdraw, and the lines in the `QuotationEditor`), Approvals and Change Orders, Payments (the job's own requests and
  * the payments made to them), Invoices (the job's own), Visits (its appointments, on the company's clock), Referral
- * (the code that brought it, how it arrived, and the commission it earns) and Time; the last seven only for an
+ * (the code that brought it, how it arrived, and the commission it earns, with Set Code or Remove Code before
+ * acceptance: `job-referral-set`, `job-referral-delete`) and Time; the last seven only for an
  * account with their way. Each section reads in its own `Suspense`, its real card meanwhile. History, Files, and Time
  * and Profit aren't drawn here.
  *
  * Reads `job-read`, `party-read`, `item-list`, `task-list`, `feed-read` (the
  * task types' names), `job-total-read`, `configuration-read`, `quotation-list`, `approval-list`, `approval-read`,
  * `change-order-read`, `job-payment-request-list`, `payment-list` (the client's, kept to this job's requests),
- * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`.
+ * `job-invoice-list`, `job-appointment-list`, `job-referral-read`, `time-entry-list`; the job's notes under its summary,
+ * with Add Note (`job-note-add`, the workshop's too on a job it works on).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/page.tsx
@@ -215,9 +220,18 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
           locale={locale}
           perform={perform}
           job={job}
-          client={client}
+          // An account that can't read the client (the workshop's) still sees the job, the client left out.
+          client={quiet(client.catch(() => null))}
           mayPlan={may("priority", "write")}
           mayWrite={may("job", "write")}
+        />
+        <JobNoteList
+          locale={locale}
+          perform={perform}
+          job={job}
+          mayAdd={quiet(
+            Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) => ways.some(Boolean)),
+          )}
         />
       </Section>
       <Section screen={screen} id="items">
@@ -303,6 +317,15 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       </Gated>
       <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("referral", "read")}>
         <Section screen={screen} id="referral">
+          <JobReferralAction
+            locale={locale}
+            perform={perform}
+            jobId={jobId}
+            hasCode={quiet(referral.then((found) => found !== null))}
+            mayWrite={quiet(
+              Promise.all([may("referral", "write"), may("job", "write")]).then((ways) => ways.some(Boolean)),
+            )}
+          />
           <WorkEntryList
             locale={locale}
             label={say(JOB_WORDS.section.referral, locale)}

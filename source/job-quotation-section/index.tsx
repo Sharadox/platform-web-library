@@ -45,7 +45,7 @@ export function JobQuotationSection({
   const write = use(mayWrite);
   const types = use(itemTypes);
   const run = useJobAction(locale);
-  const call = useJobCall(perform);
+  const call = useJobCall(perform, locale, WORK_WORDS.refusal);
   const [pending, setPending] = useState<string | null>(null);
   const discounts = useMemo(() => Promise.resolve(job.discounts), [job]);
   const act = async (quotation: QuotationSummary, name: "quotation-send" | "quotation-withdraw") => {

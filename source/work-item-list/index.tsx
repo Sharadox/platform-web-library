@@ -70,13 +70,11 @@ function ItemCard({
           locale={locale}
           audience="client"
           label={say(WORK_AREA_WORDS.item.waits, locale)}
+          // A step waiting for another already says so in the steps ("After …"): only the other waits show here.
           blockers={open.flatMap((task) =>
-            task.blockers.map((blocker) => ({
-              kind: blocker.kind,
-              subject:
-                blocker.kind === "dependency" && blocker.subjectId ? (named.get(blocker.subjectId) ?? null) : null,
-              expectedOn: blocker.expectedOn,
-            })),
+            task.blockers
+              .filter((blocker) => blocker.kind !== "dependency")
+              .map((blocker) => ({ kind: blocker.kind, subject: null, expectedOn: blocker.expectedOn })),
           )}
         />
       </div>
@@ -114,7 +112,7 @@ function LoadedList({ locale, items, tasks, taskTypes }: WorkItemListProperties)
 /**
  * A client's job's pieces, one card each: its description and quantity, its state, its steps in order (`TaskStrip`,
  * done and to do) and what it waits for in the client's words ("Waiting for Material From the Supplier", "Waiting for
- * Your Approval"), with the day each is expected when known. Without the tasks (an account that may not read them),
+ * Your Approval"), with the day each is expected when known; a step waiting for another says so once, in the steps. Without the tasks (an account that may not read them),
  * the pieces alone, with only the states their own facts tell (canceled, pending change). While on its way, a card's
  * skeleton.
  *

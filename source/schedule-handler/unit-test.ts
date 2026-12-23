@@ -3,7 +3,7 @@ import { scheduleHandlers } from "@sharadox/platform-web-library/schedule-handle
 
 test("every schedule section's callback goes to its operation", async () => {
   const perform = vi.fn(async () => ({ result: null }));
-  const handlers = scheduleHandlers(perform);
+  const handlers = scheduleHandlers(perform, "en");
   expect(await handlers.createTeam({ identifier: "fitters", memberIds: ["luis"] })).toBeNull();
   await handlers.updateTeam({ teamId: "team", identifier: "fitters", memberIds: [] });
   await handlers.deleteTeam("team");
@@ -24,4 +24,9 @@ test("every schedule section's callback goes to its operation", async () => {
     ["absence-update", { absenceId: "absence", startsOn: "2027-08-02", endsOn: "2027-08-06" }],
     ["absence-delete", { absenceId: "absence" }],
   ]);
+});
+
+test("a refusal the schedule's words don't know comes already in words, in the section's language", async () => {
+  const handlers = scheduleHandlers(async () => ({ reason: "scope" }), "en");
+  expect(await handlers.deleteTeam("team")).toEqual({ reason: "This isn't yours to change." });
 });

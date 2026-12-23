@@ -6,7 +6,14 @@ import { WorkQuotationView } from "@sharadox/platform-web-library/work-quotation
 import { WORK_QUOTATION } from "../test-fixture/work-fixture";
 import type { Quotation } from "@sharadox/work-web-library/quotation-read/type";
 
-afterEach(cleanup);
+const push = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+afterEach(() => {
+  cleanup();
+  push.mockClear();
+  refresh.mockClear();
+});
 
 const draw = async (quotation: Quotation, perform = vi.fn(async () => ({ result: null }))) => {
   await act(async () =>
@@ -63,7 +70,11 @@ test("accepting sends the typed name and the early start choice; declining its r
 test("declining sends the reason given, or none", async () => {
   const perform = await draw(WORK_QUOTATION);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Decline" })));
-  const reason = screen.getAllByRole("textbox").at(-1)!;
+  const coupon = screen.queryByRole("textbox", { name: "Referral Code" });
+  const reason = screen
+    .getAllByRole("textbox")
+    .filter((box) => box !== coupon)
+    .at(-1)!;
   await act(async () => fireEvent.change(reason, { target: { value: "Too dear for now." } }));
   await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Decline" }).at(-1)!));
   expect(perform).toHaveBeenCalledWith("quotation-decline", {
@@ -104,4 +115,42 @@ test("a refused acceptance shows the refusal's own words, the platform's too", a
   cleanup();
   await accept(vi.fn(async () => ({ reason: "authentication" }) as never));
   expect(screen.getByRole("alert").textContent).toContain("Please confirm it's you first, then try again.");
+});
+
+test("a sent quotation takes a coupon: applied to the job, then its new version opens; a refused one says why", async () => {
+  const perform = vi.fn(async (name: string, input?: unknown) =>
+    (input as { code: string }).code === "NOPE"
+      ? { reason: "referral-code-missing" }
+      : (input as { code: string }).code === "MINE"
+        ? { reason: "scope" }
+        : {
+            result: {
+              referralCodeId: "code",
+              code: "RUI2027",
+              arrival: "coupon",
+              discount: { basisPoints: 500 },
+              quotationId: "new-version",
+            },
+          },
+  );
+  await draw({ ...WORK_QUOTATION, state: "sent" }, perform as never);
+  fireEvent.change(screen.getByRole("textbox", { name: "Referral Code" }), { target: { value: "NOPE" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+  expect(push).not.toHaveBeenCalled();
+  expect(screen.getByText("There is no such code.")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Referral Code" }), { target: { value: "MINE" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+  expect(screen.getByText("This isn't yours to change.")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Referral Code" }), { target: { value: "rui2027" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+  expect(perform).toHaveBeenLastCalledWith("job-referral-set", {
+    jobId: WORK_QUOTATION.jobId,
+    code: "RUI2027",
+    arrival: "coupon",
+  });
+  expect(push).toHaveBeenCalledWith("/en/quotation/new-version");
+  cleanup();
+  // Accepted (or any but sent): no coupon.
+  await draw({ ...WORK_QUOTATION, state: "accepted" });
+  expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();
 });
