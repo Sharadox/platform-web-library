@@ -7,7 +7,7 @@ import { JOB_SECTIONS, JobPage } from "@sharadox/platform-web-library/job-page";
 import { answerOf } from "../test-fixture/operation-answer";
 import { renderJob } from "../test-fixture/job-render";
 import { redactPrices } from "@sharadox/platform-web-library/price-redact";
-import { createJobScreen, ITEMS, JOB, jobResults } from "../test-fixture/job-fixture";
+import { createJobScreen, ITEMS, JOB, JOB_DETAIL, jobResults } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
@@ -131,8 +131,8 @@ test("reads the job's own lists (its payment requests, invoices, visits and refe
   expect(within(region("Payments")!).getAllByText(/MB WAY/).length).toBeGreaterThan(0);
 });
 
-test("a job no code brought offers Set Code in its Referral section, to a manager", async () => {
-  await open({ results: { "job-referral-read": null } });
+test("a job no code brought offers Set Code in its Referral section, to a manager, before acceptance", async () => {
+  await open({ results: { "job-referral-read": null, "job-read": { ...JOB_DETAIL, state: "quoted" } } });
   expect(within(region("Referral")!).getByRole("button", { name: "Set Code" })).toBeTruthy();
 });
 

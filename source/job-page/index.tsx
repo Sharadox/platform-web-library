@@ -320,7 +320,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
           <JobReferralAction
             locale={locale}
             perform={perform}
-            jobId={jobId}
+            job={job}
             hasCode={quiet(referral.then((found) => found !== null))}
             mayWrite={quiet(
               Promise.all([may("referral", "write"), may("job", "write")]).then((ways) => ways.some(Boolean)),

@@ -12,13 +12,13 @@ afterEach(() => {
 });
 type Answer = { result: unknown } | { reason: string };
 
-const open = async (has: boolean, write = true, answer: Answer = { result: null }) => {
+const open = async (has: boolean, write = true, answer: Answer = { result: null }, state = "quoted") => {
   const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(async () => answer);
   await renderJob(
     <JobReferralAction
       locale="en"
       perform={perform}
-      jobId={Promise.resolve("job")}
+      job={Promise.resolve({ id: "job", state } as never)}
       hasCode={Promise.resolve(has)}
       mayWrite={Promise.resolve(write)}
     />,
@@ -55,5 +55,13 @@ test("a refused code says why and keeps the form; nothing typed sends nothing; w
   expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();
   cleanup();
   await open(false, false);
+  expect(screen.queryByRole("button", { name: "Set Code" })).toBeNull();
+});
+
+test("once the job is accepted its code stays: no Set Code, no Remove Code", async () => {
+  await open(true, true, { result: null }, "in-progress");
+  expect(screen.queryByRole("button", { name: "Remove Code" })).toBeNull();
+  cleanup();
+  await open(false, true, { result: null }, "accepted");
   expect(screen.queryByRole("button", { name: "Set Code" })).toBeNull();
 });

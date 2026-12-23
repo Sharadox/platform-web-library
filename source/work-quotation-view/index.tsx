@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, use } from "react";
+import { Card } from "@sharadox/interface-web-library/card";
 import { useRouter } from "next/navigation";
 import { ReferralCodeField } from "@sharadox/referral-web-library/referral-code-field";
 import { REFERRAL_WORDS } from "@sharadox/referral-web-library/referral-words";
@@ -37,21 +38,23 @@ function Coupon({
 }: Pick<WorkQuotationViewProperties, "locale" | "perform"> & { jobId: string }) {
   const router = useRouter();
   return (
-    <ReferralCodeField
-      locale={locale}
-      remembered={false}
-      onApply={async (code) => {
-        const answer = await perform("job-referral-set", { jobId, code, arrival: "coupon" });
-        if (isRefusal(answer)) {
-          const known = Object.hasOwn(REFERRAL_WORDS.refusal, answer.reason);
-          return { reason: known ? answer.reason : explainPlatformRefusal(answer, locale) };
-        }
-        const applied = answer.result as { code: string; discount: ReferralValue; quotationId: string | null };
-        if (applied.quotationId) router.push(`/${locale}/quotation/${applied.quotationId}`);
-        else router.refresh();
-        return { code: applied.code, discount: applied.discount };
-      }}
-    />
+    <Card>
+      <ReferralCodeField
+        locale={locale}
+        remembered={false}
+        onApply={async (code) => {
+          const answer = await perform("job-referral-set", { jobId, code, arrival: "coupon" });
+          if (isRefusal(answer)) {
+            const known = Object.hasOwn(REFERRAL_WORDS.refusal, answer.reason);
+            return { reason: known ? answer.reason : explainPlatformRefusal(answer, locale) };
+          }
+          const applied = answer.result as { code: string; discount: ReferralValue; quotationId: string | null };
+          if (applied.quotationId) router.push(`/${locale}/quotation/${applied.quotationId}`);
+          else router.refresh();
+          return { code: applied.code, discount: applied.discount };
+        }}
+      />
+    </Card>
   );
 }
 

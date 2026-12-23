@@ -8,24 +8,27 @@ import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { JobReferralActionProperties } from "@sharadox/platform-web-library/job-referral-action/type";
 
+/** The states a job's referral code may still change in. */
+const BEFORE_ACCEPTANCE: readonly string[] = ["draft", "quoted"];
+
 /**
  * Staff's way to apply a referral code to a job before it is accepted: Set Code (the code the client gave, typed:
  * `job-referral-set` as a `coupon`, its discount added and an open quotation sent again as a new version), or Remove
  * Code once one is there (`job-referral-delete`); each with its notification (the refusal in words) and the page read
- * again. Nothing for an account that may not.
+ * again. Nothing for an account that may not, nor once the job is accepted.
  *
  * @example
- * <JobReferralAction locale="en" perform={perform} jobId={jobId} hasCode={hasCode} mayWrite={may("referral", "write")} />
+ * <JobReferralAction locale="en" perform={perform} job={job} hasCode={hasCode} mayWrite={may("referral", "write")} />
  */
-export function JobReferralAction({ locale, perform, jobId, hasCode, mayWrite }: JobReferralActionProperties) {
-  const id = use(jobId);
+export function JobReferralAction({ locale, perform, job, hasCode, mayWrite }: JobReferralActionProperties) {
+  const { id, state } = use(job);
   const has = use(hasCode);
   const write = use(mayWrite);
   const run = useJobAction(locale);
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
-  if (!write) return null;
+  if (!write || !BEFORE_ACCEPTANCE.includes(state)) return null;
   const words = JOB_WORDS.referral;
   if (has)
     return (
