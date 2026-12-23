@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.39
+
+Refund asks to Confirm It's You and tries again; Make a Quotation links a lead to its client (found by Email, chosen or added); a refund before its payment's document is recorded queues its credit note; lists refresh after actions; notes, feed and item labels load; payments, configuration and client invoices show names; referrers start at Your Referrals; on phones the areas live in the site's menu; titles once; stored files' links come from file-web-library and never prefetch.
+
 ## 0.3.38
 
 The workshop (assigned-task:write) adds notes to the open jobs and their tasks it sees (job-note-add, task-update scoped by openJob).
