@@ -91,6 +91,25 @@ function LoadedRecord({ locale, perform, currency, today, invoices, names, allow
             title={[kindOf(open), named[open.customerPartyId]].filter(Boolean).join(" · ")}
             createUpload={createUpload}
             completeUpload={completeUpload}
+            {...(open.recordedDraft
+              ? {
+                  draft: {
+                    ...open.recordedDraft,
+                    issuedOn: open.issuedOn,
+                    total: open.total,
+                    tax: open.tax,
+                  },
+                }
+              : {})}
+            onDraftSave={async (draft) => {
+              // The draft's kind and client are its own: only the figures typed are sent.
+              const { number, atcud, issuedOn, total, tax } = draft;
+              const answer = await toScreenAnswer(
+                perform("invoice-draft-save", { draftInvoiceId: open.id, number, atcud, issuedOn, total, tax }),
+              );
+              if (answer === null) router.refresh();
+              return answer;
+            }}
             onRecord={async (recording) => {
               // The draft's kind, client and lines are its own: only the figures as printed are sent.
               const { number, atcud, issuedOn, total, tax, fileId } = recording;
@@ -116,7 +135,9 @@ function LoadedRecord({ locale, perform, currency, today, invoices, names, allow
  * the `recorded` provider): one row per draft waiting for its document (its kind, client, total and date) with
  * Record, which opens invoice-web-library's `InvoiceRecordForm` in a dialog (number and ATCUD as printed, date, total,
  * VAT and the PDF, uploaded as an invoice's document) and records it through `invoice-record` with `draftInvoiceId`:
- * the draft becomes the recorded document, keeping its kind, client and lines. Once recorded the row goes at once and
+ * the draft becomes the recorded document, keeping its kind, client and lines. Before the PDF is there, Save Draft
+ * keeps the figures typed (`invoice-draft-save`, the page read again, the row staying), and they fill the form the
+ * next time (its `recordedDraft`). Once recorded the row goes at once and
  * the page is read again; a refusal keeps the form with its reason. Nothing for an account without `invoice:create`,
  * nor while no such draft waits (a provider that issues tries its drafts again by itself).
  *

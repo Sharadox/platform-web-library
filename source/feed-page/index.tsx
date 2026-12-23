@@ -25,8 +25,8 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
  * `feed-read` with every filter it takes (the deadline and Lower Priority are narrowed in the page),
  * `work-type-list` and `staff-list` for the chips (refused: the feed's own work types, no people), `party-read` for
  * the clients' names, `task-material-list` for each task's materials (one read per job, `readFeedMaterials`), `time-entry-running-read`, whether the person may record time and whether they may put a task
- * first (`priority:write`); it does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` and
- * `time-entry-start`. On the server,
+ * first (`priority:write`) and add notes (`task:write` or `assigned-task:write`); it does `task-start`, `task-finish`,
+ * `task-hold`, `task-resume`, `task-first-put`, `time-entry-start` and `task-update` (More's Add Note). On the server,
  * awaiting nothing: the feed fills in inside its own section.
  *
  * @example
@@ -51,6 +51,9 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
     .catch(() => ({}));
   const timer = screen.read<TimeEntry | null>("time-entry-running-read", {}).catch(() => null);
   const mayPutFirst = screen.may("priority", "write");
+  const mayNote = Promise.all([screen.may("task", "write"), screen.may("assigned-task", "write")]).then((ways) =>
+    ways.some(Boolean),
+  );
   const mayTime = Promise.all([screen.may("time-entry", "create"), screen.may("assigned-task", "write")]).then((ways) =>
     ways.some(Boolean),
   );
@@ -74,6 +77,7 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
         timer={timer}
         mayTime={mayTime}
         mayPutFirst={mayPutFirst}
+        mayNote={mayNote}
         filter={filter}
         jobHref={`/${locale}/job/`}
         {...(staffMemberId ? { staffMemberId } : {})}

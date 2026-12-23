@@ -415,3 +415,16 @@ test("the feed's skeleton takes the feed as the server sends it (a thenable whos
   );
   expect(await view.last!.feed).toBe(FEED);
 });
+
+test("Add Note only for those who may write the task: task-update with the note, and the page's data read again", async () => {
+  const perform = await draw({ mayNote: yes });
+  expect(await view.last!.onNoteAdd!("t", "Use the blue thread.")).toBeNull();
+  expect(perform).toHaveBeenCalledWith("task-update", { taskId: "t", note: "Use the blue thread." });
+  expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  cleanup();
+  await draw({ mayNote: Promise.resolve(false) });
+  expect(view.last!.onNoteAdd).toBeUndefined();
+  cleanup();
+  await draw();
+  expect(view.last!.onNoteAdd).toBeUndefined();
+});

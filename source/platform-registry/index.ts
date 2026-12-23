@@ -296,6 +296,8 @@ const ACCESS: Record<string, Access[]> = {
   "invoice-send": [on("invoice", "create")],
   "invoice-credit": [on("invoice", "delete")],
   "invoice-cancel": [on("invoice", "delete")],
+  // Saving the figures of a document made elsewhere before its PDF is part of recording it.
+  "invoice-draft-save": [on("invoice", "create")],
   "referral-code-list": ownReferral("read", "read", ownParty("referrerPartyId")),
   "referral-code-read": ownReferral(
     "read",
