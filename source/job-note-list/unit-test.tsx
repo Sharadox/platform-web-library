@@ -58,6 +58,23 @@ test("a refused note goes back to the form and says why; nothing typed sends not
   expect(screen.queryByRole("button", { name: "Add Note" })).toBeNull();
 });
 
+test("with the notes read with their authors (job-note-list), each says who wrote it and when", async () => {
+  await renderJob(
+    <JobNoteList
+      locale="en"
+      perform={vi.fn()}
+      job={Promise.resolve(JOB)}
+      notes={Promise.resolve([
+        { id: "n1", text: "Client prefers mornings.", createdAt: "2027-01-04T10:00:00.000Z", author: "Ana Teixeira" },
+        { id: "n3", text: "Reminder sent.", createdAt: "2027-01-05T10:00:00.000Z", author: null },
+      ])}
+      mayAdd={Promise.resolve(false)}
+    />,
+  );
+  expect(screen.getByText("Ana Teixeira · 4 January 2027")).toBeTruthy();
+  expect(screen.getByText("5 January 2027")).toBeTruthy();
+});
+
 // The admin's first note on a job: Save said nothing (shot of the development job page).
 test("the first note of a job without any shows at once, says Note added, and stays until the job is read again", async () => {
   const perform = vi.fn(async () => ({ result: { noteId: "n1" } }));

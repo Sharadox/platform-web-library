@@ -62,3 +62,30 @@ test("a work role that may not read the client still gets the item's label, with
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });
+
+test("each task's notes with their authors and its materials, the job's notes signed, and Add Material", async () => {
+  const taskId = (await import("../test-fixture/job-fixture")).TASKS.find((task) => task.itemId === SOFA)!.id;
+  await open({
+    results: {
+      "task-note-list": {
+        items: [
+          { id: "n1", taskId, text: "Frame glued.", createdAt: "2027-01-04T10:00:00.000Z", author: "Nilson Teixeira" },
+        ],
+        nextCursor: null,
+      },
+      "job-note-list": {
+        items: [
+          { id: "j1", text: "Client prefers mornings.", createdAt: "2027-01-04T10:00:00.000Z", author: "Ana Teixeira" },
+        ],
+        nextCursor: null,
+      },
+      "task-material-list": { items: [], nextCursor: null },
+      "stock-item-list": { items: [{ id: "s1", name: "Linen", sku: "LIN", unit: "meter" }], nextCursor: null },
+    },
+  });
+  const tasks = within(region("Tasks")!);
+  expect(tasks.getByText("Frame glued.")).toBeTruthy();
+  expect(tasks.getByText("Nilson Teixeira · 4 January 2027")).toBeTruthy();
+  expect(tasks.getAllByRole("button", { name: "Add Material" }).length).toBeGreaterThan(0);
+  expect(screen.getByText("Ana Teixeira · 4 January 2027")).toBeTruthy();
+});

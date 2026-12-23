@@ -1,4 +1,5 @@
 import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
+import type { FeedNotes } from "@sharadox/platform-web-library/feed-note-read/type";
 import type { FeedMaterials } from "@sharadox/platform-web-library/feed-material-read/type";
 import type { FeedFilterValue } from "@sharadox/platform-web-library/feed-filter/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
@@ -33,6 +34,11 @@ export interface FeedBoardProperties {
    * without it, none.
    */
   materials?: Promise<FeedMaterials>;
+  /**
+   * Each task's notes with their authors by task id (`readFeedNotes`), on their way: drawn under each task (after its
+   * materials) once they come in; without it, none.
+   */
+  notes?: Promise<FeedNotes>;
   /** The person's staff member, whose timer Start Timer starts; without it, no Start Timer. */
   staffMemberId?: string;
   /** The filter the page's address holds (`readFeedFilter`). */

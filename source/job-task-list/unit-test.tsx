@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { Suspense } from "react";
+import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
 import { renderJob } from "../test-fixture/job-render";
 import { ARMCHAIR, JOB, SOFA, TASK_TYPE_NAMES, TASKS } from "../test-fixture/job-fixture";
 import type { TaskSummary } from "@sharadox/work-web-library/task/type";
+import type { FeedMaterial } from "@sharadox/platform-web-library/feed-material-read/type";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -129,4 +132,131 @@ test("without the ways: Add Task disabled and dependencies read-only; nothing to
   cleanup();
   render(<JobTaskListFallback locale="en" />);
   expect((screen.getByRole("button", { name: "Add Task" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+const MEASURING = TASKS.find((one) => one.itemId === null && one.position === 1)!.id;
+const DELIVERY = TASKS.find((one) => one.itemId === null && one.position === 2)!.id;
+
+type ShownMaterials = Readonly<Record<string, readonly FeedMaterial[]>>;
+const READ_MATERIALS: ShownMaterials = {
+  [DELIVERY]: [{ name: "Linen", quantity: "5 m", state: "in-stock", warehouse: "Workshop", code: "F-03" }],
+};
+const materialList = (
+  perform: (name: string, input?: unknown) => Promise<Answer>,
+  materials: Promise<ShownMaterials>,
+) => (
+  <JobTaskList
+    locale="en"
+    perform={perform}
+    jobId={Promise.resolve(JOB)}
+    tasks={Promise.resolve(TASKS as unknown as TaskSummary[])}
+    taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
+    mayCreate={Promise.resolve(true)}
+    mayWrite={Promise.resolve(true)}
+    notes={Promise.resolve([
+      {
+        id: "n1",
+        taskId: MEASURING,
+        text: "Measured twice.",
+        createdAt: "2027-01-04T10:00:00.000Z",
+        author: "Nilson Teixeira",
+      },
+    ])}
+    materials={materials}
+    stockItems={STOCK_ITEMS}
+  />
+);
+const STOCK_ITEMS = Promise.resolve([
+  { id: "s1", name: "Linen", unit: "meter" as const },
+  { id: "s2", name: "Foam", unit: "piece" as const },
+]);
+const withMaterials = async (answer: () => Promise<Answer> = async () => ({ result: { taskMaterialId: "m2" } })) => {
+  const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(answer);
+  const drawn = await renderJob(materialList(perform, Promise.resolve(READ_MATERIALS)));
+  /** The page's materials read again, as the page sends them after a change. */
+  const reread = (materials: ShownMaterials) =>
+    act(async () =>
+      drawn.rerender(
+        <ToastProvider label="Notifications" dismissLabel="Dismiss">
+          <Suspense fallback={<p>Waiting</p>}>{materialList(perform, Promise.resolve(materials))}</Suspense>
+        </ToastProvider>,
+      ),
+    );
+  return Object.assign(perform, { reread });
+};
+const row = (name: string) => within(screen.getAllByText(name, { selector: "span" })[0]!.closest("li")!);
+
+test("each task's notes with their authors and its materials, and Add Material for an account that may", async () => {
+  let answer: (value: Answer) => void = () => {};
+  const perform = await withMaterials(() => new Promise<Answer>((resolve) => (answer = resolve)));
+  expect(row("Measuring").getByText("Measured twice.")).toBeTruthy();
+  expect(row("Measuring").getByText("Nilson Teixeira · 4 January 2027")).toBeTruthy();
+  expect(row("Delivery and Installation").getByText("Linen")).toBeTruthy();
+  fireEvent.click(row("Delivery and Installation").getByRole("button", { name: "Add Material" }));
+  const delivery = row("Delivery and Installation");
+  fireEvent.click(delivery.getByRole("combobox", { name: "Stock Item" }));
+  fireEvent.click(delivery.getByRole("option", { name: "Foam" }));
+  const quantity = delivery.getByRole("spinbutton", { name: "Quantity" });
+  fireEvent.change(quantity, { target: { value: "2" } });
+  fireEvent.blur(quantity);
+  fireEvent.click(delivery.getByRole("button", { name: "Add" }));
+  expect(perform).toHaveBeenCalledWith("task-material-add", { taskId: DELIVERY, stockItemId: "s2", quantity: 2 });
+  // Shown at once with a loader, then said once added.
+  expect(row("Delivery and Installation").getByText("Foam")).toBeTruthy();
+  expect(row("Delivery and Installation").getByText("Saving…")).toBeTruthy();
+  await act(async () => answer({ result: { taskMaterialId: "m2" } }));
+  expect(await screen.findByText("Material added.")).toBeTruthy();
+  expect(refresh).toHaveBeenCalled();
+  // Another, on another task, while the first still waits for the page to read the materials again.
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
+  fireEvent.click(row("Measuring").getByRole("combobox", { name: "Stock Item" }));
+  fireEvent.click(row("Measuring").getByRole("option", { name: "Linen" }));
+  const length = row("Measuring").getByRole("spinbutton", { name: "Quantity" });
+  fireEvent.change(length, { target: { value: "1" } });
+  fireEvent.blur(length);
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add" }));
+  await act(async () => answer({ result: { taskMaterialId: "m3" } }));
+  expect(row("Measuring").getByText("Linen")).toBeTruthy();
+  expect(row("Delivery and Installation").getAllByText("Foam")).toHaveLength(1);
+  // Read again, the material shows where it is, and the one shown here gives way to it.
+  await perform.reread({
+    [DELIVERY]: [
+      ...READ_MATERIALS[DELIVERY]!,
+      { name: "Foam", quantity: "2", state: "in-stock", warehouse: "Workshop", code: "F-04" },
+    ],
+  });
+  expect(row("Delivery and Installation").getAllByText("Foam")).toHaveLength(1);
+  expect(row("Delivery and Installation").getByText(/F-04/)).toBeTruthy();
+});
+
+test("a refused material goes, saying why; Cancel closes the form", async () => {
+  await withMaterials(async () => ({ reason: "scope" }));
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Cancel" }));
+  expect(row("Measuring").queryByRole("combobox", { name: "Stock Item" })).toBeNull();
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
+  fireEvent.click(row("Measuring").getByRole("combobox", { name: "Stock Item" }));
+  fireEvent.click(row("Measuring").getByRole("option", { name: "Linen" }));
+  const quantity = row("Measuring").getByRole("spinbutton", { name: "Quantity" });
+  fireEvent.change(quantity, { target: { value: "1.5" } });
+  fireEvent.blur(quantity);
+  await act(async () => fireEvent.click(row("Measuring").getByRole("button", { name: "Add" })));
+  expect(row("Measuring").queryByText("Linen")).toBeNull();
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+test("no Add Material while there is no stock item to choose (an account that can't read the stock, or none yet)", async () => {
+  await renderJob(
+    <JobTaskList
+      locale="en"
+      perform={vi.fn()}
+      jobId={Promise.resolve(JOB)}
+      tasks={Promise.resolve(TASKS as unknown as TaskSummary[])}
+      taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
+      mayCreate={Promise.resolve(true)}
+      mayWrite={Promise.resolve(true)}
+      stockItems={Promise.resolve([])}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Add Material" })).toBeNull();
 });

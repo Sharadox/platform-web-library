@@ -35,6 +35,7 @@ import { readQuotationTerms } from "@sharadox/platform-web-library/quotation-ter
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
+import { createNoteOperations } from "@sharadox/platform-web-library/note-operation";
 import { createCallerOperations } from "@sharadox/platform-web-library/caller-operation";
 import type { OperationContext } from "@sharadox/work-web-library/operation-context/type";
 import { createPlatformFlow } from "@sharadox/platform-web-library/platform-flow";
@@ -189,6 +190,8 @@ const ACCESS: Record<string, Access[]> = {
   "job-labor-read": [on("report", "read")],
   // The workshop notes what it finds on the open jobs it sees (as it reads them); deleting a note stays staff's.
   "job-note-add": [on("job", "write"), on("assigned-task", "write", openJob())],
+  // Notes name their authors: staff's and the workshop's, never a client's.
+  "job-note-list": [on("job", "read"), on("open-job", "read", openJob())],
   // One job's linked things: staff's Action of the thing, or the client whose job it is.
   "job-payment-request-list": ownWork(on("payment-request", "read"), "read", ownThing("job", "jobId")),
   "job-invoice-list": ownWork(on("invoice", "read"), "read", ownThing("job", "jobId")),
@@ -215,6 +218,11 @@ const ACCESS: Record<string, Access[]> = {
   "quotation-decline": ownWork(on("quotation", "write"), "write", ownThing("quotation", "quotationId")),
   "quotation-view-record": ownWork(on("quotation", "read"), "read", ownThing("quotation", "quotationId")),
   "task-material-list": [
+    on("task", "read"),
+    on("assigned-task", "read", assignedTask()),
+    on("open-job", "read", openJob()),
+  ],
+  "task-note-list": [
     on("task", "read"),
     on("assigned-task", "read", assignedTask()),
     on("open-job", "read", openJob()),
@@ -435,6 +443,7 @@ const LIBRARIES: Library[] = [
     createReportOperations(options, server.configuration.company.locales),
   (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
   (options: PlatformOptions) => createMaterialOperations(options),
+  () => createNoteOperations(),
   (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
   (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),

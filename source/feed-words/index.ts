@@ -41,6 +41,7 @@ export const FEED_WORDS = {
   task: {
     priority: { en: "Priority", pt: "Prioridade" },
     materials: { en: "Materials", pt: "Materiais" },
+    notes: { en: "Notes", pt: "Notas" },
     after: { en: "After {subject}", pt: "Depois de {subject}" },
     strip: { en: "Tasks in Order", pt: "Tarefas por Ordem" },
     step: { en: "Step {subject}", pt: "Passo {subject}" },

@@ -2,10 +2,16 @@
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { LocationPage } from "@sharadox/platform-web-library/location-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { ITEMS, LOCATION_STOCK, WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => navigation,
+}));
 
 afterEach(cleanup);
 

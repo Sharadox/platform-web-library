@@ -49,3 +49,6 @@
   width: 100%;
   min-width: 0;
 }
+:where(.notes) {
+  margin-top: 8px;
+}

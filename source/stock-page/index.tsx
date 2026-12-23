@@ -27,10 +27,12 @@ const LIMIT = 100;
  * ways allow (`STOCK_ACCESS`) and reading only then, each in its own `Suspense`:
  *
  * - **Items** (`stock-item-list`, `storage-location-list`): stock on hand at each location, reserved and free; Add,
- *   Edit, and Delete for `stock:delete`.
+ *   Edit (with the item's supplier, reference and unit cost, the suppliers from `party-list`), and Delete for
+ *   `stock:delete`.
  * - **Supplier Orders**, for those who order: To Order (`stock-item-list` below their minimum, grouped by supplier
  *   from `party-list`, Create Draft Order through `supplier-order-create`), then the orders (`supplier-order-list`)
- *   with Place Order, Record Arrival and Cancel Order.
+ *   with New Supplier Order (`supplier-order-create`, a draft or placed), Edit on drafts (`supplier-order-update`),
+ *   Place Order, Record Arrival and Cancel Order. Every change reads the page again, so To Order and the orders follow.
  * - **Arrivals**, for those who receive goods (the manufacturer too): the orders on their way, and the arrival form
  *   with the shelf scanned or chosen (`supplier-order-arrival-record`). The names it shows are read when the account
  *   may, else left out.
@@ -43,7 +45,7 @@ const LIMIT = 100;
  *   return <StockPage screen={await readPlatformScreen((await params).locale)} />;
  * }
  */
-export function StockPage({ screen }: StockPageProperties) {
+export function StockPage({ screen, currency }: StockPageProperties) {
   const { locale, words, perform } = screen;
   const ways = readScreenWays(screen, STOCK_ACCESS);
   /** A list read only when the account may see what it is for, else nothing. */
@@ -81,6 +83,8 @@ export function StockPage({ screen }: StockPageProperties) {
             items={items}
             locations={locations}
             mayDelete={ways.then((way) => way.delete)}
+            suppliers={suppliers}
+            {...(currency && { currency })}
             perform={perform}
           />
         </PlatformSection>
@@ -95,6 +99,7 @@ export function StockPage({ screen }: StockPageProperties) {
             suppliers={suppliers}
             stockItems={catalogue}
             locations={locations}
+            {...(currency && { currency })}
             perform={perform}
           />
         </PlatformSection>

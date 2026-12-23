@@ -286,6 +286,14 @@ all read it.
   of stock. **`task-material-read`** `readTaskMaterials(database, taskIds)` → `TaskMaterial[]` (bought: its line's
   `pending`, `partly-arrived` or `arrived`, with the expected day; from stock: `in-stock`, or `short` when the free
   stock less other items' open reservations doesn't cover it), which `readOutsideBlockers` reads too.
+  **`task-material-reserve`** `reserveTaskMaterials(database, stockItemIds, options.stock)`: what is there set aside
+  (`item_stock_reservation`) for the items whose open tasks need it, the oldest need first, never more than is free;
+  run on every arrival, so Reserved follows what arrived for a job (a job's own tasks have no item to reserve for).
+- **`note-operation`** `createNoteOperations()`: `job-note-list` (a job's notes with their authors: `job:read`,
+  `open-job:read`, never a client) and `task-note-list` (a task's, an item's tasks' or a job's tasks' notes with
+  their authors, as `task-material-list`'s access); an author is the staff member's name, else the Account's Name, null
+  for a system job. **`note-list`** `NoteList({ locale, notes, saving?, label? })` draws them ("Ana Teixeira · 4
+  January 2027").
   **`item-type-material-write`** `writeItemTypeMaterials(database, itemTypes)` (by `preparePlatform`),
   **`item-type-material-read`** `readItemTypeMaterials(database, { itemTypeId? })` → `ItemTypeMaterial[]` (with the
   stock item of each SKU, case aside, once the catalogue has it), **`item-type-material-copy`**
@@ -480,7 +488,8 @@ change's own transaction (the libraries pass it), so a throw undoes the change.
     document planned (invoice-receipts, request invoices, credit notes) says `invoice-queued` instead, once: "Invoice
     To Record", to make in the company's invoicing program and record in To Invoice (the drafts are never sent to
     the provider: `issueMessageDocuments` and the hourly retry try nothing);
-    `onStockEvent`: `material-arrived` to staff on an arrival;
+    `onStockEvent`: an arrival sets what arrived aside for the tasks that need it (`reserveTaskMaterials`) and says
+    `material-arrived` to staff;
   - `readOutsideBlockers`, `readOutsideDates`, `readWorkers` (below);
   - `onWorkChanged(transaction, { jobId, before? })`: the platform's operations call it after a task or job change
     (the work library has no events of its own), with `readJobProgress` read before: `advanceJob`;
@@ -623,7 +632,8 @@ Everything is Action-driven: what shows follows `screen.may`, and the server ref
 - **`feed-page`** `FeedPage({ screen, filter, staffMemberId? })`, `/<locale>/feed`, and `FEED_SECTIONS` (Now, Next,
   On Hold, Assigned to Others): the work library's `FeedView` with its names from `feed-read`, under a filter bar.
   Reads `feed-read` (with every filter it takes), `work-type-list` and `staff-list` (the work type and people chips;
-  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips), `task-material-list` (`readFeedMaterials`: each task's materials under it, one read per job),
+  refused, the feed's own work types and no people), `party-read` (`readFeedClientNames`, the clients' chips), `task-material-list` (`readFeedMaterials`: each task's materials under it, one read per job), `task-note-list`
+  (**`feed-note-read`** `readFeedNotes`: each task's notes with their authors under it, where More's Add Note shows),
   `time-entry-running-read`; does `task-start`, `task-finish`, `task-hold`, `task-resume`, `task-first-put` (offered
   only with `priority:write`), `task-update` (More's Add Note, `{ taskId, note }`, offered only with `task:write` or
   `assigned-task:write`: `FeedBoard`'s `mayNote`) and `time-entry-start` (only with
@@ -671,8 +681,10 @@ Each page body takes the screen (`PlatformScreen`) and plain values from the rou
 accounts its ways allow (`STOCK_ACCESS`, `SCHEDULE_ACCESS`, read with `readScreenWays`, shown with `MayShow`), and
 reads only then.
 
-- **`stock-page`** `StockPage({ screen })` at `/<locale>/stock`: Items (`StockItemView`), Supplier Orders
-  (`SupplierOrderView`: To Order, `ToOrderList` by supplier with Create Draft Order, then the orders), Arrivals
+- **`stock-page`** `StockPage({ screen, currency? })` at `/<locale>/stock`: Items (`StockItemView`, with each item's
+  Supplier, reference and unit cost on Add and Edit), Supplier Orders (`SupplierOrderView`: To Order, `ToOrderList` by
+  supplier with Create Draft Order, then the orders with New Supplier Order, Edit on drafts, Place Order, Record
+  Arrival and Cancel Order; every change reads the page again, `stockHandlers(perform, onDone)`), Arrivals
   (`ArrivalView`: the order, then `ArrivalForm` with the shelf scanned or chosen; for whoever receives goods), and
   Warehouses and Locations (`WarehouseView`, Print Labels). `STOCK_SECTIONS` and `STOCK_AREA_WORDS` in
   `stock-area-words`; `warehouseLabelPath` in `warehouse-label-path` (locations use `storageLocationPath`).
@@ -841,9 +853,11 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 - **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone? })` (`/<locale>/job/<jobId>`, showing the number): Summary
   (`job-summary`: client (left out for an account that can't read it), state, progress; dates and priority editable with
   `priority:write`, the estimate with `job:write`; the address with Change Address, `job-address-panel`: one of the
-  client's or another typed, `job-update` or `job-address-add`), the job's notes (`job-note-list`, Add Note:
-  `job-note-add`, the workshop's too on an open job; on the item page too), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
-  `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
+  client's or another typed, `job-update` or `job-address-add`), the job's notes with their authors (`job-note-list`
+  component and operation, Add Note: `job-note-add`, the workshop's too on an open job; on the item page too), Items
+  (`job-item-list`: each card leads to the item, its tasks as chips, its price only with `price:read`), Job Tasks
+  (`job-task-list`: under each task its materials, its notes with their authors and Add Material, a stock item and a
+  quantity through `task-material-add`; the item page's tasks too; `readTaskExtras` reads them), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
   (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them, with
   Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`),

@@ -4,19 +4,37 @@ import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { PendingMark } from "@sharadox/interface-web-library/pending-mark";
+import { NumberField } from "@sharadox/interface-web-library/number-field";
 import { Select } from "@sharadox/interface-web-library/select";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
+import { formatQuantity, numberLocale, numberWords, unitSuffix } from "@sharadox/stock-web-library/stock-words";
 import { say as sayWork, STATE_TONES, WORK_WORDS } from "@sharadox/work-web-library/work-words";
+import { MaterialLocation } from "@sharadox/platform-web-library/material-location";
+import { NoteList } from "@sharadox/platform-web-library/note-list";
 import { useJobAction } from "@sharadox/platform-web-library/job-action";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
 import type { TaskSummary } from "@sharadox/work-web-library/task/type";
+import type { FeedMaterials } from "@sharadox/platform-web-library/feed-material-read/type";
 import type {
   JobTaskListFallbackProperties,
   JobTaskListProperties,
 } from "@sharadox/platform-web-library/job-task-list/type";
+
+/** Nothing read: no notes, no materials, no catalogue. */
+const NONE = Promise.resolve([]);
+const NO_MATERIALS: Promise<FeedMaterials> = Promise.resolve({});
+
+/** A material added here, shown at once with a loader until the page reads the materials again. */
+interface AddedMaterial {
+  key: number;
+  taskId: string;
+  name: string;
+  quantity: string;
+  pending: boolean;
+}
 
 /**
  * The task list's real card without its data, accepting nothing.
@@ -41,7 +59,9 @@ export function JobTaskListFallback({ locale }: JobTaskListFallbackProperties) {
  * An item's or a job's own tasks in their order, each with its state and what it waits for, and Add Task (a task
  * type, `task-create`) for an account that may. With `dependencies` (an item's page) what each task waits for is
  * editable: Remove beside each, and a task of the job to add (`task-dependency-add`, `task-dependency-remove`),
- * shown at once with a loader and taken back when refused.
+ * shown at once with a loader and taken back when refused. Under each task, its materials (`materials`, where each
+ * is) and its notes with their authors (`notes`); with `stockItems` and `mayWrite`, Add Material (a stock item and a
+ * quantity, `task-material-add`), shown at once with a loader, taken back when refused, Material Added once done.
  *
  * @example
  * <JobTaskList locale="en" perform={perform} jobId={jobId} itemId={itemId} tasks={tasks} taskTypes={names} mayCreate={…} mayWrite={…} dependencies />
@@ -56,12 +76,19 @@ export function JobTaskList({
   mayCreate,
   mayWrite,
   dependencies = false,
+  notes: notesPromise,
+  materials: materialsPromise,
+  stockItems: stockItemsPromise,
 }: JobTaskListProperties) {
   const job = use(jobId);
   const all = use(tasks);
   const names = use(taskTypes);
   const create = use(mayCreate);
   const write = use(mayWrite);
+  const notes = use(notesPromise ?? NONE);
+  const materials = use(materialsPromise ?? NO_MATERIALS);
+  const catalogue = use(stockItemsPromise ?? NONE);
+  const offersMaterials = write && catalogue.length > 0;
   const run = useJobAction(locale);
   const [adding, setAdding] = useState(false);
   const [taskType, setTaskType] = useState("");
@@ -69,6 +96,43 @@ export function JobTaskList({
   // Dependencies changed here and not yet confirmed by the page's new data: added (true) or removed (false).
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const [choice, setChoice] = useState<Record<string, string>>({});
+  // Add Material: the task whose form is open, its choice, and the materials added here.
+  const [materialTask, setMaterialTask] = useState<string | null>(null);
+  const [stockItemId, setStockItemId] = useState("");
+  const [quantity, setQuantity] = useState<number | null>(null);
+  const [added, setAdded] = useState<readonly AddedMaterial[]>([]);
+  const [addedFor, setAddedFor] = useState(materials);
+  if (addedFor !== materials) {
+    setAddedFor(materials);
+    setAdded((current) => current.filter((material) => material.pending));
+  }
+  const openMaterial = (taskId: string) => {
+    setMaterialTask(taskId);
+    setStockItemId("");
+    setQuantity(null);
+  };
+  const addMaterial = async (taskId: string) => {
+    const item = catalogue.find(({ id }) => id === stockItemId)!;
+    const key = Date.now() + added.length;
+    const shown = {
+      key,
+      taskId,
+      name: item.name,
+      quantity: formatQuantity(quantity!, item.unit, locale),
+      pending: true,
+    };
+    setMaterialTask(null);
+    setAdded((current) => [...current, shown]);
+    const done = await run(
+      () => perform("task-material-add", { taskId, stockItemId, quantity }),
+      say(JOB_WORDS.task.materialAdded, locale),
+    );
+    setAdded((current) =>
+      done
+        ? current.map((material) => (material.key === key ? { ...material, pending: false } : material))
+        : current.filter((material) => material.key !== key),
+    );
+  };
   const own = all.filter((task) => task.itemId === (itemId ?? null));
   const name = (task: TaskSummary) => names[task.taskTypeId] ?? say(JOB_WORDS.task.task, locale);
   const where = (task: TaskSummary) =>
@@ -207,6 +271,64 @@ export function JobTaskList({
                       >
                         {say(JOB_WORDS.common.add, locale)}
                       </Button>
+                    </div>
+                  )}
+                  {(materials[task.id] ?? []).map((material, index) => (
+                    <MaterialLocation key={`${material.name}-${index}`} locale={locale} {...material} />
+                  ))}
+                  {added
+                    .filter((material) => material.taskId === task.id)
+                    .map((material) => (
+                      <span key={material.key} className={styles.material}>
+                        <span className={styles.name}>{material.name}</span>
+                        <span className={styles.soft}>{material.quantity}</span>
+                        {material.pending && <PendingMark label={say(JOB_WORDS.common.saving, locale)} />}
+                      </span>
+                    ))}
+                  {notes.some((note) => note.taskId === task.id) && (
+                    <NoteList
+                      locale={locale}
+                      label={say(JOB_WORDS.note.notes, locale)}
+                      notes={notes.filter((note) => note.taskId === task.id)}
+                    />
+                  )}
+                  {offersMaterials && materialTask !== task.id && (
+                    <Button look="secondary" icon="plus" onClick={() => openMaterial(task.id)}>
+                      {say(JOB_WORDS.task.addMaterial, locale)}
+                    </Button>
+                  )}
+                  {materialTask === task.id && (
+                    <div className={styles.add}>
+                      <Select
+                        label={say(JOB_WORDS.task.stockItem, locale)}
+                        placeholder={say(JOB_WORDS.task.chooseStockItem, locale)}
+                        options={catalogue.map((item) => ({ value: item.id, label: item.name }))}
+                        value={stockItemId}
+                        onChange={setStockItemId}
+                      />
+                      <NumberField
+                        label={say(JOB_WORDS.task.quantity, locale)}
+                        words={numberWords(locale)}
+                        locale={numberLocale(locale)}
+                        value={quantity}
+                        onChange={setQuantity}
+                        min={0.001}
+                        decimals={3}
+                        suffix={unitSuffix(catalogue.find(({ id }) => id === stockItemId)?.unit ?? "piece")}
+                      />
+                      <div className={styles.buttons}>
+                        <Button look="secondary" onClick={() => setMaterialTask(null)}>
+                          {say(JOB_WORDS.common.cancel, locale)}
+                        </Button>
+                        <Button
+                          look="primary"
+                          icon="plus"
+                          disabled={stockItemId === "" || quantity === null}
+                          onClick={() => void addMaterial(task.id)}
+                        >
+                          {say(JOB_WORDS.common.add, locale)}
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </li>

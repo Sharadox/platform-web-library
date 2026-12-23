@@ -3,7 +3,7 @@ import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
 import { ItemDetail } from "@sharadox/platform-web-library/item-detail";
 import { ItemLabel } from "@sharadox/platform-web-library/item-label";
 import { ItemPrice } from "@sharadox/platform-web-library/item-price";
-import { readJobParts } from "@sharadox/platform-web-library/job-page";
+import { readJobParts, readTaskExtras } from "@sharadox/platform-web-library/job-page";
 import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
@@ -55,12 +55,13 @@ function Section({
 /**
  * One item's page (`/<locale>/job/<jobId>/item/<itemId>`): Details (its description, type, quantity and state, editable),
  * Price and Discounts (its line, unit price and discounts; only with `price:read`), Tasks (its tasks, Add Task, and
- * what each waits for, editable) and Label (its QR label, Print). Materials and Files and Photos aren't drawn: no
- * operation reads an item's materials or files yet.
+ * what each waits for, editable, and under each its materials, notes with their authors and Add Material) and Label
+ * (its QR label, Print). Files and Photos aren't drawn here.
  *
  * Reads `job-read`, `party-read`, `item-read`, `task-list`, `feed-read`, `job-total-read`; performs
  * `item-update`, `item-price-set`, `item-price-reset`, `discount-create`, `discount-delete`, `task-create`,
- * `task-dependency-add`, `task-dependency-remove`, and `job-note-add` (the job's notes, under the details).
+ * `task-dependency-add`, `task-dependency-remove`, `task-material-add` (with `task-material-list`, `task-note-list`,
+ * `stock-item-list`), and `job-note-add` (the job's notes with their authors, `job-note-list`, under the details).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/item/[itemId]/page.tsx
@@ -68,7 +69,11 @@ function Section({
  */
 export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: ItemPageProperties) {
   const { locale, perform, words } = screen;
-  const { job, jobId, client, tasks, taskTypes, totals } = readJobParts(screen, id);
+  const { job, jobId, client, tasks, taskTypes, totals, jobNotes } = readJobParts(screen, id);
+  const extras = readTaskExtras(
+    screen,
+    jobId.then(() => ({ itemId })),
+  );
   const item = quiet(
     jobId.then(async (id) => {
       const found = await screen.read<Item>("item-read", { itemId });
@@ -93,6 +98,7 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
           locale={locale}
           perform={perform}
           job={job}
+          notes={jobNotes}
           mayAdd={quiet(
             Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) => ways.some(Boolean)),
           )}
@@ -121,6 +127,7 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
           mayCreate={may("task", "create")}
           mayWrite={may("task", "write")}
           dependencies
+          {...extras}
         />
       </Section>
       <Section locale={locale} id="label">

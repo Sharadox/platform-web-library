@@ -51,3 +51,23 @@ export async function readFeedMaterials(screen: PlatformScreen, feed: Promise<Pl
     if (shown.has(material.taskId)) (materials[material.taskId] ??= []).push(shownMaterial(screen, material));
   return materials;
 }
+
+/**
+ * The materials of a job's tasks or an item's (`task-material-list`), by task, as `MaterialLocation` shows them, for
+ * the job's and the item's task lists; none when the account may not read them.
+ *
+ * @example
+ * <JobTaskList … materials={readShownMaterials(screen, { jobId })} />
+ */
+export async function readShownMaterials(
+  screen: PlatformScreen,
+  input: { jobId: string } | { itemId: string },
+): Promise<FeedMaterials> {
+  const found = await screen
+    .read<{ items: TaskMaterial[] }>("task-material-list", input)
+    .then((page) => page.items)
+    .catch((): TaskMaterial[] => []);
+  const materials: Record<string, FeedMaterial[]> = {};
+  for (const material of found) (materials[material.taskId] ??= []).push(shownMaterial(screen, material));
+  return materials;
+}

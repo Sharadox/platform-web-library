@@ -14,6 +14,7 @@ import { createJobAddressOperations } from "@sharadox/platform-web-library/job-a
 import { createJobLinkOperations } from "@sharadox/platform-web-library/job-link-operation";
 import { createConfigurationOperations } from "@sharadox/platform-web-library/configuration-operation";
 import { createMaterialOperations } from "@sharadox/platform-web-library/material-operation";
+import { createNoteOperations } from "@sharadox/platform-web-library/note-operation";
 import { createPeopleOperations } from "@sharadox/platform-web-library/people-operation";
 import { createPaymentLinkOperations } from "@sharadox/platform-web-library/payment-link-operation";
 import { createReportOperations } from "@sharadox/platform-web-library/report-operation";
@@ -66,6 +67,7 @@ test("holds every operation of every domain library, once each", () => {
     createReportOperations(options, server.configuration.company.locales),
     createDocumentLinkOperations(options, server),
     createMaterialOperations(options),
+    createNoteOperations(),
     createVisitOperations(options, server),
     createCallerOperations(options, server),
     createFileOperations(server),

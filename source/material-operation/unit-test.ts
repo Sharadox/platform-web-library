@@ -243,7 +243,10 @@ test("sets stock aside for an item and lists the item's reservations, released o
   });
   expect(reserved).toMatchObject({ id: expect.any(String), stockItemId: linenId, quantity: 3, released: false });
   const list = () => result(staff, "/api/item/reservation-list", { itemId: job.itemIds[0] });
+  // The velvet bought for its sewing was set aside as it arrived (2 m, then 4 m), before this.
   expect((await list()).items).toEqual([
+    expect.objectContaining({ name: "Velvet", quantity: 2, released: false }),
+    expect.objectContaining({ name: "Velvet", quantity: 4, released: false }),
     expect.objectContaining({ id: reserved.id, name: "Linen", sku: "LIN-NAT", unit: "meter", released: false }),
   ]);
   // The item's own reservation never makes its own material short; another item's does.
@@ -254,7 +257,7 @@ test("sets stock aside for an item and lists the item's reservations, released o
   await result(staff, "/api/item/reservation-create", { itemId: other.itemIds[0], stockItemId: linenId, quantity: 7 });
   expect((await result(staff, "/api/task/material-list", { taskId: cutting })).items[0].state).toBe("short");
   await result(staff, "/api/stock-reservation/release", { stockReservationId: reserved.id });
-  expect((await list()).items[0].released).toBe(true);
+  expect((await list()).items.find(({ id }: { id: string }) => id === reserved.id).released).toBe(true);
   expect(await call(worker, "/api/item/reservation-list", { itemId: job.itemIds[0] })).toMatchObject({ status: 200 });
   expect(
     await call(worker, "/api/item/reservation-create", { itemId: job.itemIds[0], stockItemId: linenId, quantity: 1 }),

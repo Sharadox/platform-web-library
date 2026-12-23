@@ -403,6 +403,36 @@ test("each task's materials under it (renderMaterials), once they come in; a tas
   expect(within(container).getAllByRole("group", { name: "Materials" })).toHaveLength(1);
 });
 
+test("each task's notes under it with their authors, beside its materials (More's Add Note shows there)", async () => {
+  await draw({
+    notes: Promise.resolve({
+      "started-task": [
+        {
+          id: "n1",
+          taskId: "started-task",
+          text: "Seam checked.",
+          createdAt: "2027-01-04T10:00:00.000Z",
+          author: "Nilson Tavares",
+        },
+      ],
+    }),
+  });
+  const drawExtras = view.last!.renderMaterials!;
+  const { container } = await act(async () =>
+    render(
+      <>
+        {drawExtras(FEED.now[0]!.task)}
+        {drawExtras(FEED.now[1]!.task)}
+      </>,
+    ),
+  );
+  const notes = within(container).getByRole("list", { name: "Notes" });
+  expect(within(notes).getByText("Seam checked.")).toBeTruthy();
+  expect(within(notes).getByText("Nilson Tavares · 4 January 2027")).toBeTruthy();
+  expect(within(container).getAllByRole("list", { name: "Notes" })).toHaveLength(1);
+  expect(within(container).queryByRole("group", { name: "Materials" })).toBeNull();
+});
+
 test("without materials: the feed draws none", async () => {
   await draw();
   expect(view.last!.renderMaterials).toBeUndefined();

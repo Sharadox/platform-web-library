@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Suspense, use, useMemo } from "react";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -12,7 +13,8 @@ import type { LocationViewProperties } from "@sharadox/platform-web-library/loca
 
 /** The card once the location and the account's ways are in. */
 function LoadedView({ locale, words, location, stockItems, mayMove, perform, children }: LocationViewProperties) {
-  const handlers = useMemo(() => stockHandlers(perform), [perform]);
+  const router = useRouter();
+  const handlers = useMemo(() => stockHandlers(perform, () => router.refresh()), [perform, router]);
   const found = use(location);
   const moves = use(mayMove);
   const items = use(stockItems);
