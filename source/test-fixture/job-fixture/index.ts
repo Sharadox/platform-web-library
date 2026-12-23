@@ -381,6 +381,7 @@ const REQUEST = (id: string, number: string, amount: number, state: string, paid
   gates: [],
   state,
   paid: euro(paid),
+  refunded: euro(0),
   owed: euro(amount - paid),
   inProgress: false,
   fileId: null,

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { recordPayment } from "@sharadox/payment-web-library/payment-record";
+import { refundPayment } from "@sharadox/payment-web-library/refund-create";
 import { createStockItem } from "@sharadox/stock-web-library/stock-item-create";
 import { createWarehouse } from "@sharadox/stock-web-library/warehouse-create";
 import { createStorageLocation } from "@sharadox/stock-web-library/storage-location-create";
@@ -171,4 +172,35 @@ test("blocks on materials, payment gates and visits without a confirmed appointm
   expect(both.get(cutting)).toBeUndefined();
   expect(both.get(second.taskIds[0]!)!.map((blocker) => blocker.kind)).toEqual(["material", "payment"]);
   expect(await readOutsideBlockers(database, [], test_.flow)).toEqual(new Map());
+});
+
+test("a refund never blocks the work its payment opened again", async () => {
+  const { database } = test_.server;
+  const { options } = test_.flow;
+  const job = await acceptTestJob(test_, [{ itemType: "cushion", quantity: 1, unitAmount: 4000 }]);
+  const [deposit] = (await listJobPaymentRequests(database, job.jobId, options.payment)).map(({ request }) => request);
+  const payment = await recordPayment(
+    database,
+    {
+      payerPartyId: job.clientPartyId,
+      amount: deposit!.amount,
+      method: "cash",
+      reference: "R-2",
+      paymentRequestIds: [deposit!.id],
+    },
+    options.payment,
+  );
+  const kinds = async () =>
+    ((await readOutsideBlockers(database, [job.taskIds[0]!], test_.flow)).get(job.taskIds[0]!) ?? []).map(
+      (blocker) => blocker.kind,
+    );
+  expect(await kinds()).toEqual([]);
+  await refundPayment(
+    database,
+    { paymentId: payment.id, amount: { amount: 1000, currency: "EUR" }, reason: "Uma almofada a menos." },
+    options.payment,
+  );
+  expect(await kinds()).toEqual([]);
+  const [after] = await listJobPaymentRequests(database, job.jobId, options.payment);
+  expect(after!.request).toMatchObject({ state: "paid", refunded: { amount: 1000, currency: "EUR" } });
 });

@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
-## 0.3.42
+## 0.3.43
 
 Stock: New Supplier Order and Edit on drafts, each item's supplier on Edit, every stock change reads the page again (To Order follows); an arrival reserves what tasks need; job and task notes show with their authors on the job, item and feed, with Add Material on each task (job-note-list, task-note-list).
+
+## 0.3.42
+
+Money fixes (round 4): a refund never reopens a payment request nor blocks the work again (payment 0.1.8), the client sees the refund, not Pay; the job page names each payment's requests "2026-0001 · Name"; a client reads their own Party (their invoices' Client column); Record Credit Note names the draft's kind and Save Draft keeps the figures (invoice 0.2.7); a draft request is due on the first open day after today; the Time per Person CSV adds Labor Cost, the labor Profit per Job counts (work 0.1.8).
 
 ## 0.3.41
 

@@ -124,6 +124,7 @@ export const TEST_PAYMENT_REQUEST: PaymentRequest = {
   gates: ["start"],
   state: "partly-paid",
   paid: euro(10_000),
+  refunded: euro(0),
   owed: euro(35_125),
   inProgress: false,
   fileId: null,
