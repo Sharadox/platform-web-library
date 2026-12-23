@@ -78,6 +78,7 @@ function AccountCard({ locale, party, writable, perform }: ClientAccountViewProp
   const partyId = use(party).id;
   return (
     <PartyAccountCard
+      hideTitle
       locale={locale}
       party={party}
       {...(use(writable)
@@ -105,7 +106,7 @@ function AccountCard({ locale, party, writable, perform }: ClientAccountViewProp
 export function ClientAccountView(properties: ClientAccountViewProperties) {
   return (
     <div className={styles.account}>
-      <Suspense fallback={<PartyAccountCard locale={properties.locale} party={properties.party} />}>
+      <Suspense fallback={<PartyAccountCard locale={properties.locale} party={properties.party} hideTitle />}>
         <AccountCard {...properties} />
       </Suspense>
       <Suspense>

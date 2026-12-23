@@ -16,6 +16,7 @@ function View({
   const handlers = useMemo(() => scheduleHandlers(perform, locale), [perform, locale]);
   return (
     <AbsenceSection
+      hideTitle
       locale={locale}
       absences={absences}
       people={people}

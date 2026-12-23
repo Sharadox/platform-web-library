@@ -9,6 +9,8 @@ import { localeTag, writeMoney } from "@sharadox/work-web-library/work-words";
 import { writeMinutes } from "@sharadox/platform-web-library/job-time-section";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
+import { useTableSort } from "@sharadox/platform-web-library/table-sort";
+import type { DataTableColumn } from "@sharadox/interface-web-library/data-table/type";
 import { REPORT_WORDS } from "@sharadox/platform-web-library/report-words";
 import styles from "./index.module.scss";
 import type { Money } from "@sharadox/money-web-library/money/type";
@@ -43,11 +45,48 @@ function ProfitView({
     rows === undefined || hidden || rows.length === 0
       ? undefined
       : rows.reduce((sum, row) => addMoney(sum, row.profit!), createMoney(0, currency));
+  const columns: DataTableColumn<ReportProfit>[] = [
+    {
+      key: "job",
+      label: text(REPORT_WORDS.profit.job),
+      cell: (row) => (
+        <span className={styles.job}>
+          {`${row.number} · ${row.title}`}
+          {(row.labor.uncostedMinutes > 0 || row.materials.uncostedLines > 0) && (
+            <StatusBadge tone="warning" title={text(REPORT_WORDS.table.missingCostText)}>
+              {text(REPORT_WORDS.table.missingCost)}
+            </StatusBadge>
+          )}
+        </span>
+      ),
+    },
+    amount("net", text(REPORT_WORDS.table.price), (row) => row.net),
+    amount("materials", text(REPORT_WORDS.profit.materials), (row) => row.materials.cost),
+    {
+      ...amount("labor", text(REPORT_WORDS.profit.labor), (row) => row.labor.cost),
+      cell: (row) => (
+        <span className={styles.labor}>
+          {money(row.labor.cost)}
+          <span className={styles.minutes}>{writeMinutes(row.labor.minutes, locale)}</span>
+        </span>
+      ),
+    },
+    amount("profit", text(REPORT_WORDS.profit.profit), (row) => row.profit),
+    {
+      key: "margin",
+      label: text(REPORT_WORDS.profit.margin),
+      align: "end",
+      sortable: true,
+      compare: compare((row) => row.marginBasisPoints),
+      cell: (row) =>
+        row.profit === null || row.marginBasisPoints === null ? null : percent.format(row.marginBasisPoints / 10_000),
+    },
+  ];
+  const order = useTableSort(rows, columns, { key: "profit", direction: "descending" });
   return (
     <div className={styles.table}>
       <DataTable
         caption={text(REPORT_WORDS.section.profit)}
-        rows={rows}
         identify={(row) => row.jobId}
         primary="job"
         rowHref={(row) => `/${locale}/job/${row.jobId}`}
@@ -58,45 +97,10 @@ function ProfitView({
           ascending: text(JOB_WORDS.list.ascending),
           descending: text(JOB_WORDS.list.descending),
         }}
-        columns={[
-          {
-            key: "job",
-            label: text(REPORT_WORDS.profit.job),
-            cell: (row) => (
-              <span className={styles.job}>
-                {`${row.number} · ${row.title}`}
-                {(row.labor.uncostedMinutes > 0 || row.materials.uncostedLines > 0) && (
-                  <StatusBadge tone="warning" title={text(REPORT_WORDS.table.missingCostText)}>
-                    {text(REPORT_WORDS.table.missingCost)}
-                  </StatusBadge>
-                )}
-              </span>
-            ),
-          },
-          amount("net", text(REPORT_WORDS.table.price), (row) => row.net),
-          amount("materials", text(REPORT_WORDS.profit.materials), (row) => row.materials.cost),
-          {
-            ...amount("labor", text(REPORT_WORDS.profit.labor), (row) => row.labor.cost),
-            cell: (row) => (
-              <span className={styles.labor}>
-                {money(row.labor.cost)}
-                <span className={styles.minutes}>{writeMinutes(row.labor.minutes, locale)}</span>
-              </span>
-            ),
-          },
-          amount("profit", text(REPORT_WORDS.profit.profit), (row) => row.profit),
-          {
-            key: "margin",
-            label: text(REPORT_WORDS.profit.margin),
-            align: "end",
-            sortable: true,
-            compare: compare((row) => row.marginBasisPoints),
-            cell: (row) =>
-              row.profit === null || row.marginBasisPoints === null
-                ? null
-                : percent.format(row.marginBasisPoints / 10_000),
-          },
-        ]}
+        columns={columns}
+        rows={order.rows}
+        sort={order.sort}
+        onSortChange={order.onSortChange}
         empty={
           <EmptyState
             compact

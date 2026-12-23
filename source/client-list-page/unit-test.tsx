@@ -48,7 +48,8 @@ test("Clients, Suppliers and Referrers, each its role's parties as `party-list` 
   // The area's heading says Clients already: its first list doesn't say it again.
   expect(screen.queryByRole("heading", { name: "Clients" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Suppliers" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+  for (const name of ["Add Client", "Add Supplier", "Add Referrer"])
+    expect(screen.getByRole("button", { name })).toBeTruthy();
   expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("a");
 });
 
@@ -68,7 +69,7 @@ test("a role the account may not read isn't read, and says so; no Add when it ma
   expect(lists).toHaveBeenCalledTimes(1);
   expect(lists).toHaveBeenCalledWith({ role: "client" });
   expect(screen.getByRole("region", { name: "Suppliers" }).textContent).toContain("isn't available");
-  expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
 });
 
 // The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the

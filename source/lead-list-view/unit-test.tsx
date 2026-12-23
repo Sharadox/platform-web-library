@@ -76,6 +76,8 @@ test("Make a Quotation makes the client and the draft job, then opens the job's 
     jobId: "0193f0a0-0000-7000-8000-000000000201",
   });
   expect(push).toHaveBeenCalledWith("/en/job/0193f0a0-0000-7000-8000-000000000201");
+  // Said at once, while the job's page is on its way.
+  expect(screen.getByRole("status").textContent).toContain("Done.");
 });
 
 const JOB = "0193f0a0-0000-7000-8000-000000000201";

@@ -9,8 +9,9 @@ import { useJobListFilter } from "@sharadox/platform-web-library/job-list-filter
 import { readJobStatesPage, readPartyNames, readThrough } from "@sharadox/platform-web-library/job-read";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
+import { useTableSort } from "@sharadox/platform-web-library/table-sort";
 import styles from "./index.module.scss";
-import type { DataTableColumn } from "@sharadox/interface-web-library/data-table/type";
+import type { DataTableColumn, DataTableSort } from "@sharadox/interface-web-library/data-table/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
 import type { JobPage } from "@sharadox/platform-web-library/job-read/type";
 import type {
@@ -79,6 +80,9 @@ const tableWords = (locale: PlatformLocale) => ({
   descending: say(JOB_WORDS.list.descending, locale),
 });
 
+/** The jobs' first order: by deadline, soonest first (none last). */
+const FIRST_SORT: DataTableSort = { key: "deadline", direction: "ascending" };
+
 /** A job's key in the table. */
 const identifyJob = (job: JobSummary) => job.id;
 
@@ -97,6 +101,7 @@ export function JobListSectionFallback({ locale, showState }: JobListSectionFall
       caption={say(JOB_WORDS.list.jobs, locale)}
       columns={jobColumns(locale, showState, {})}
       rows={undefined}
+      sort={FIRST_SORT}
       identify={identifyJob}
       words={tableWords(locale)}
       primary="number"
@@ -153,12 +158,16 @@ export function JobListSection({ locale, perform, states, first, names: firstNam
     (job) => (!filter.deadline || job.deadlineOn !== null) && (!filter.priority || job.priority !== null),
   );
   const filtered = searching || filter.deadline || filter.priority;
+  const columns = jobColumns(locale, states.length > 1, names);
+  const order = useTableSort(shown, columns, FIRST_SORT);
   return (
     <div className={styles.section}>
       <DataTable
         caption={say(JOB_WORDS.list.jobs, locale)}
-        columns={jobColumns(locale, states.length > 1, names)}
-        rows={shown}
+        columns={columns}
+        rows={order.rows}
+        sort={order.sort}
+        onSortChange={order.onSortChange}
         identify={identifyJob}
         words={tableWords(locale)}
         primary="number"

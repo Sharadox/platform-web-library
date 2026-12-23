@@ -71,11 +71,14 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
         words={words}
         actions={actions}
         readLeadPage={async (cursor) =>
-          nameLeads(await performRead<Page<LeadSummary>>(perform, "lead-list", { state, cursor }), (partyId) =>
-            performRead<Party>(perform, "party-read", { partyId }).then(
-              ({ name }) => name,
-              () => null,
-            ),
+          nameLeads(
+            await performRead<Page<LeadSummary>>(perform, "lead-list", { state, cursor }),
+            (partyId) =>
+              performRead<Party>(perform, "party-read", { partyId }).then(
+                ({ name }) => name,
+                () => null,
+              ),
+            locale,
           )
         }
       />

@@ -1,0 +1,11 @@
+@use "style/platform" as *;
+
+// The Add buttons side by side, wrapping onto a new row on a narrow screen.
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}

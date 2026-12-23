@@ -182,9 +182,10 @@ all read it.
 - **`job-link-operation`** `createJobLinkOperations(options)`: one job's things the platform links, for staff and
   the job's client (`own-work`, scoped to the job): `job-payment-request-list` (`payment-request:read`; each request
   with its schedule step's `moment`), `job-invoice-list` (`invoice:read`), `job-appointment-list`
-  (`appointment:read`; each appointment with the job's tasks it is for), and `job-referral-read` (`referral:read`
-  only: the code, how it `arrived` (`link`, `coupon`, `manual`) and its commission, or null). Prices hidden without
-  `price:read`, except to the client.
+  (`appointment:read`; each appointment with the job's tasks it is for), `job-referral-code-read` (the code applied
+  and the discount it gives, `{ code, discount }` or null: what the quotation page shows the client instead of the
+  coupon field), and `job-referral-read` (`referral:read` only: the code, how it `arrived` (`link`, `coupon`,
+  `manual`) and its commission, or null). Prices hidden without `price:read`, except to the client.
 - **`configuration-operation`** `createConfigurationOperations(server)`, the platform's own configuration
   operations: `payment-schedule-read` (the steps in order with their row ids, `configuration:read`),
   `payment-schedule-update` (replaces them: shares adding up to 10000 basis points, each key and gate once, refused as
@@ -579,7 +580,12 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
   `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
 - **`platform-area-read`** `readPlatformAreaKeys(server, access)` → the areas the Access may read (the account
   system's `may`); **`platform-way-read`** `readPlatformWays(server, access, ways)` → `{ "job:create": true, … }` (a way
-  that only waits for a fresh Authentication counts: the server then asks to confirm it's you).
+  that only waits for a fresh Authentication counts: the server then asks to confirm it's you; an optional
+  `PlatformCallMemory` shares the answers with the page's reads).
+- **`platform-call-memory`** `createPlatformCallMemory()` → `PlatformCallMemory`: one page's answers from the account
+  system (who calls, and each Action and way asked), so a page's reads and ways ask each once
+  (`createPlatformScreen` makes one per screen; `runPlatformOperation`'s `memory`). **`platform-way-ask`**
+  `askPlatformWay(server, access, action, way, memory?)`: the account system's `may`, remembered in the memory.
 - **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform })` → `PlatformScreen`
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
   site's server action; the configuration's `words` in the locale; `may(action, way)`), and
@@ -746,7 +752,11 @@ returnAddress?, navigate? })` (without `request`, the card's skeletons), shared 
 - **`report-profit-table`** `ReportProfitTable({ locale, currency, profits? })`: each job (number and title, a link to
   `/<locale>/job/<id>`, Missing Costs when minutes or materials have no cost yet), its price without VAT, materials,
   labor (with its time), profit and margin, sortable, and the total profit; null amounts show as nothing (and no
-  margin or total), with a line saying why; skeleton rows without `profits`. Type `ReportProfit`.
+  margin or total), with a line saying why; skeleton rows without `profits`; the most profit first, its sort select
+  saying so. Type `ReportProfit`.
+- **`table-sort`** `useTableSort(rows, columns, first)` → `{ rows, sort, onSortChange }`: a `DataTable` that starts in
+  an order (the jobs by deadline, time entries by start, profits by profit), sorted by the column's `compare`, so its
+  phone sort select shows that order rather than "Sort By".
 - **`report-export`** `ReportExport({ locale, perform, today, jobIds, allowed, save? })`: a month (the last 24, the
   one before today's chosen), Download Time per Person, Download Payments and Download Documents (`report-time-export`,
   `report-ledger-export`, `report-invoice-export` for the month) and Download Profit (`report-profit-export` for
@@ -875,8 +885,10 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
 
 - **`client-list-page`** `ClientListPage({ screen, search? })` (`/<locale>/client`): Clients, Suppliers and Referrers
   (`party-list` by role, paged, party-web-library's table and cards, each row leading to `/<locale>/client/<id>`), a
-  search (`?search=`, `ClientSearch`) and Add (party-web-library's form, `party-create`), each list read only when the
-  account may read that role (`client`, `supplier`, `referral`).
+  search (`?search=`, `ClientSearch`) and Add Client, Add Supplier and Add Referrer (party-web-library's form with
+  that role ticked, `party-create`; each only with its role's create way), each list read only when the account may
+  read that role (`client`, `supplier`, `referral`). Each section's heading names it once: its card has no title of
+  its own (`hideTitle` on the party, schedule, stock and referral libraries' sections).
 - **`client-page`** `ClientPage({ screen, partyId, timeZone, currency, now? })` (`/<locale>/client/<id>`): Details
   (`party-read`, Edit through `party-update`), Account (linked or not; Unlink through `party-unlink`, Link Account by
   its Account ID through `party-link`), Jobs (`job-list` of the client, each opening `/<locale>/job/<id>`),
@@ -892,7 +904,9 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   the lead's name and Email, `party-create`; the party made a client
   (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<id>`), Follow Up
   (`lead-follow-up-add`, the date in the company's time zone), Follow-Up Done and Mark as Lost (`lead-lose`). Pieces:
-  `LeadListView`, `LeadAddView`, `nameLeads`.
+  `LeadListView`, `LeadAddView`, `nameLeads(page, readName, locale?)` (with a locale, each text's booking form
+  labels in that language: **`lead-text-translate`** `translateLeadText(text, locale)`, "Pedidos:" → "Requests:",
+  "Língua: en" → "Language: English"; the visitor's message after the first empty line stays as it is).
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's
@@ -926,7 +940,9 @@ Each single-thing page shows its thing once it is the caller's, else one card (*
   platform is for a client, with Sign In.
 - **`home-destination-read`** `readHomeDestination(server, access, { locale, areas? })` → where `/<locale>` redirects
   (307) a signed-in account: its first area among `areas` (the site's built ones), the feed for staff, Your Work for a
-  client, and Your Work for an account with no area yet (not linked to a Party); null signed out (the welcome page).
+  client, Your Referrals for someone who only refers clients (their linked Parties, or, before their first link, the
+  one Party without an Account whose Email is one of theirs, as `linkAccountParty` then links it), and Your Work for
+  an account with no area yet (not linked to a Party); null signed out (the welcome page).
   The site's home route: `const destination = await readHomeDestination(server, access, { locale, areas: BUILT_AREAS });
 if (destination) redirect(destination);`.
 - **`work-page`** `WorkPage({ screen })` (`/<locale>/work`) and `WORK_SECTIONS`: To Do (overdue payments, quotations to
@@ -954,7 +970,9 @@ if (destination) redirect(destination);`.
 - **`quotation-page`** `QuotationPage({ screen, quotationId, signInHref?, termsHref? })` (`/<locale>/quotation/<id>`):
   **`work-quotation-view`** `WorkQuotationView`, work-web-library's `QuotationClientView` with `quotation-accept`
   (typed name, terms, early start) and `quotation-decline`, and while sent a coupon (referral-web-library's
-  `ReferralCodeField`: `job-referral-set` as `coupon`, then the new version opens); the PDF and terms at `/file/<id>.pdf`
+  `ReferralCodeField`: `job-referral-set` as `coupon`, Code Applied, then the new version opens; a code already applied
+  (`referral`, from `job-referral-code-read`) shows instead, with what it gives and Remove Code, `job-referral-delete`,
+  Code Removed); the PDF and terms at `/file/<id>.pdf`
   (**`document-file-path`** `documentFilePath`).
 - **`payment-request-page`** `PaymentRequestPage({ screen, paymentRequestId, signInHref?, methods? })`: a client
   `PaymentRequestCard` with Pay (`payment-request-read`, `payment-request-checkout-create`).

@@ -20,6 +20,7 @@ function View({
   const handlers = useMemo(() => stockHandlers(perform, () => router.refresh()), [perform, router]);
   return (
     <WarehouseSection
+      hideTitle
       locale={locale}
       warehouses={warehouses}
       warehouseName={configurationWord(words, "warehouse")}

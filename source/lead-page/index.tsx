@@ -33,7 +33,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
       screen,
       page.items.flatMap(({ partyId }) => (partyId ? [partyId] : [])),
     );
-    return nameLeads(page, async (partyId) => names[partyId] ?? null);
+    return nameLeads(page, async (partyId) => names[partyId] ?? null, locale);
   };
   return (
     <>

@@ -92,3 +92,47 @@ test("a screen says whether the account may do a way", async () => {
   expect(await screen.may("appointment", "write")).toBe(true);
   expect(await screen.may("job", "create")).toBe(false);
 });
+
+/** Counts the queries sent to the database while `work` runs, by their text. */
+async function countQueries(work: () => Promise<unknown>): Promise<string[]> {
+  const sent: string[] = [];
+  let prototype = Object.getPrototypeOf(test_.server.database.getExecutor()) as Record<string, unknown> | null;
+  while (prototype && !Object.hasOwn(prototype, "executeQuery")) prototype = Object.getPrototypeOf(prototype);
+  const original = prototype!.executeQuery as (...input: unknown[]) => unknown;
+  prototype!.executeQuery = function (this: unknown, ...input: unknown[]) {
+    sent.push((input[0] as { sql: string }).sql);
+    return original.apply(this, input);
+  };
+  try {
+    await work();
+  } finally {
+    prototype!.executeQuery = original;
+  }
+  return sent;
+}
+
+// A page reads many things at once with one Access: who calls and what they may do are asked once per page, not
+// once per read (a job's page read the account system some 400 times, each a round trip to the database).
+test("a screen's reads and ways ask the account system who calls, and each way, once for the whole page", async () => {
+  const perform = async () => ({ result: null });
+  const screen = createPlatformScreen({ server: test_.server, registry, access: owner, locale: "en", perform });
+  const sent = await countQueries(() =>
+    Promise.all([
+      screen.read("job-list", {}),
+      screen.read("job-list", { state: "draft" }),
+      screen.read("party-list", { role: "client" }),
+      screen.may("job", "read"),
+      screen.may("job", "write"),
+      screen.may("job", "write"),
+    ]),
+  );
+  const callers = sent.filter((text) => /from "application" where lower\(identifier\)/.test(text));
+  expect(callers).toHaveLength(1);
+  const ways = sent.filter((text) => text.includes('"sub_application"."parent_application_id"'));
+  // job:read (two reads and a may share it), party-list's own way, and job:write once.
+  expect(ways.length).toBeLessThanOrEqual(3);
+  // A new page (a new screen) asks again: nothing is kept between requests.
+  const next = createPlatformScreen({ server: test_.server, registry, access: owner, locale: "en", perform });
+  const again = await countQueries(() => next.read("job-list", {}));
+  expect(again.filter((text) => /from "application" where lower\(identifier\)/.test(text))).toHaveLength(1);
+});

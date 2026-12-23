@@ -1,6 +1,7 @@
 import type { Access } from "@sharadox/account-web-library/access-read/type";
 import type { PlatformRegistry } from "@sharadox/platform-web-library/platform-operation/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
+import type { PlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory/type";
 
 /** One call of an operation: who calls (their Access, never the input), what, and from where. */
 export interface PlatformCall {
@@ -15,6 +16,11 @@ export interface PlatformCall {
   /** The request's address and browser, for proofs (an acceptance, an approval). */
   ipAddress?: string | null;
   userAgent?: string | null;
+  /**
+   * What the request's other calls with the same Access already asked the account system (`createPlatformCallMemory`):
+   * who calls and each way, asked once for a whole page. Only within one request.
+   */
+  memory?: PlatformCallMemory;
 }
 
 /**
