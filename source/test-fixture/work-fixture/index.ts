@@ -225,6 +225,7 @@ const request = (fields: Partial<PaymentRequest> & Pick<PaymentRequest, "id" | "
   gates: ["start"],
   state: "sent",
   paid: euro(0),
+  refunded: euro(0),
   owed: euro(89_450),
   inProgress: false,
   fileId: null,

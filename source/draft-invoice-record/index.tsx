@@ -88,6 +88,7 @@ function LoadedRecord({ locale, perform, currency, today, invoices, names, allow
             customerPartyId={open.customerPartyId}
             currency={currency}
             today={today}
+            kind={open.kind}
             title={[kindOf(open), named[open.customerPartyId]].filter(Boolean).join(" · ")}
             createUpload={createUpload}
             completeUpload={completeUpload}

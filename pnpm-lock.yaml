@@ -27,8 +27,8 @@ importers:
         specifier: 0.5.4-development.56
         version: 0.5.4-development.56(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
       '@sharadox/invoice-web-library':
-        specifier: 0.2.6-development.22
-        version: 0.2.6-development.22(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.2.7-development.25
+        version: 0.2.7-development.25(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/lead-web-library':
         specifier: 0.1.4-development.16
         version: 0.1.4-development.16(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -39,8 +39,8 @@ importers:
         specifier: 0.3.3-development.19
         version: 0.3.3-development.19(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/payment-web-library':
-        specifier: 0.1.7-development.25
-        version: 0.1.7-development.25(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.1.8-development.28
+        version: 0.1.8-development.28(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/pdf-web-library':
         specifier: 0.1.1-development.7
         version: 0.1.1-development.7(react@19.3.1)
@@ -69,8 +69,8 @@ importers:
         specifier: ^0.11.1
         version: 0.11.1
       '@sharadox/work-web-library':
-        specifier: 0.1.7-development.60
-        version: 0.1.7-development.60(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.1.8-development.64
+        version: 0.1.8-development.64(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       kysely:
         specifier: ^0.28.21
         version: 0.28.21
@@ -1152,8 +1152,8 @@ packages:
       next: '>=16'
       react: '>=19'
 
-  '@sharadox/invoice-web-library@0.2.6-development.22':
-    resolution: {integrity: sha512-/9TPT2sgr5W4isMaJT7ye/hcv8tSi3SpBxxJSmyAh1LIdluGHxr2gPZSbKfT2LFRuHuA4Cr9JoTDaGc/gUm8tA==}
+  '@sharadox/invoice-web-library@0.2.7-development.25':
+    resolution: {integrity: sha512-DsE9+3sAaJrHzXwvYrElWzNX1AZniorleRk0CyCT+289qFK0ByRuUBdnGFagyMybn7aOMDixdt9VTFL7Xqgm8g==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -1213,8 +1213,8 @@ packages:
       react-dom:
         optional: true
 
-  '@sharadox/payment-web-library@0.1.7-development.25':
-    resolution: {integrity: sha512-iOluvECmRWIIMD18cpGDIZ267ipWtKKltQTdoRuiDE2KOTuQG2U+OEmn1UoOz4qeRoOBaGLuQcUxwdVfZqNfEg==}
+  '@sharadox/payment-web-library@0.1.8-development.28':
+    resolution: {integrity: sha512-KMO6GQCT+0cZfxO2cHrPrdf1M8g9InKJKZXMwmvLezm1Yn9Lb20LOuVwKcKH556wJlW/0P8TS3fdKa0qfrH4cQ==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -1365,8 +1365,8 @@ packages:
     resolution: {integrity: sha512-tZkCu33NPCYqVNbh+B5Qygvqd9FqkmNjNJQHd7LPuaJ8WrK8+ekDWXc6moPE/EMhYGE0YiIvd4DhOH45w99tyw==}
     engines: {node: '>=26'}
 
-  '@sharadox/work-web-library@0.1.7-development.60':
-    resolution: {integrity: sha512-a0fK4ffHgjKWQ6Sj/SB9+uxuh9cjipVazfTa9itMKPlfJvQG7axnzgbWvOaVv52tap75RIl5wHUsQWjgAgSkCg==}
+  '@sharadox/work-web-library@0.1.8-development.64':
+    resolution: {integrity: sha512-cIJshNc/NxMfjKEidv7QGsbhhOsu8dqjTBMKZPhyBFO/iSy9KtzwSURuCvnTCPN2kTgFFobL9OshjpRs05L3Dg==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -3872,7 +3872,7 @@ snapshots:
       next: 16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
       react: 19.3.1
 
-  '@sharadox/invoice-web-library@0.2.6-development.22(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sharadox/invoice-web-library@0.2.7-development.25(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@sharadox/database-web-library': 0.8.0-development.56(@electric-sql/pglite@0.5.16)(eslint@9.39.5)
       '@sharadox/file-web-library': 0.1.7-development.25(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -3934,7 +3934,7 @@ snapshots:
       - '@electric-sql/pglite'
       - eslint
 
-  '@sharadox/payment-web-library@0.1.7-development.25(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sharadox/payment-web-library@0.1.8-development.28(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@sharadox/database-web-library': 0.8.0-development.56(@electric-sql/pglite@0.5.16)(eslint@9.39.5)
       '@sharadox/interface-web-library': 0.5.4-development.56(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -4098,7 +4098,7 @@ snapshots:
 
   '@sharadox/web-library@0.12.1-development.75': {}
 
-  '@sharadox/work-web-library@0.1.7-development.60(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sharadox/work-web-library@0.1.8-development.64(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@sharadox/database-web-library': 0.8.0-development.56(@electric-sql/pglite@0.5.16)(eslint@9.39.5)
       '@sharadox/interface-web-library': 0.5.4-development.56(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)

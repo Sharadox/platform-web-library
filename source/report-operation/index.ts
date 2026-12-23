@@ -269,7 +269,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
       name: "report-time-export",
       way: "read" as const,
       description:
-        "Exports the Time per Person report of the days from and to (inclusive) as a CSV file: each staff member's minutes, labor minutes, cost and uncosted minutes, its headers in `locale`. Refused without `price:read`: the file holds prices.",
+        "Exports the Time per Person report of the days from and to (inclusive) as a CSV file: each staff member's minutes, labor minutes, cost (every minute), labor cost (the labor minutes, as Profit per Job counts them; each cost rounded once from minutes × hourly cost ÷ 60) and uncosted minutes, its headers in `locale`. Refused without `price:read`: the file holds prices.",
       input: z.object({ from: day, to: day, locale }),
       output: file,
       run: async (database: Database, input: { from: string; to: string; locale?: PlatformLocale }) => {
@@ -279,20 +279,28 @@ export function createReportOperations(options: PlatformOptions, locales: readon
             minutes: number;
             laborMinutes: number;
             cost: Money;
+            laborCost: Money;
             uncostedMinutes: number;
           }[];
         }>(work["report-time-read"], database, { from: input.from, to: input.to });
         const words = REPORT_WORDS.time;
         const language = languageOf(locales, input.locale);
         const text = writeCsv([
-          [words.staffMember, words.minutes, words.laborMinutes, words.cost, words.uncostedMinutes, words.currency].map(
-            (word) => say(word, language),
-          ),
+          [
+            words.staffMember,
+            words.minutes,
+            words.laborMinutes,
+            words.cost,
+            words.laborCost,
+            words.uncostedMinutes,
+            words.currency,
+          ].map((word) => say(word, language)),
           ...report.staffMembers.map((member) => [
             member.staffMemberName,
             String(member.minutes),
             String(member.laborMinutes),
             writeDecimal(member.cost),
+            writeDecimal(member.laborCost),
             String(member.uncostedMinutes),
             member.cost.currency,
           ]),

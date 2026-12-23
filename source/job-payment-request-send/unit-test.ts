@@ -27,5 +27,6 @@ test("sends a moment's drafts once, due today at the earliest", async () => {
   const same = await acceptTestJob(test_, [{ itemType: "cushion", quantity: 1, unitAmount: 4000 }]);
   await sendJobPaymentRequests(database, { jobId: same.jobId, moment: "before-delivery" }, test_.flow);
   const [, sent] = await listJobPaymentRequests(database, same.jobId, test_.flow.options.payment);
-  expect(sent!.request).toMatchObject({ state: "sent", dueDate: "2027-01-04" });
+  // Its draft was due on the first open day after acceptance: a later day stays as it is.
+  expect(sent!.request).toMatchObject({ state: "sent", dueDate: "2027-01-05" });
 });

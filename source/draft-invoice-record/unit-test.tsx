@@ -78,6 +78,8 @@ test("a draft waiting for the document made elsewhere is recorded from it: the f
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(form!.customerPartyId).toBe(RECORDED_DRAFT_INVOICE.customerPartyId);
   expect(form!.today).toBe("2026-12-21");
+  // The draft's own kind: no Type to choose, and Record names it ("Record Credit Note" for a credit note).
+  expect(form!.kind).toBe(RECORDED_DRAFT_INVOICE.kind);
   // Its uploads are an invoice's document, taken by id.
   await form!.createUpload({ declaredType: "application/pdf", fileName: "FR 120.pdf", byteSize: 1200 });
   await form!.completeUpload("018f0000-0000-7000-8000-0000000aa001");

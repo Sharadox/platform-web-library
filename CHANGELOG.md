@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.42
+
+Money fixes (round 4): a refund never reopens a payment request nor blocks the work again (payment 0.1.8), the client sees the refund, not Pay; the job page names each payment's requests "2026-0001 · Name"; a client reads their own Party (their invoices' Client column); Record Credit Note names the draft's kind and Save Draft keeps the figures (invoice 0.2.7); a draft request is due on the first open day after today; the Time per Person CSV adds Labor Cost, the labor Profit per Job counts (work 0.1.8).
+
 ## 0.3.41
 
 This round's development builds, one copy each (account 0.31.2-development.282, file 0.1.7-development.25, interface 0.5.4-development.56, invoice 0.2.6-development.22, work 0.1.7-development.60 and the others). FileLink and isFileAddress come from file-web-library (platform's own file-link is gone). The feed's More menu has Add Note (task-update) for whoever may write tasks. To Invoice's Record form has Save Draft (invoice-draft-save, invoice:create) and fills in a draft's saved figures.

@@ -21,6 +21,7 @@ export function testPaymentRequest(changes: Partial<PaymentRequest> = {}): Payme
     gates: [],
     state: "sent",
     paid: euros(0),
+    refunded: euros(0),
     owed: euros(84_500),
     inProgress: false,
     fileId: null,
