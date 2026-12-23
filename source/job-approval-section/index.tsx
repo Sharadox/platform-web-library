@@ -3,6 +3,7 @@ import { use, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
+import { PendingMark } from "@sharadox/interface-web-library/pending-mark";
 import { Select } from "@sharadox/interface-web-library/select";
 import { TextArea } from "@sharadox/interface-web-library/text-area";
 import { TextField } from "@sharadox/interface-web-library/text-field";
@@ -12,6 +13,7 @@ import { useJobAction } from "@sharadox/platform-web-library/job-action";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
+import type { ApprovalKind } from "@sharadox/work-web-library/approval/type";
 import type { JobApprovalSectionProperties } from "@sharadox/platform-web-library/job-approval-section/type";
 
 /** The kinds staff add here (a change order's approval comes with its change order). */
@@ -20,7 +22,8 @@ const KINDS = ["material", "sample", "design"] as const;
 /**
  * A job's approvals and change orders, one `ApprovalCard` each (a change order with its totals before and after):
  * Send to Client for a draft and Withdraw for a draft or sent one (`approval-send`, `approval-withdraw`), and Add
- * Approval (what the client approves, its kind and description: `approval-create`) for an account that may.
+ * Approval (what the client approves, its kind and description: `approval-create`) for an account that may: the new
+ * one shows at once, marked as adding, until the page's list has it, and goes back to the form when refused.
  *
  * @example
  * <JobApprovalSection locale="en" perform={perform} jobId={jobId} approvals={approvals} mayCreate={…} mayWrite={…} />
@@ -52,26 +55,33 @@ export function JobApprovalSection({
     );
     setPending(null);
   };
+  // The approval being added, shown at once until the page's list has it (or taken back when refused).
+  const [added, setAdded] = useState<{ title: string; kind: string; description: string; count: number } | null>(null);
   const add = async () => {
     if (!title.trim()) return setError(say(JOB_WORDS.approval.typeTitle, locale));
     setError(null);
-    setPending("add");
+    const shown = { title: title.trim(), kind, description: description.trim(), count: entries.length };
+    setAdded(shown);
+    setAdding(false);
     const done = await run(
       () =>
         perform("approval-create", {
           jobId: id,
-          title: title.trim(),
+          title: shown.title,
           kind,
-          ...(description.trim() ? { description: description.trim() } : {}),
+          ...(shown.description ? { description: shown.description } : {}),
         }),
       say(JOB_WORDS.approval.added, locale),
     );
-    setPending(null);
-    if (!done) return;
-    setAdding(false);
+    if (!done) {
+      setAdded(null);
+      setAdding(true);
+      return;
+    }
     setTitle("");
     setDescription("");
   };
+  const waiting = added !== null && entries.length === added.count ? added : null;
   return (
     <div className={styles.section}>
       <div className={styles.bar}>
@@ -107,20 +117,14 @@ export function JobApprovalSection({
               <Button look="secondary" onClick={() => setAdding(false)}>
                 {say(JOB_WORDS.common.cancel, locale)}
               </Button>
-              <Button
-                look="primary"
-                icon="plus"
-                pending={pending === "add"}
-                pendingLabel={say(JOB_WORDS.common.adding, locale)}
-                onClick={() => void add()}
-              >
+              <Button look="primary" icon="plus" onClick={() => void add()}>
                 {say(JOB_WORDS.common.add, locale)}
               </Button>
             </div>
           </div>
         </Card>
       )}
-      {entries.length === 0 ? (
+      {entries.length === 0 && !waiting ? (
         <EmptyState
           compact
           icon="document-check"
@@ -129,6 +133,24 @@ export function JobApprovalSection({
         />
       ) : (
         <ul className={styles.list}>
+          {waiting && (
+            <li>
+              <ApprovalCard
+                locale={locale}
+                approval={{
+                  id: "adding",
+                  jobId: id,
+                  title: waiting.title,
+                  kind: waiting.kind as ApprovalKind,
+                  state: "draft",
+                  changeOrderId: null,
+                  createdAt: new Date(),
+                  description: waiting.description || null,
+                }}
+                actions={<PendingMark label={say(JOB_WORDS.common.adding, locale)} />}
+              />
+            </li>
+          )}
           {entries.map(({ approval, changeOrder }) => (
             <li key={approval.id}>
               <ApprovalCard

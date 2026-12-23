@@ -1,4 +1,5 @@
 import { sql } from "kysely";
+import { writeDateTexts } from "@sharadox/platform-web-library/date-text-write";
 import { readAccount } from "@sharadox/account-web-library/account-read";
 import { accountRoles } from "@sharadox/account-web-library/account-role";
 import { may } from "@sharadox/account-web-library/authorization-check";
@@ -77,7 +78,7 @@ async function answerRun(run: () => Promise<unknown>): Promise<PlatformAnswer> {
 
 /**
  * Runs one operation of the registry for a caller, as the API route and server actions do: finds it, parses the
- * input, tries each access alternative in order (`may` for the platform Action, then its scope, which may narrow the
+ * input (as JSON would carry it: a `Date` as its ISO text, `writeDateTexts`), tries each access alternative in order (`may` for the platform Action, then its scope, which may narrow the
  * input to the caller's own), fills the trusted context from the Access (the Account, its platform Roles, the
  * person, the address and browser; never from the input), runs it as the caller's Application Account
  * (`asPlatformActor`, so the audit columns name them), and hides prices from a caller without
@@ -96,7 +97,7 @@ export async function runPlatformOperation(call: PlatformCall): Promise<Platform
   const operation = registry.byName.get(call.name);
   if (!operation) return { status: 404, refused: "operation" };
   if (!access && !operation.link) return { status: 401, refused: "access" };
-  const parsed = operation.input.safeParse(call.input);
+  const parsed = operation.input.safeParse(writeDateTexts(call.input));
   if (!parsed.success)
     return {
       status: 400,

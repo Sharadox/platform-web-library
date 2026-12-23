@@ -1,4 +1,5 @@
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
 import { ItemDetail } from "@sharadox/platform-web-library/item-detail";
 import { ItemLabel } from "@sharadox/platform-web-library/item-label";
 import { ItemPrice } from "@sharadox/platform-web-library/item-price";
@@ -59,7 +60,7 @@ function Section({
  *
  * Reads `job-read`, `party-read`, `item-read`, `task-list`, `feed-read`, `job-total-read`; performs
  * `item-update`, `item-price-set`, `item-price-reset`, `discount-create`, `discount-delete`, `task-create`,
- * `task-dependency-add`, `task-dependency-remove`.
+ * `task-dependency-add`, `task-dependency-remove`, and `job-note-add` (the job's notes, under the details).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/item/[itemId]/page.tsx
@@ -87,6 +88,14 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
           tasks={tasks}
           words={words}
           mayWrite={may("item", "write")}
+        />
+        <JobNoteList
+          locale={locale}
+          perform={perform}
+          job={job}
+          mayAdd={quiet(
+            Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) => ways.some(Boolean)),
+          )}
         />
       </Section>
       <MayShow allowed={may("price", "read")} loading={say(PLATFORM_WORDS.common.loading, locale)}>

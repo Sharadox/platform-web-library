@@ -4,6 +4,8 @@ import { handleRejection } from "@sharadox/platform-web-library/rejection-handle
 import { readWorkAccess } from "@sharadox/platform-web-library/work-access-read";
 import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words";
 import { WorkApprovalView } from "@sharadox/platform-web-library/work-approval-view";
+import { readWorkFileGroups } from "@sharadox/platform-web-library/work-file-read";
+import { WorkFileSection } from "@sharadox/platform-web-library/work-file-section";
 import { WorkSignInGate } from "@sharadox/platform-web-library/work-sign-in-gate";
 import type { Approval } from "@sharadox/work-web-library/approval/type";
 import type { ChangeOrder } from "@sharadox/work-web-library/change-order/type";
@@ -13,8 +15,9 @@ import type { ApprovalPageProperties } from "@sharadox/platform-web-library/appr
  * An approval's page for its client (`/<locale>/approval/<id>`, signed in): its title, description and, for a change
  * order, the items added, removed and repriced with the job's total before and after, and Approve or Reject with a
  * comment while it waits (`approval-read`, `change-order-read`, `approval-approve`, `approval-reject`, `own-work`).
- * The files shown with it (fabric photos, samples) wait for a file operation. A visitor without a session is asked to
- * sign in, then comes back here.
+ * Then its files, with Add Files for the client's own (`WorkFileSection`: uploads pass the server's checks, as on the
+ * job's page; `file-list`, `file-read`, `file-upload-create`, `file-upload-complete`). A visitor without a session is
+ * asked to sign in, then comes back here.
  *
  * @example
  * // src/app/[locale]/(platform)/approval/[id]/page.tsx
@@ -33,17 +36,36 @@ export function ApprovalPage({ screen, approvalId, signInHref }: ApprovalPagePro
       },
     ]),
   );
+  // The client's files with it (a photo of the room, a fabric they like), Add Files for theirs.
+  const files = handleRejection(
+    approval.then((found) =>
+      readWorkFileGroups(screen, [{ thing: "approval", thingId: found.id, title: found.title }]),
+    ),
+  );
   return (
-    <PlatformSection
-      id="approval"
-      title={say(WORK_AREA_WORDS.section.oneApproval, locale)}
-      hideTitle
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      <WorkSignInGate locale={locale} access={readWorkAccess(approval)} signInHref={signInHref}>
-        <WorkApprovalView locale={locale} perform={perform} approvals={entries} />
-      </WorkSignInGate>
-    </PlatformSection>
+    <>
+      <PlatformSection
+        id="approval"
+        title={say(WORK_AREA_WORDS.section.oneApproval, locale)}
+        hideTitle
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <WorkSignInGate locale={locale} access={readWorkAccess(approval)} signInHref={signInHref}>
+          <WorkApprovalView locale={locale} perform={perform} approvals={entries} />
+        </WorkSignInGate>
+      </PlatformSection>
+      <PlatformSection
+        id="file"
+        title={say(WORK_AREA_WORDS.section.file, locale)}
+        description={say(WORK_AREA_WORDS.description.approvalFile, locale)}
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <WorkSignInGate locale={locale} access={readWorkAccess(approval)} quiet>
+          <WorkFileSection locale={locale} perform={perform} groups={files} />
+        </WorkSignInGate>
+      </PlatformSection>
+    </>
   );
 }

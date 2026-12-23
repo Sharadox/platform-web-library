@@ -51,10 +51,13 @@ test("a save runs its changes in order, stops at the first refusal and explains 
 
 test("a call answers as a screen answer and reads the page again when done", async () => {
   const perform = vi.fn(async (name: string) => (name === "fine" ? { result: 1 } : { reason: "scope" }));
-  const { result } = renderHook(() => useJobCall(perform));
+  const { result } = renderHook(() => useJobCall(perform, "en", { "item-missing": {} }));
   expect(await result.current("fine", { a: 1 })).toBeNull();
   expect(perform).toHaveBeenCalledWith("fine", { a: 1 });
   expect(refresh).toHaveBeenCalledTimes(1);
-  expect(await result.current("refused")).toEqual({ reason: "scope" });
+  // A reason the screen's words don't know comes already in words; one they know stays its key.
+  expect(await result.current("refused")).toEqual({ reason: "This isn't yours to change." });
+  perform.mockResolvedValueOnce({ reason: "item-missing" });
+  expect(await result.current("gone")).toEqual({ reason: "item-missing" });
   expect(refresh).toHaveBeenCalledTimes(1);
 });

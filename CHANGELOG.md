@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.40
+
+Refund asks to Confirm It's You and tries again; Make a Quotation links a lead to its client (found by Email, chosen or added); a refund before its payment's document is recorded queues its credit note; lists refresh after actions; notes, feed and item labels load; payments, configuration and client invoices show names; referrers start at Your Referrals; on phones the areas live in the site's menu; titles once; a stored file's Open link never prefetches.
+
 ## 0.3.39
 
-Refund asks to Confirm It's You and tries again; Make a Quotation links a lead to its client (found by Email, chosen or added); a refund before its payment's document is recorded queues its credit note; lists refresh after actions; notes, feed and item labels load; payments, configuration and client invoices show names; referrers start at Your Referrals; on phones the areas live in the site's menu; titles once; stored files' links come from file-web-library and never prefetch.
+Jobs take their client's address (and Change Address on the job, typed addresses joining the client); screens' times reach operations as text; every refusal the libraries give has words in English and Portuguese, and the schedule, job and quotation actions show them; the workshop sees a job's Summary without the client; Set Code and Remove Code on a job before acceptance, and a coupon field on a sent quotation; a job's notes with Add Note on the job and item pages; Add Approval shows the approval at once; offered slots start after the company's closures (scheduling.closures); task types named for the workshop; a step's wait said once; files on the client's approval page; work-web-library and stock-web-library development builds.
 
 ## 0.3.38
 

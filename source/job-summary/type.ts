@@ -23,8 +23,8 @@ export interface JobSummaryProperties {
   locale: PlatformLocale;
   perform: PlatformPerform;
   job: Promise<Job>;
-  /** Its client (`party-read`); its name and the job's address. */
-  client: Promise<JobClient>;
+  /** Its client (`party-read`): its name and addresses; null for an account that can't read it (left out). */
+  client: Promise<JobClient | null>;
   /** Whether the account may plan (`priority:write`: start, deadline, priority). */
   mayPlan: Promise<boolean>;
   /** Whether it may change the job (`job:write`: the estimated finish). */

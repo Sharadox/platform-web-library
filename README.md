@@ -27,21 +27,21 @@ pnpm add -D @electric-sql/pglite # for createTestPlatform in tests
 A company's whole setup is one `PlatformConfiguration` (`platform-configuration/type`), checked by
 `checkPlatformConfiguration`. `EXAMPLE_PLATFORM_CONFIGURATION` is a small one for tests.
 
-| Field                                                                   | What it declares                                                                                                                                     |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `application`                                                           | The platform's Application identifier, its parent's (the account site's) and `rolePrefix`, the start of its Index and Ban Roles (`platform-index`)   |
-| `workTypes`                                                             | What staff make (`upholstery`, `sewing`), each grouping task types; staff members have work types and the feed is filtered by them                   |
-| `company`                                                               | Name, tax number, address, time zone, currency, locales, whether prices include tax, the default tax rate                                            |
-| `taxRates`, `taskTypes`, `itemTypes`, `jobTasks`                        | What the work keeps (work-web-library's `WorkConfiguration`); item types may list usual `materials`                                                  |
-| `roles`, `ownerRoles`                                                   | The platform's Roles and the ways of `PLATFORM_ACTIONS` each permits; the Roles the owner gets                                                       |
-| `warehouses`                                                            | Each warehouse's identifier, address and storage location codes                                                                                      |
-| `vehicles`                                                              | The fleet (schedule-web-library's vehicles), each by its plate with its name; left out, the fleet is staff's alone                                   |
-| `paymentSchedule`, `paymentMethods`                                     | The shares asked and when (adding up to 10,000 basis points), and the online methods offered                                                         |
-| `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots |
-| `documents`                                                             | The legal details, look (logo, fonts, colors) and terms on its documents and emails (see Documents)                                                  |
-| `previewAccounts`                                                       | Test accounts and their Roles, made off production only                                                                                              |
-| `previewStaff`                                                          | Those test accounts (or the owner's) as staff members: work types and hourly cost, made off production only                                          |
-| `words`                                                                 | Every identifier's words in each locale                                                                                                              |
+| Field                                                                   | What it declares                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `application`                                                           | The platform's Application identifier, its parent's (the account site's) and `rolePrefix`, the start of its Index and Ban Roles (`platform-index`)                                                                                                                      |
+| `workTypes`                                                             | What staff make (`upholstery`, `sewing`), each grouping task types; staff members have work types and the feed is filtered by them                                                                                                                                      |
+| `company`                                                               | Name, tax number, address, time zone, currency, locales, whether prices include tax, the default tax rate                                                                                                                                                               |
+| `taxRates`, `taskTypes`, `itemTypes`, `jobTasks`                        | What the work keeps (work-web-library's `WorkConfiguration`); item types may list usual `materials`                                                                                                                                                                     |
+| `roles`, `ownerRoles`                                                   | The platform's Roles and the ways of `PLATFORM_ACTIONS` each permits; the Roles the owner gets                                                                                                                                                                          |
+| `warehouses`                                                            | Each warehouse's identifier, address and storage location codes                                                                                                                                                                                                         |
+| `vehicles`                                                              | The fleet (schedule-web-library's vehicles), each by its plate with its name; left out, the fleet is staff's alone                                                                                                                                                      |
+| `paymentSchedule`, `paymentMethods`                                     | The shares asked and when (adding up to 10,000 basis points), and the online methods offered                                                                                                                                                                            |
+| `quotation`, `feed`, `reminders`, `referral`, `invoicing`, `scheduling` | Validity, numbering, follow-ups; the feed's windows; reminder days and quiet time; referral terms; when invoices are issued; working hours and slots, and `scheduling.closures` (`{ from, to }` days the company is closed: offered slots start on the first day after) |
+| `documents`                                                             | The legal details, look (logo, fonts, colors) and terms on its documents and emails (see Documents)                                                                                                                                                                     |
+| `previewAccounts`                                                       | Test accounts and their Roles, made off production only                                                                                                                                                                                                                 |
+| `previewStaff`                                                          | Those test accounts (or the owner's) as staff members: work types and hourly cost, made off production only                                                                                                                                                             |
+| `words`                                                                 | Every identifier's words in each locale                                                                                                                                                                                                                                 |
 
 ## Database
 
@@ -297,7 +297,13 @@ stockItemIds)`.
   and its standing appointment: Schedule's To Schedule) and `task-appointment-create` (`appointment:create`: books a
   visit task's appointment through `appointment-create`, a time or slots, at the job's address unless another is
   given, once while it stands; refusals `task-missing`, `task-not-visit`, `task-appointment-exists`,
-  `address-missing`). **`platform-scope`** also exports `isOpenJob(database, jobId)`.
+  `address-missing`; a job without an address takes its client's first, as `job-create` does too). **`platform-scope`**
+  also exports `isOpenJob(database, jobId)`. **`client-address-read`** `readClientAddress(database, partyId)`: a
+  client's first address, or null. **`open-moment-read`** `readOpenMoment(moment, closures, timeZone)`: the moment, or
+  the start of the first day after the closures it falls in (`appointment-slot-suggest` starts there).
+- **`job-address-operation`** `createJobAddressOperations()`: `job-address-add` (`job:write`: a typed address joins the
+  job's client, or the same one already there is reused, and becomes the job's; refusals `job-missing`,
+  `address-invalid`).
 - **`caller-operation`** `createCallerOperations(options, server)`, the platform's own operations about who calls and
   what screens name: `staff-own-read` (the caller's own staff member from the trusted context, with its work types,
   or null: Start Timer; `assigned-task:read`, `staff:read` or `time-entry:read`), `task-type-list` (every task type
@@ -323,7 +329,8 @@ stockItemIds)`.
   alternative (`may` through `onAccountPath`, then its scope), fills the trusted `OperationContext` from the Access
   (Account, platform Roles, person; never the input), runs as the caller's Application Account (`asPlatformActor`,
   so `created_by` and `last_updated_by` name them), hides prices (a priced file, a CSV export, is refused instead).
-  Refusals: `operation` 404, `access` 401,
+  Times given as `Date` (a site's server action) are read as their ISO text (**`date-text-write`** `writeDateTexts`), as
+  the API's JSON would carry them. Refusals: `operation` 404, `access` 401,
   `input`, `limit`, `cursor` 400, `action`, `authorization`, `prohibition`, `authentication`, `scope` 403, the
   libraries' own reasons 409 (with `detail`). Server actions call it with the session's Access.
 - **`platform-api-answer`** `answerPlatformApi(request, { server, registry, cookieNames?, origins?, limit?,
@@ -549,7 +556,9 @@ notification). Every read and every change goes through the registry with the se
 does, so the screens follow whatever the configuration's Roles allow.
 
 - **`platform-words`** `PLATFORM_WORDS` (areas, sections, the platform's refusals), `say(text, locale)`,
-  `explainPlatformRefusal(refusal, locale)` (the platform's reasons, then every domain library's), `isPlatformLocale`;
+  `explainPlatformRefusal(refusal, locale)` (the platform's reasons, then every domain library's, then
+  **`refusal-words`** `REFUSAL_WORDS`: every code the libraries throw that their own words lack; a test lists them from
+  the libraries' code), `isPlatformLocale`;
   type `PlatformLocale` (`en`, `pt`).
 - **`platform-area`** `PLATFORM_AREAS` (each area's segment and the ways that let an account read it, any one
   enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
@@ -574,7 +583,7 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
   `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
-  prefetches: file-web-library's `FileLink` (`/file-link`) and `isFileAddress` (`/file-address`).
+  prefetches: **`file-link`** `FileLink` (for `Button`'s `link`) and `isFileAddress(href)`.
 
 ```ts
 // src/app/action/platform.ts
@@ -813,14 +822,17 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
   (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
   state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
 - **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone? })` (`/<locale>/job/<jobId>`, showing the number): Summary
-  (`job-summary`: client, state, address, progress; dates and priority editable with `priority:write`, the estimate
-  with `job:write`), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
+  (`job-summary`: client (left out for an account that can't read it), state, progress; dates and priority editable with
+  `priority:write`, the estimate with `job:write`; the address with Change Address, `job-address-panel`: one of the
+  client's or another typed, `job-update` or `job-address-add`), the job's notes (`job-note-list`, Add Note:
+  `job-note-add`, the workshop's too on an open job; on the item page too), Items (`job-item-list`: each card leads to the item, its tasks as chips, its price only with
   `price:read`), Job Tasks (`job-task-list`), Quotations (`job-quotation-section`: versions with Send and Withdraw,
   and work-web-library's `QuotationEditor`), Approvals and Change Orders (`job-approval-section`), Payments
   (`job-payment-section`: the job's own requests, `job-payment-request-list`, and the client's payments to them, with
   Record Payment for `payment:create`: the client or another of the requests' payers, `payers`, `mayRecord`),
   Invoices (`job-invoice-section`, the job's own: `job-invoice-list`), Visits (`job-appointment-list`, on the company's
-  clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`)
+  clock, `timeZone`), Referral (`job-referral-read`: the code, how it arrived, its commission in `CommissionLedger`;
+  `job-referral-action`: Set Code or Remove Code, `job-referral-set` as `coupon`, `job-referral-delete`)
   and Time (`job-time-section`); the last seven only with their read way. `JOB_SECTIONS` lists them with the way each
   needs, for the side menu (`readPlatformWays`); `readJobParts(screen, jobId)` is what the job's pages share.
 - **`item-page`** `ItemPage({ screen, jobId, itemId, currency, siteAddress })` (`/<locale>/job/<jobId>/item/<itemId>`):
@@ -920,13 +932,15 @@ if (destination) redirect(destination);`.
   `quotation-read`, `file-list`, `file-read`.
 - **`quotation-page`** `QuotationPage({ screen, quotationId, signInHref?, termsHref? })` (`/<locale>/quotation/<id>`):
   **`work-quotation-view`** `WorkQuotationView`, work-web-library's `QuotationClientView` with `quotation-accept`
-  (typed name, terms, early start) and `quotation-decline`; the PDF and terms at `/file/<id>.pdf`
+  (typed name, terms, early start) and `quotation-decline`, and while sent a coupon (referral-web-library's
+  `ReferralCodeField`: `job-referral-set` as `coupon`, then the new version opens); the PDF and terms at `/file/<id>.pdf`
   (**`document-file-path`** `documentFilePath`).
 - **`payment-request-page`** `PaymentRequestPage({ screen, paymentRequestId, signInHref?, methods? })`: a client
   `PaymentRequestCard` with Pay (`payment-request-read`, `payment-request-checkout-create`).
 - **`approval-page`** `ApprovalPage({ screen, approvalId, signInHref? })`: **`work-approval-view`** `WorkApprovalView`,
   work-web-library's `ApprovalView` with `approval-approve` and `approval-reject` (with a comment); reads
-  `approval-read` and `change-order-read`.
+  `approval-read` and `change-order-read`; and its Files (the client uploads to the approval:
+  `readWorkFileGroups(screen, owners)`).
 - **`appointment-page`** `AppointmentPage({ screen, appointmentId, timeZone, durationMinutes, slotsOffered,
 signInHref? })`: a client `AppointmentCard` to pick an offered time (`appointment-read`, `appointment-slot-choose`).
 - Words: **`work-area-words`** `WORK_AREA_WORDS`, `WORK_SECTIONS`, `WORK_JOB_SECTIONS` (for `platformAreas({ sections })`), `sectionTitle(sections, key, locale)`.

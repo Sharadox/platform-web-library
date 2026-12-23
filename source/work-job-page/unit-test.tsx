@@ -31,7 +31,11 @@ const RESULTS = {
   },
   "item-list": page(WORK_ITEMS),
   "task-list": page(WORK_TASKS),
-  "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
+  // A client can't read the feed: the steps' names come from the task types' list.
+  "feed-read": refused("action"),
+  "task-type-list": page(
+    Object.entries(WORK_TASK_TYPES).map(([id, name]) => ({ id, identifier: name.toLowerCase(), name })),
+  ),
   "approval-list": page(WORK_APPROVALS),
   "job-payment-request-list": (input: unknown) => {
     expect(input).toEqual({ jobId: WORK_JOB.id });
@@ -112,7 +116,7 @@ test("without the tasks or their names, the pieces alone; no quotation, no docum
   await draw({
     ...RESULTS,
     "task-list": refused("action"),
-    "feed-read": refused("action"),
+    "task-type-list": refused("action"),
     "quotation-list": page([]),
   });
   expect(screen.getByText(WORK_ITEMS[0]!.description)).toBeTruthy();

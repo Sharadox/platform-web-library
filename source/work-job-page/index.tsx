@@ -67,7 +67,7 @@ function Section({
  * `approval-list`, the job's own `job-payment-request-list`, `job-invoice-list` (its client named by `party-read`) and
  * `job-appointment-list`,
  * `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
- * `feed-read` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
+ * `task-type-list` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
  * asked to sign in; a job of someone else's says it isn't on the account.
  *
  * @example
@@ -93,8 +93,8 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
   );
   const taskTypes = open(
     () =>
-      screen.read<{ names: { taskTypes: Record<string, string> } }>("feed-read", { locale }).then(
-        (feed) => feed.names.taskTypes,
+      screen.read<Page<{ id: string; name: string }>>("task-type-list", { locale }).then(
+        (page) => Object.fromEntries(page.items.map((type) => [type.id, type.name])),
         () => ({}),
       ),
     {},

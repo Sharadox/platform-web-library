@@ -6,7 +6,16 @@ import { WORK_APPROVAL } from "../../test-fixture/work-fixture";
 export default function ApprovalPageFixture() {
   return (
     <ApprovalPage
-      screen={createFixtureScreen({ results: { "approval-read": WORK_APPROVAL } })}
+      screen={createFixtureScreen({
+        results: {
+          "approval-read": WORK_APPROVAL,
+          "file-list": {
+            items: [{ fileId: "f2", contentType: "application/pdf", byteSize: 820_000, originalName: "Room plan.pdf" }],
+            nextCursor: null,
+          },
+          "file-read": { address: "https://files.example.com/f2.pdf" },
+        },
+      })}
       approvalId={WORK_APPROVAL.id}
     />
   );

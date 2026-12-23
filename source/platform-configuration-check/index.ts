@@ -131,6 +131,12 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
   clock("reminders.quietHours", configuration.reminders.quietHours);
   if (configuration.scheduling.workdays.length === 0) problems.push("scheduling.workdays is empty");
   clock("scheduling.hours", configuration.scheduling.hours);
+  const day = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
+  for (const { from, to } of configuration.scheduling.closures ?? [])
+    if (!day(from) || !day(to) || from > to)
+      problems.push(
+        `scheduling.closures "${from}" to "${to}" is not a range of days (yyyy-mm-dd, the first not after the last)`,
+      );
   if (configuration.referral.defaultWays.length === 0) problems.push("referral.defaultWays is empty");
   const { terms, branding } = configuration.documents;
   if (!KEBAB.test(terms.version)) problems.push(`documents.terms.version "${terms.version}" is not kebab-case`);

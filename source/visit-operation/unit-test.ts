@@ -151,3 +151,32 @@ test("leaves out finished, canceled and closed jobs' visits", async () => {
   await result(planner, "/api/task/cancel", { taskId: installationId });
   expect((await result(planner, "/api/task/visit-list")).items).toEqual([]);
 });
+
+test("a job without an address takes its client's: when it is made, and when its visit is booked", async () => {
+  const types = await test_.server.database.selectFrom("task_type").select(["id", "identifier"]).execute();
+  const installation = types.find((found) => found.identifier === "installation")!.id;
+  const later = await createTestAcceptedJob({ server: test_.server } as never, [
+    { itemType: "curtain", quantity: 1, unitAmount: 10_000 },
+  ]);
+  // The client had no address when the job was made; one is added before the visit is booked.
+  await result(planner, "/api/party/update", {
+    partyId: later.clientPartyId,
+    addresses: [{ line1: "Rua das Flores 12", postalCode: "8135-001", locality: "Almancil", countryCode: "PT" }],
+  });
+  const clientAddressId = (await result(planner, "/api/party/read", { partyId: later.clientPartyId })).addresses[0].id;
+  const { taskId } = await result(planner, "/api/task/create", { jobId: later.jobId, taskTypeId: installation });
+  expect(await call(planner, "/api/task/appointment-create", { taskId, ...TIME })).toMatchObject({
+    status: 200,
+    body: { result: { addressId: clientAddressId } },
+  });
+  expect((await result(planner, "/api/job/read", { jobId: later.jobId })).addressId).toBe(clientAddressId);
+  // A job made for a client with an address is at it from the start, unless another is given.
+  const { jobId } = await result(planner, "/api/job/create", { clientPartyId: later.clientPartyId, title: "Blinds" });
+  expect((await result(planner, "/api/job/read", { jobId })).addressId).toBe(clientAddressId);
+  const { jobId: elsewhere } = await result(planner, "/api/job/create", {
+    clientPartyId: later.clientPartyId,
+    title: "Cushions",
+    addressId,
+  });
+  expect((await result(planner, "/api/job/read", { jobId: elsewhere })).addressId).toBe(addressId);
+});

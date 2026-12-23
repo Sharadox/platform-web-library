@@ -2,11 +2,12 @@
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { QuotationPage } from "@sharadox/platform-web-library/quotation-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { WORK_QUOTATION } from "../test-fixture/work-fixture";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 afterEach(cleanup);
 
 const draw = async (read: unknown, extra: { signInHref?: string; termsHref?: string } = {}) =>
