@@ -543,6 +543,37 @@ test("shows a manufacturer the jobs accepted and not yet complete, with their it
   expect(await call(maker, "item-update", { itemId, quantity: 2 })).toMatchObject({ status: 403 });
 });
 
+test("lets a manufacturer note what it finds on the jobs and tasks it sees, and nowhere else", async () => {
+  const { database } = test_.platform;
+  const { jobId } = await result(manager, "job-create", { clientPartyId: evaPartyId, title: "Armchair" });
+  const { id: taskTypeId } = await database
+    .selectFrom("task_type")
+    .select("id")
+    .where("identifier", "=", "sewing-test")
+    .executeTakeFirstOrThrow();
+  const jobTaskId = await addTestTask(database, { jobId: jobId as string }, taskTypeId);
+  // A draft: not the workshop's to see, so not to note either.
+  expect(await call(maker, "job-note-add", { jobId, text: "Frame cracked." })).toEqual({
+    status: 403,
+    refused: "scope",
+  });
+  await addTestQuotation(database, jobId as string, ["sent", "accepted"]);
+  expect(await result(maker, "job-note-add", { jobId, text: "Frame cracked." })).toMatchObject({
+    noteId: expect.any(String),
+  });
+  expect(await result(maker, "task-update", { taskId: jobTaskId, note: "Needs more foam." })).toMatchObject({
+    noteId: expect.any(String),
+  });
+  expect(await result(maker, "job-read", { jobId })).toMatchObject({ notes: [{ text: "Frame cracked." }] });
+  expect(await call(maker, "job-note-add", { jobId: otherJobId, text: "No." })).toEqual({
+    status: 403,
+    refused: "scope",
+  });
+  expect(await call(maker, "task-update", { taskId: OTHER_ID, note: "No." })).toMatchObject({ status: 403 });
+  // Deleting a note stays the staff's.
+  expect(await call(maker, "job-note-delete", { jobId, noteId: OTHER_ID })).toMatchObject({ status: 403 });
+});
+
 test("lets a manufacturer receive goods, and nothing else of stock or supplier orders", async () => {
   const { id: stockItemId } = await result(manager, "stock-item-create", {
     name: "Velvet",

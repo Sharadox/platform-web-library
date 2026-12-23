@@ -229,3 +229,18 @@ test("pages every list: { items, nextCursor }", () => {
   expect(registry.byName.get("job-read")?.methods).toEqual(["GET", "POST"]);
   expect(registry.byName.get("job-create")?.methods).toEqual(["POST"]);
 });
+
+test("the workshop adds notes to the jobs and tasks it sees", () => {
+  // A job's note: staff's `job:write`, or the workshop's own (`assigned-task:write`) on an open job, as it reads it.
+  expect(access("job-note-add")).toEqual([
+    ["job", "write", undefined],
+    ["assigned-task", "write", "open-job"],
+  ]);
+  expect(access("job-note-delete")).toEqual([["job", "write", undefined]]);
+  // A task's note (`task-update`): the tasks it works on, or any task of an open job.
+  expect(access("task-update")).toEqual([
+    ["task", "write", undefined],
+    ["assigned-task", "write", "assigned"],
+    ["assigned-task", "write", "open-job"],
+  ]);
+});

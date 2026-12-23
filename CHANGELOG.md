@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.38
+
+The workshop (assigned-task:write) adds notes to the open jobs and their tasks it sees (job-note-add, task-update scoped by openJob).
+
 ## 0.3.37
 
 Pins account-web-library 0.31.0, and the new work-, payment- and referral-web-library builds (Add Item fields at full width; file links that never prefetch); one copy of every shared library; the payment request card's pending look needs no cast.
