@@ -16,12 +16,6 @@ import type {
   ShownPaymentRequest,
 } from "@sharadox/platform-web-library/payment-request-card/type";
 
-/**
- * A request not there yet, which payment-web-library's card draws as its skeletons (its state, amounts and due day as
- * value skeletons, no actions). Never a promise that doesn't settle: one in a fallback keeps the server's HTML stream
- * open forever.
- */
-const PENDING = undefined as unknown as PaymentRequest;
 const NOTHING: PaymentRequestCardAllowed = { send: false, cancel: false };
 
 /** A request without its prices (a caller without `price:read`): its state, due day and gates, no amount at all. */
@@ -119,10 +113,11 @@ function LoadedCard(
  *   perform={screen.perform} allowed={allowed} />
  */
 export function PaymentRequestCard(properties: PaymentRequestCardProperties) {
+  // No request: payment-web-library's pending look (skeletons, no actions), never a promise that doesn't settle (one in
+  // a fallback keeps the server's HTML stream open forever).
   const pending = (
     <DomainPaymentRequestCard
       locale={properties.locale}
-      request={PENDING}
       {...(properties.title === undefined ? {} : { title: properties.title })}
     />
   );

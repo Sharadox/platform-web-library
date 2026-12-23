@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.37
+
+Pins account-web-library 0.31.0, and the new work-, payment- and referral-web-library builds (Add Item fields at full width; file links that never prefetch); one copy of every shared library; the payment request card's pending look needs no cast.
+
 ## 0.3.36
 
 A job's task strip wraps onto more rows on a desktop, so no task is cut off at the card's right edge; on a phone it still scrolls sideways in its own box.
