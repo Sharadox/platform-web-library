@@ -189,6 +189,8 @@ const ACCESS: Record<string, Access[]> = {
   "job-start-set": [on("priority", "write")],
   "job-deadline-set": [on("priority", "write")],
   "job-labor-read": [on("report", "read")],
+  // The workshop notes what it finds on the open jobs it sees (as it reads them); deleting a note stays staff's.
+  "job-note-add": [on("job", "write"), on("assigned-task", "write", openJob())],
   // One job's linked things: staff's Action of the thing, or the client whose job it is.
   "job-payment-request-list": ownWork(on("payment-request", "read"), "read", ownThing("job", "jobId")),
   "job-invoice-list": ownWork(on("invoice", "read"), "read", ownThing("job", "jobId")),
@@ -241,7 +243,8 @@ const ACCESS: Record<string, Access[]> = {
   ],
   "appointment-client-list": [on("appointment", "read"), on("own-work", "read", ownParty("clientPartyId"))],
   "task-read": [...assigned(on("task", "read"), "read"), on("open-job", "read", openJob())],
-  "task-update": assigned(on("task", "write"), "write"),
+  // A task's note: the tasks one works on, or any task of an open job the workshop sees.
+  "task-update": [...assigned(on("task", "write"), "write"), on("assigned-task", "write", openJob())],
   "task-start": assigned(on("task", "write"), "write"),
   "task-finish": assigned(on("task", "write"), "write"),
   "task-hold": assigned(on("task", "write"), "write"),

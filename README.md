@@ -171,7 +171,8 @@ all read it.
   their roles (`client`, `supplier`, `referral` for referrers); `team` and `absence` under `staff`, `vehicle` under
   `appointment`, `reminder` under `job`; `invoice:delete` for credit notes and cancellations, `invoice:create` for
   sending; `assigned-task:write` also records a stock use (`stock-movement-create`, `kind: "use"`) of a material one
-  of the caller's tasks needs (`stock-use:write`); `open-job:read` reads open jobs (`openJob()`: a job, item, label
+  of the caller's tasks needs (`stock-use:write`), and notes the open jobs and their tasks the workshop sees
+  (`job-note-add`, `task-update` scoped by `openJob()`); `open-job:read` reads open jobs (`openJob()`: a job, item, label
   or task whose job is accepted and neither closed nor canceled; a job list must ask for one of `OPEN_JOB_STATES`);
   `stock-arrival` records arrivals and reads supplier orders (prices hidden without `price:read`); `staff-access`
   links staff to Accounts; `work-type-list` (`configuration:read`) and `staff-work-type-set` (`staff:write`) are the
