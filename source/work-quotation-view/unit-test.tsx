@@ -150,6 +150,21 @@ test("a sent quotation takes a coupon: applied to the job, then its new version 
   });
   expect(push).toHaveBeenCalledWith("/en/quotation/new-version");
   cleanup();
+  // No new version (nothing to send again): the page is read again in place.
+  const same = vi.fn(async () => ({
+    result: {
+      referralCodeId: "code",
+      code: "RUI2027",
+      arrival: "coupon",
+      discount: { basisPoints: 0 },
+      quotationId: null,
+    },
+  }));
+  await draw({ ...WORK_QUOTATION, state: "sent" }, same as never);
+  fireEvent.change(screen.getByRole("textbox", { name: "Referral Code" }), { target: { value: "RUI2027" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+  expect(refresh).toHaveBeenCalled();
+  cleanup();
   // Accepted (or any but sent): no coupon.
   await draw({ ...WORK_QUOTATION, state: "accepted" });
   expect(screen.queryByRole("textbox", { name: "Referral Code" })).toBeNull();

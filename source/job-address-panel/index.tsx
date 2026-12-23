@@ -85,8 +85,9 @@ export function JobAddressPanel({ locale, perform, job, client, mayWrite }: JobA
   const save = useJobSave(locale);
   const current = client.addresses.find((address) => address.id === job.addressId);
   const onSave = (form: FormData) => {
-    const chosen = (form.get("addressId") as string | null) ?? "";
-    const text = (name: string) => ((form.get(name) as string | null) ?? "").trim();
+    // The select and, for another address, its fields are always in the form.
+    const chosen = String(form.get("addressId"));
+    const text = (name: string) => String(form.get(name)).trim();
     if (chosen === ANOTHER)
       return save([
         () =>

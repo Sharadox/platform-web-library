@@ -154,6 +154,14 @@ test("Change Address picks one of the client's addresses, or adds one typed; onl
     ],
   ]);
   cleanup();
+  // A client without addresses: none to choose, the country left to type; nothing chosen changes nothing.
+  const unchanged = await open({ job: { ...JOB, addressId: null }, client: { ...CLIENT, addresses: [] } });
+  expect(screen.getAllByText("No Address").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Change Address" }));
+  fireEvent.submit(document.querySelector("form")!);
+  await waitFor(() => expect(screen.queryByRole("combobox", { name: "Address" })).toBeNull());
+  expect(unchanged).not.toHaveBeenCalled();
+  cleanup();
   await open({ write: false });
   expect((screen.getByRole("button", { name: "Change Address" }) as HTMLButtonElement).disabled).toBe(true);
 });
