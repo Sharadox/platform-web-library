@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.46
+
+Notifications come with what they speak of: a feed change (Add Note), a referral code's and a lead's change answer once the page, read again, is drawn (usePageRefresh). Make a Quotation says Quotation made. (lead-web-library 0.1.6-development.22). A lead's booking requests named in the screen's language from the configuration's platform.lead_request words, by key or by an older lead's Portuguese name, on every page of leads. Reports' month starts on this month.
+
 ## 0.3.45
 
 Uses the newest development builds (web-library 0.12.1-development.75, account-web-library 0.31.3-development.285 and the libraries below them), so the Luis Pires Decor sites install one copy of each.

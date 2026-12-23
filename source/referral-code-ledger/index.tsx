@@ -1,10 +1,10 @@
 "use client";
 import { Suspense, use } from "react";
-import { useRouter } from "next/navigation";
 import { writeReferralAddress } from "@sharadox/referral-web-library/referral-link";
 import { ReferralCodeSection } from "@sharadox/referral-web-library/referral-code-section";
 import { REFERRAL_WORDS } from "@sharadox/referral-web-library/referral-words";
 import { REFERRAL_AREA_WORDS } from "@sharadox/platform-web-library/referral-area-words";
+import { usePageRefresh } from "@sharadox/platform-web-library/page-refresh";
 import { say } from "@sharadox/platform-web-library/platform-words";
 import { explainScreenAnswer } from "@sharadox/platform-web-library/screen-answer-explain";
 import type { ReferralCode } from "@sharadox/referral-web-library/referral/type";
@@ -16,11 +16,12 @@ function LoadedLedger(properties: ReferralCodeLedgerProperties) {
   const referrers = use(properties.referrers);
   const may = use(properties.allowed);
   const named = new Map(referrers.map((referrer) => [referrer.value, referrer.label]));
-  const router = useRouter();
-  // Once done, the page is read again, so the list shows the codes as the server keeps them.
+  const refresh = usePageRefresh();
+  // Once done, the page is read again, so the list shows the codes as the server keeps them; the answer (so the
+  // loader's end and the notification) waits until they are drawn.
   const answer = async (name: string, input: object) => {
     const answered = await explainScreenAnswer(perform(name, input), locale, REFERRAL_WORDS.refusal);
-    if (answered === null) router.refresh();
+    if (answered === null) await refresh();
     return answered;
   };
   const byId = (code: ReferralCode) => ({ referralCodeId: code.id });
@@ -66,7 +67,7 @@ function LoadedLedger(properties: ReferralCodeLedgerProperties) {
  * The Referrals area's Codes section: referral-web-library's `ReferralCodeSection` (Add Code first, then each code's
  * card with its referrer, ways, what it gives and earns, its link and copy buttons) wired to the registry:
  * `referral-code-create` for the referrer chosen, `-update`, `-disable` and `-enable`, as the account may, the page read
- * again once each is done. While the
+ * again once each is done, and its answer (Add Code's loader, the notification) once that is drawn. While the
  * data is on its way, the section with a skeleton and Add disabled.
  *
  * @example

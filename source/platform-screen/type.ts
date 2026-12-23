@@ -21,6 +21,8 @@ export interface PlatformScreen {
   perform: PlatformPerform;
   /** The configuration's identifier words in the locale (`platform.task_type.upholstery` → "Upholstery"). */
   words: IdentifierWords;
+  /** The configuration's identifier words in every locale, by locale (a lead's requests named whatever language wrote them). */
+  allWords?: Readonly<Record<string, IdentifierWords>>;
   may: (action: string, way: Way) => Promise<boolean>;
 }
 

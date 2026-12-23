@@ -1,3 +1,4 @@
+import type { LeadRequestNames } from "@sharadox/platform-web-library/lead-request-name-read/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
 /** The booking form's labels (its Portuguese, and their English) in each screen language, by the lowercase label. */
@@ -29,15 +30,26 @@ const LANGUAGES: Readonly<Record<string, Readonly<Record<PlatformLocale, string>
   pt: { en: "Portuguese", pt: "Português" },
 };
 
+/** A detail line's value in the screen's language: the visitor's language named, each request named (`requests`). */
+function translateValue(key: string, value: string, locale: PlatformLocale, requests: LeadRequestNames): string {
+  if (key === "language") return LANGUAGES[value.trim()]?.[locale] ?? value;
+  if (key !== "requests") return value;
+  return value
+    .split(",")
+    .map((request) => requests[request.trim().toLowerCase()] ?? request.trim())
+    .join(", ");
+}
+
 /**
- * A lead's text as the screens show it: the booking form's detail lines (`Nome: …`, `Pedidos: …`, `Língua: en`, written
- * in the staff's Portuguese) with their labels in the screen's language, and the visitor's language named; everything
- * after the first empty line (the visitor's own message) and any line it doesn't know stays as it is.
+ * A lead's text as the screens show it: the booking form's detail lines (`Nome: …`, `Pedidos: sofas, curtains`,
+ * `Língua: en`, written in the staff's Portuguese) with their labels in the screen's language, the visitor's language
+ * named, and each request named in it (`requests`, from `readLeadRequestNames`: by key, or by an older lead's name);
+ * everything after the first empty line (the visitor's own message) and any line it doesn't know stays as it is.
  *
  * @example
- * translateLeadText("Nome: Ana\nLíngua: en", "en"); // "Name: Ana\nLanguage: English"
+ * translateLeadText("Nome: Ana\nPedidos: sofas\nLíngua: en", "en", requests); // "Name: Ana\nRequests: Sofas & Armchairs\nLanguage: English"
  */
-export function translateLeadText(text: string, locale: PlatformLocale): string {
+export function translateLeadText(text: string, locale: PlatformLocale, requests: LeadRequestNames = {}): string {
   const lines = text.split("\n");
   const end = lines.indexOf("");
   const details = end === -1 ? lines.length : end;
@@ -46,8 +58,7 @@ export function translateLeadText(text: string, locale: PlatformLocale): string 
       const found = index < details ? /^([^:]+):\s?(.*)$/.exec(line) : null;
       const key = found && KEYS[found[1]!.trim().toLowerCase()];
       if (!key) return line;
-      const value = key === "language" ? (LANGUAGES[found[2]!.trim()]?.[locale] ?? found[2]!) : found[2]!;
-      return `${LABELS[key]![locale]}: ${value}`;
+      return `${LABELS[key]![locale]}: ${translateValue(key, found[2]!, locale, requests)}`;
     })
     .join("\n");
 }

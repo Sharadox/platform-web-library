@@ -10,6 +10,8 @@ export interface FixtureScreenInput {
   /** Each read operation's result by name; a read of any other is refused, so a missing fixture shows. */
   results?: FixtureResults;
   words?: IdentifierWords;
+  /** The configuration's words in every locale. */
+  allWords?: Readonly<Record<string, IdentifierWords>>;
   /** The ways the account may not do (`job:create`); every other is allowed. */
   denied?: readonly string[];
 }
@@ -25,11 +27,13 @@ export function createFixtureScreen({
   locale = "en",
   results = {},
   words = {},
+  allWords,
   denied = [],
 }: FixtureScreenInput = {}): PlatformScreen {
   return {
     locale,
     words,
+    ...(allWords ? { allWords } : {}),
     read: async <Result>(name: string, input: unknown = {}) => {
       if (!Object.hasOwn(results, name)) throw new Error(`${name}: no fixture result`);
       const result = results[name];
