@@ -88,7 +88,7 @@ export function JobTaskList({
   const notes = use(notesPromise ?? NONE);
   const materials = use(materialsPromise ?? NO_MATERIALS);
   const catalogue = use(stockItemsPromise ?? NONE);
-  const offersMaterials = write && stockItemsPromise !== undefined;
+  const offersMaterials = write && catalogue.length > 0;
   const run = useJobAction(locale);
   const [adding, setAdding] = useState(false);
   const [taskType, setTaskType] = useState("");

@@ -244,3 +244,19 @@ test("a refused material goes, saying why; Cancel closes the form", async () => 
   expect(row("Measuring").queryByText("Linen")).toBeNull();
   expect(refresh).not.toHaveBeenCalled();
 });
+
+test("no Add Material while there is no stock item to choose (an account that can't read the stock, or none yet)", async () => {
+  await renderJob(
+    <JobTaskList
+      locale="en"
+      perform={vi.fn()}
+      jobId={Promise.resolve(JOB)}
+      tasks={Promise.resolve(TASKS as unknown as TaskSummary[])}
+      taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
+      mayCreate={Promise.resolve(true)}
+      mayWrite={Promise.resolve(true)}
+      stockItems={Promise.resolve([])}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Add Material" })).toBeNull();
+});

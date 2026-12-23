@@ -26,7 +26,7 @@ export interface JobTaskListProperties {
   notes?: Promise<readonly TaskNote[]>;
   /** Each task's materials as `MaterialLocation` shows them (`readShownMaterials`), under it; without them, none. */
   materials?: Promise<FeedMaterials>;
-  /** The catalogue Add Material chooses from (`stock-item-list`): with it and `mayWrite`, Add Material on each task. */
+  /** The catalogue Add Material chooses from (`stock-item-list`): with any item in it and `mayWrite`, Add Material on each task. */
   stockItems?: Promise<readonly StockItemName[]>;
 }
 
