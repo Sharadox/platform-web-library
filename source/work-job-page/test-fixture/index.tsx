@@ -37,7 +37,7 @@ export default function WorkJobPageFixture() {
           "job-read": WORK_JOB,
           "item-list": page(WORK_ITEMS),
           "task-list": page(WORK_TASKS),
-          "feed-read": { names: { taskTypes: WORK_TASK_TYPES } },
+          "task-type-list": page(Object.entries(WORK_TASK_TYPES).map(([id, name]) => ({ id, name }))),
           "approval-list": page(WORK_APPROVALS),
           ...WORK_JOB_LISTS,
           "file-list": (input: unknown) => ({
