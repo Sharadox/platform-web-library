@@ -1,22 +1,22 @@
 @use "style/platform" as *;
 
-..content {
+.content {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-..search {
+.search {
   display: flex;
   align-items: flex-end;
   gap: 8px;
 }
 
-..field {
+.field {
   flex: 1;
 }
 
-..results {
+.results {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -25,7 +25,7 @@
   list-style: none;
 }
 
-..result {
+.result {
   display: flex;
   padding: 8px 12px;
   border: 1px solid $line;
@@ -35,26 +35,26 @@
   gap: 8px;
 }
 
-..words {
+.words {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: start;
 }
 
-..form {
+.form {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-..buttons {
+.buttons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
 
-..error {
+.error {
   margin: 0;
   color: $danger;
 }
