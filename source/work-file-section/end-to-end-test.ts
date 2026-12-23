@@ -1,3 +1,4 @@
+import { checkDialogsFit } from "../test-fixture/visual-harness/dialog-check";
 import { expect, test } from "@playwright/test";
 import { checkScreenLook, openScreen } from "../test-fixture/visual-harness/look-check";
 
@@ -18,3 +19,4 @@ for (const width of [1440, 320]) {
     await expect(page).toHaveScreenshot(`form-${width}.png`, { fullPage: true });
   });
 }
+checkDialogsFit("work-file-section", ["View Sofa today.heic"], { path: "/en/work" });

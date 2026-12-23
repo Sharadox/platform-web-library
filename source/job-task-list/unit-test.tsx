@@ -260,3 +260,24 @@ test("no Add Material while there is no stock item to choose (an account that ca
   );
   expect(screen.queryByRole("button", { name: "Add Material" })).toBeNull();
 });
+
+test("Add Material takes a quantity filled or pasted in at once (no need to leave the field), and Enter adds it", async () => {
+  const perform = await withMaterials();
+  fireEvent.click(row("Measuring").getByRole("button", { name: "Add Material" }));
+  fireEvent.click(row("Measuring").getByRole("combobox", { name: "Stock Item" }));
+  fireEvent.click(row("Measuring").getByRole("option", { name: "Linen" }));
+  const quantity = row("Measuring").getByRole("spinbutton", { name: "Quantity" });
+  const add = row("Measuring").getByRole("button", { name: "Add" }) as HTMLButtonElement;
+  expect(add.disabled).toBe(true);
+  // Enter with no quantity yet sends nothing.
+  fireEvent.submit(quantity.closest("form")!);
+  expect(perform).not.toHaveBeenCalled();
+  // Pasted or filled in: an input event, no keystroke and no blur.
+  fireEvent.input(quantity, { target: { value: "8" } });
+  expect(add.disabled).toBe(false);
+  // Enter in the field sends the form, as the Add button does.
+  await act(async () => fireEvent.submit(quantity.closest("form")!));
+  expect(perform).toHaveBeenCalledWith("task-material-add", { taskId: MEASURING, stockItemId: "s1", quantity: 8 });
+  expect(await screen.findByText("Material added.")).toBeTruthy();
+  expect(row("Measuring").getByText("Linen")).toBeTruthy();
+});
