@@ -32,7 +32,7 @@ function ExportView({
   save = downloadFile,
 }: Omit<ReportExportProperties, "allowed" | "jobIds"> & { known: Known }) {
   const { notify } = useToast();
-  const [month, setMonth] = useState(() => monthBefore(today, 1));
+  const [month, setMonth] = useState(() => monthBefore(today, 0));
   const [busy, setBusy] = useState<Which | null>(null);
   const text = (words: Record<PlatformLocale, string>) => say(words, locale);
 
@@ -97,7 +97,7 @@ function LoadedExport({ allowed, jobIds, ...properties }: ReportExportProperties
 }
 
 /**
- * Reports' Exports section: a month (the last 24, the one before today's chosen), then Download Time per Person
+ * Reports' Exports section: a month (the last 24, today's chosen: the month so far, as Finance's export), then Download Time per Person
  * (`report-time-export`), Download Payments (`report-ledger-export`) and Download Documents (`report-invoice-export`)
  * for that month, and Download Profit (`report-profit-export`) for the jobs the profit table shows, each a CSV file the
  * server writes in the reader's language, saved under its name. The files hold prices: an account without

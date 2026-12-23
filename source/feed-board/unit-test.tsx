@@ -11,6 +11,14 @@ import type { FeedBoardProperties } from "@sharadox/platform-web-library/feed-bo
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/en/feed" }));
+/** Reading the page again: done at once, unless a test holds it (`refreshing.until`). */
+const refreshing = vi.hoisted(() => ({ until: Promise.resolve() }));
+vi.mock("@sharadox/platform-web-library/page-refresh", () => ({
+  usePageRefresh: () => () => {
+    navigation.refresh();
+    return refreshing.until;
+  },
+}));
 
 /** The work library's feed, drawn plainly: its sections as it names them, and its props kept to call. */
 const view = vi.hoisted(() => ({ last: undefined as FeedViewProperties | undefined }));
@@ -58,6 +66,7 @@ vi.mock("@sharadox/interface-web-library/date-range", () => ({
 const { FeedBoard, FeedBoardFallback } = await import("@sharadox/platform-web-library/feed-board");
 
 beforeEach(() => {
+  refreshing.until = Promise.resolve();
   navigation.refresh.mockReset();
   navigation.replace.mockReset();
 });
@@ -457,4 +466,20 @@ test("Add Note only for those who may write the task: task-update with the note,
   cleanup();
   await draw();
   expect(view.last!.onNoteAdd).toBeUndefined();
+});
+
+test("a change answers (and its notification shows) only once the page's data, read again, is drawn", async () => {
+  await draw({ mayNote: yes });
+  let drawn: () => void = () => {};
+  refreshing.until = new Promise((resolve) => (drawn = resolve));
+  let answered = false;
+  const answer = view.last!.onNoteAdd!("t", "Use the blue thread.").then((given) => {
+    answered = true;
+    return given;
+  });
+  await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalledTimes(1));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(answered).toBe(false);
+  drawn();
+  expect(await answer).toBeNull();
 });

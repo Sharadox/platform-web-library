@@ -10,6 +10,14 @@ import type { LeadView } from "@sharadox/lead-web-library/lead-card/type";
 const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+/** Reading the page again: done at once, unless a test holds it (`refreshing.until`). */
+const refreshing = vi.hoisted(() => ({ until: Promise.resolve() }));
+vi.mock("@sharadox/platform-web-library/page-refresh", () => ({
+  usePageRefresh: () => () => {
+    refresh();
+    return refreshing.until;
+  },
+}));
 
 beforeEach(() => {
   push.mockClear();
@@ -76,8 +84,8 @@ test("Make a Quotation makes the client and the draft job, then opens the job's 
     jobId: "0193f0a0-0000-7000-8000-000000000201",
   });
   expect(push).toHaveBeenCalledWith("/en/job/0193f0a0-0000-7000-8000-000000000201");
-  // Said at once, while the job's page is on its way.
-  expect(screen.getByRole("status").textContent).toContain("Done.");
+  // Said at once, while the job's page is on its way: what was done.
+  expect(screen.getByRole("status").textContent).toBe("Quotation made.");
 });
 
 const JOB = "0193f0a0-0000-7000-8000-000000000201";
@@ -173,6 +181,24 @@ test("Follow Up plans it in the company's time zone; Done and Lost record it; th
   await act(async () => fireEvent.click(within(lost).getByRole("button", { name: "Save" })));
   expect(perform).toHaveBeenCalledWith("lead-lose", { leadId: lead.id, reasonText: "Chose another workshop." });
   expect(refresh).toHaveBeenCalledTimes(3);
+  // Each said once the page is drawn again.
+  expect(screen.getAllByRole("status").map((toast) => toast.textContent)).toEqual([
+    "Follow-up added.",
+    "Follow-up done.",
+    "Marked as lost.",
+  ]);
+});
+
+test("a change's notification waits until the page is drawn again", async () => {
+  await draw(answering());
+  let drawn: () => void = () => {};
+  refreshing.until = new Promise((resolve) => (drawn = resolve));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Follow-Up Done" })));
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("status")).toBeNull();
+  await act(async () => drawn());
+  expect(screen.getByRole("status").textContent).toBe("Follow-up done.");
+  refreshing.until = Promise.resolve();
 });
 
 test("a refused change isn't read again", async () => {
@@ -207,5 +233,35 @@ test("the next pages come with their Parties' names; one that can't be read has 
   await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
   expect(perform).toHaveBeenCalledWith("lead-list", { state: "following-up", cursor: "next" });
   expect(screen.getAllByText("Maria Fernandes").length).toBeGreaterThanOrEqual(2);
+  vi.unstubAllGlobals();
+});
+
+test("the next pages' texts in the screen's language too: the booking form's labels and its requests named", async () => {
+  const booking = testLeadView({
+    id: "0193f0a0-0000-7000-8000-000000000104",
+    partyId: null,
+    messageText: "Nome: Ana\nPedidos: sofas",
+  });
+  const perform = vi.fn(async (): Promise<Answer> => ({ result: { items: [booking], nextCursor: null } }));
+  vi.stubGlobal("IntersectionObserver", undefined);
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <LeadListView
+          locale="en"
+          state="new"
+          timeZone="Europe/Lisbon"
+          now={new Date("2027-01-05T10:00:00Z")}
+          leads={Promise.resolve({ items: [], nextCursor: "next" })}
+          writable={Promise.resolve(true)}
+          quotable={Promise.resolve(true)}
+          perform={perform as never}
+          requests={{ sofas: "Sofas & Armchairs" }}
+        />
+      </ToastProvider>,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  expect(document.body.textContent).toContain("Name: Ana\nRequests: Sofas & Armchairs");
   vi.unstubAllGlobals();
 });

@@ -75,3 +75,37 @@ test("an unreadable Party, or none, leaves the lead without a name", async () =>
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
 });
+
+// The booking form sends its choices by key; older leads have their Portuguese names. Both read in the screen's language.
+test("a booking's requests named in the screen's language, from the configuration's words in every language", async () => {
+  const view = createFixtureScreen({
+    results: {
+      "lead-list": {
+        items: [
+          testLeadView({ partyId: null, messageText: "Nome: Ana\nPedidos: sofas, other" }),
+          testLeadView({
+            id: "0193f0a0-0000-7000-8000-000000000199",
+            partyId: null,
+            messageText: "Nome: Rui\nPedidos: Sofás & Cadeirões",
+          }),
+        ],
+        nextCursor: null,
+      },
+    },
+    allWords: {
+      en: { "platform.lead_request.sofas": "Sofas & Armchairs", "platform.lead_request.other": "Others" },
+      pt: { "platform.lead_request.sofas": "Sofás & Cadeirões", "platform.lead_request.other": "Outros" },
+    },
+  });
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <LeadPage screen={view} timeZone="Europe/Lisbon" />
+      </ToastProvider>,
+    ),
+  );
+  const text = screen.getByRole("region", { name: "New" }).textContent;
+  expect(text).toContain("Requests: Sofas & Armchairs, Others");
+  expect(text).toContain("Name: Rui\nRequests: Sofas & Armchairs");
+  expect(text).not.toContain("Sofás");
+});

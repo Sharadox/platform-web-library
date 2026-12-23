@@ -8,6 +8,7 @@ import { makeLeadQuotation } from "@sharadox/platform-web-library/lead-quotation
 import { leadScreenWords } from "@sharadox/platform-web-library/lead-words";
 import { nameLeads } from "@sharadox/platform-web-library/lead-view-read";
 import { performRead } from "@sharadox/platform-web-library/perform-read";
+import { usePageRefresh } from "@sharadox/platform-web-library/page-refresh";
 import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
 import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
@@ -18,9 +19,10 @@ import type { LeadContact } from "@sharadox/platform-web-library/lead-contact-re
 import type { LeadListViewProperties } from "@sharadox/platform-web-library/lead-list-view/type";
 
 /** The section with its buttons, once it is known what the account may do. */
-function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperties) {
+function ActiveLeads({ writable, quotable, requests, ...properties }: LeadListViewProperties) {
   const { locale, state, timeZone, perform } = properties;
   const router = useRouter();
+  const refresh = usePageRefresh();
   const may = use(writable);
   const mayQuote = use(quotable);
   // Make a Quotation's question for a lead without a client: who it is from, and how to answer.
@@ -29,7 +31,8 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
   const words = useMemo(() => leadScreenWords(locale), [locale]);
   const change = async (name: string, input: unknown) => {
     const answer = await toScreenAnswer(perform(name, input));
-    if (answer === null) router.refresh();
+    // The notification once the lead shows where it went.
+    if (answer === null) await refresh();
     return answer;
   };
   const actions: LeadActions = may
@@ -79,6 +82,7 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
                 () => null,
               ),
             locale,
+            requests,
           )
         }
       />
@@ -91,7 +95,7 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
  * cards and dialogs, each lead with Make a Quotation (`makeLeadQuotation`, then the new job's page), Follow Up (a
  * date and time in the company's time zone, `lead-follow-up-add`), Follow-Up Done and Mark as Lost, for an account
  * that may change leads (Make a Quotation also needs to make clients and jobs); the page is read again after each
- * change, so a lead moves to its new state's section.
+ * change, so a lead moves to its new state's section, and the change's notification shows once it is drawn.
  *
  * @example
  * <LeadListView locale="en" state="new" timeZone="Europe/Lisbon" now={now} leads={leads} writable={writable} quotable={quotable} perform={perform} />

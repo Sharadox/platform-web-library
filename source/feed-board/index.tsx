@@ -1,5 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
+import { usePageRefresh } from "@sharadox/platform-web-library/page-refresh";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DateRange } from "@sharadox/interface-web-library/date-range";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -190,7 +191,7 @@ function TaskMaterials({
  * address (`router.replace`, so the page reads `feed-read` again with them; the feed shows busy meanwhile); the
  * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
  * with every change through the registry by name (`task-start`, `task-finish`, `task-hold`, `task-resume`,
- * `task-first-put`, `time-entry-start`, and `task-update` for More's Add Note with `mayNote`), the page's data read again once each is done, and each task's materials
+ * `task-first-put`, `time-entry-start`, and `task-update` for More's Add Note with `mayNote`), the page's data read again once each is done (its answer, so its loader and notification, once that is drawn: `usePageRefresh`), and each task's materials
  * and notes with their authors under it (`materials`, `notes`, as they come in). Its sections are the side
  * menu's Now, Next, On Hold and Assigned to Others. Never a Role filter.
  *
@@ -222,6 +223,7 @@ export function FeedBoard({
   const ordering = use(mayPutFirst);
   const noting = use(mayNote ?? NO_NOTE);
   const router = useRouter();
+  const refresh = usePageRefresh();
   const path = usePathname();
   const board = useSectionIds(locale);
   const [pending, startTransition] = useTransition();
@@ -283,10 +285,13 @@ export function FeedBoard({
   ];
   const line = workTypeLine(answer, given, locale);
 
-  /** A change through the registry, as the work library's screens take its answer; the page's data read again once done. */
+  /**
+   * A change through the registry, as the work library's screens take its answer; the page's data read again once
+   * done, and the answer (so the loader's end and the notification) only once it is drawn.
+   */
   const run = async (name: string, input: object): Promise<ScreenAnswer> => {
     const done = await toScreenAnswer(perform(name, input));
-    if (done === null) router.refresh();
+    if (done === null) await refresh();
     return done;
   };
   const startTimer = async (taskId: string): Promise<ScreenAnswer> => {
