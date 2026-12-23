@@ -124,7 +124,14 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
         />
       </Section>
       <Section locale={locale} id="label">
-        <ItemLabel locale={locale} job={job} item={item} client={client} siteAddress={siteAddress} />
+        <ItemLabel
+          locale={locale}
+          job={job}
+          item={item}
+          // A work role may not read the client (`party-read` refused for its scope): the label goes without the surname.
+          client={client.catch(() => null)}
+          siteAddress={siteAddress}
+        />
       </Section>
     </>
   );

@@ -47,7 +47,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
           key={key}
           id={key}
           title={say(label, locale)}
-          hideTitle
+          untitled
           loading={say(PLATFORM_WORDS.common.loading, locale)}
           unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
         >

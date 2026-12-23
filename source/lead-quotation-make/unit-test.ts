@@ -48,9 +48,70 @@ test("a Party that is a client already isn't changed", async () => {
   });
 });
 
-test("a lead without a Party can't be quoted yet", async () => {
-  const perform = performing({ "lead-read": { id: LEAD, partyId: null } });
+const BOOKING = "Nome: Ana Silva\nEmail: Ana.Silva@example.com\nPedidos: Sofás\n\nPlease call me.";
+
+test("a booking's lead without a Party: the client with its Email is found and linked, then quoted", async () => {
+  const party = testParty({ id: "0193f0a0-0000-7000-8000-000000000301", name: "Ana Silva" });
+  const perform = performing({
+    "lead-read": { id: LEAD, partyId: null, messageText: BOOKING },
+    "party-list": {
+      items: [
+        { id: "0193f0a0-0000-7000-8000-000000000398", email: null },
+        { id: "0193f0a0-0000-7000-8000-000000000399", email: "ana@example.com" },
+        { id: party.id, email: "ana.silva@example.com" },
+      ],
+      nextCursor: null,
+    },
+    "lead-update": null,
+    "party-read": party,
+    "job-create": { jobId: JOB, number: "LPD-2027-0010" },
+    "lead-quote": {},
+  });
+  const choose = vi.fn();
+  expect(await makeLeadQuotation(perform, "en", LEAD, choose)).toEqual({ answer: null, jobId: JOB });
+  expect(choose).not.toHaveBeenCalled();
+  expect(perform).toHaveBeenCalledWith("party-list", { search: "Ana.Silva@example.com" });
+  expect(perform).toHaveBeenCalledWith("lead-update", { leadId: LEAD, partyId: party.id });
+  expect(perform).toHaveBeenCalledWith("job-create", { clientPartyId: party.id, title: "Quotation for Ana Silva" });
+});
+
+test("no client with its Email: the person chooses one or makes one from the lead's name and Email", async () => {
+  const party = testParty({ id: "0193f0a0-0000-7000-8000-000000000302", name: "Ana Silva" });
+  const perform = performing({
+    "lead-read": { id: LEAD, partyId: null, messageText: BOOKING },
+    "party-list": { items: [], nextCursor: null },
+    "lead-update": null,
+    "party-read": party,
+    "job-create": { jobId: JOB, number: "LPD-2027-0011" },
+    "lead-quote": {},
+  });
+  const choose = vi.fn(async () => party.id);
+  expect(await makeLeadQuotation(perform, "en", LEAD, choose)).toEqual({ answer: null, jobId: JOB });
+  expect(choose).toHaveBeenCalledWith({ name: "Ana Silva", email: "Ana.Silva@example.com", telephone: null });
+  expect(perform).toHaveBeenCalledWith("lead-update", { leadId: LEAD, partyId: party.id });
+});
+
+test("a lead without a Party nor a choice can't be quoted yet; one without an Email asks at once", async () => {
+  const lead = { "lead-read": { id: LEAD, partyId: null, messageText: "Call about curtains." } };
+  const perform = performing(lead);
   expect(await makeLeadQuotation(perform, "en", LEAD)).toEqual({ answer: { reason: "lead-party-missing" } });
+  const choose = vi.fn(async () => null);
+  expect(await makeLeadQuotation(perform, "en", LEAD, choose)).toEqual({ answer: { reason: "lead-party-missing" } });
+  expect(choose).toHaveBeenCalledWith({ name: null, email: null, telephone: null });
+  expect(perform.mock.calls.map(([name]) => name)).not.toContain("party-list");
+});
+
+test("the client's search or the lead's link refused stops it", async () => {
+  for (const refused of ["party-list", "lead-update"]) {
+    const perform = performing({
+      "lead-read": { id: LEAD, partyId: null, messageText: BOOKING },
+      "party-list": { items: [], nextCursor: null },
+      "lead-update": null,
+      [refused]: { reason: "authorization" },
+    });
+    const answer = await makeLeadQuotation(perform, "en", LEAD, async () => testParty().id);
+    expect(answer).toEqual({ answer: { reason: "authorization" } });
+  }
 });
 
 test("the first refusal stops it, and is its answer", async () => {

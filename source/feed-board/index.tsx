@@ -365,7 +365,8 @@ const FEEDS = new WeakMap<Promise<PlatformFeed>, Promise<Feed>>();
 function feedOf(answer: Promise<PlatformFeed>) {
   const known = FEEDS.get(answer);
   if (known) return known;
-  const feed = answer.then((read) => read.feed);
+  // `Promise.resolve` first: the answer comes from the server as React's thenable, whose `then` answers nothing.
+  const feed = Promise.resolve(answer).then((read) => read.feed);
   FEEDS.set(answer, feed);
   return feed;
 }

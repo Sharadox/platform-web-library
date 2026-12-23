@@ -13,6 +13,7 @@ import { CODES, COMMISSIONS, PAYOUTS, REFERRERS } from "@sharadox/platform-web-l
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en",
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
 }));
 
 afterEach(cleanup);

@@ -150,3 +150,39 @@
     animation: none;
   }
 }
+.areas[hidden] {
+  display: none;
+}
+/* The areas inside the site's phone menu: one under another, above the site's own links, in the menu's colors. */
+.menuAreas {
+  width: 100%;
+  padding-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  ul {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 8px 0;
+    border-radius: $small-radius;
+    color: inherit;
+    font-family: $font;
+    font-size: 18px;
+    text-decoration: none;
+    @include focus;
+    &[aria-current="page"] {
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+  }
+}

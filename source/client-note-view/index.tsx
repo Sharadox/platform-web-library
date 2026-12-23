@@ -14,7 +14,8 @@ import type { ClientNoteViewProperties } from "@sharadox/platform-web-library/cl
  */
 export function ClientNoteView({ locale, party, partyId, timeZone, perform }: ClientNoteViewProperties) {
   const router = useRouter();
-  const notes = useMemo(() => party.then(({ notes }) => notes), [party]);
+  // `Promise.resolve` first: the party comes from the server as React's thenable, whose `then` answers nothing.
+  const notes = useMemo(() => Promise.resolve(party).then(({ notes }) => notes), [party]);
   const change = async (name: string, input: unknown) => {
     const answer = await toScreenAnswer(perform(name, input));
     if (answer === null) router.refresh();

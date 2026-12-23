@@ -44,6 +44,19 @@ test("without price:read there is no price; an item of another job says so", asy
   ).toBeGreaterThan(0);
 });
 
+test("a work role that may not read the client still gets the item's label, without the client's surname", async () => {
+  await open({
+    results: {
+      "party-read": () => {
+        throw new Error("party-read: scope");
+      },
+    },
+  });
+  const label = region("Label")!;
+  expect(within(label).getByText("7K3M9QX1")).toBeTruthy();
+  expect(within(label).getByText(ITEMS[0]!.description)).toBeTruthy();
+});
+
 // The page is drawn on the server and its promises sent with it: one that never settles (in a fallback too) keeps the
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {

@@ -574,15 +574,16 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
 - **`platform-shell`** `PlatformShell({ locale, areas, top?, children })`: in the site's layout, the areas across the
-  top and the open area's page with its side menu gliding to the sections and marking the one read (`top` holds the
+  top (while the site's phone menu shows, inside it instead: `phone-menu-read`'s `usePhoneMenu` finds menu-web-library's
+  toggle, `[data-menu-toggle]`, and the open menu's slot, `[data-menu-slot]`) and the open area's page with its side menu gliding to the sections and marking the one read (`top` holds the
   timer bar). The area's sections show on its own page (`/<locale>/<area>`) only; a job's page (`/<locale>/job/<id>`)
   lists `JOB_SECTIONS` and a client's job page (`/<locale>/work/<id>`) `WORK_JOB_SECTIONS`, those the page drew,
   and a job's and an item's pages keep their own main heading (no area heading over it); any other page of one thing
   has no side menu. **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
-  **`file-link`** `FileLink` (for `Button`'s `link`) and `isFileAddress(href)`: a stored file's link (`/file/…`) never
-  prefetches.
+  `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
+  prefetches: **`file-link`** `FileLink` (for `Button`'s `link`) and `isFileAddress(href)`.
 
 ```ts
 // src/app/action/platform.ts
@@ -695,8 +696,11 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   (`payment-request-list` overdue, partly paid and sent, each a staff `PaymentRequestCard`), Received
   (`payment-list` in payment-web-library's `PaymentSection`: Record Payment for a payer chosen among the open
   requests' payers, on a chosen request or Oldest Open First (that payer's open requests, due first first), every
-  method; a refusal reverts the row with an error notification; Refund, whose fresh-Authentication refusal shows the
-  platform's words), To Invoice (draft documents waiting for the invoicing program; a records-only company's drafts
+  method; a refusal reverts the row with an error notification; Refund, whose fresh-Authentication refusal opens
+  Confirm It's You, **`identity-confirm`** `useIdentityConfirm(locale)` → `{ dialog, confirming(run) }`: the account
+  site's own confirmation, `/<locale>/authentication?confirm` at `accountSiteAddress(origin)`, in a new tab, then Try
+  Again runs it once more; Cancel shows the platform's words; each payment's request named "number · payer", also
+  once no longer open), To Invoice (draft documents waiting for the invoicing program; a records-only company's drafts
   each with Record, **`draft-invoice-record`** `DraftInvoiceRecord({ locale, perform, currency, today, invoices, names,
 allowed })`: invoice-web-library's `InvoiceRecordForm` in a dialog, the PDF uploaded as an invoice's document,
   recorded through `invoice-record` with `draftInvoiceId`), Invoices (`invoice-list` in invoice-web-library's `InvoiceTable`, paged, numbers opening the
@@ -861,7 +865,10 @@ changeOrder?, href?, actions? })`, **`label-sheet`** `LabelSheet({ locale, siteA
   account may not read them).
 - **`lead-page`** `LeadPage({ screen, timeZone, now? })` (`/<locale>/lead`): Add Lead (`lead-create`), then New,
   Following Up, Quoted and Lost (`lead-list` by state, named by `party-read`), with lead-web-library's buttons:
-  Make a Quotation (`makeLeadQuotation(perform, locale, leadId)`: `lead-read`, the party made a client
+  Make a Quotation (`makeLeadQuotation(perform, locale, leadId, choose?)`: `lead-read`; a lead without a Party (a
+  booking's) is linked (`lead-update`) to the client with the Email its text gives (`readLeadContact`, `party-list`),
+  else to the one `choose` answers, **`lead-client-dialog`** `LeadClientDialog`: search and Choose, or Add Client from
+  the lead's name and Email, `party-create`; the party made a client
   (`party-update`), a draft job (`job-create`), `lead-quote`, then `/<locale>/job/<id>`), Follow Up
   (`lead-follow-up-add`, the date in the company's time zone), Follow-Up Done and Mark as Lost (`lead-lose`). Pieces:
   `LeadListView`, `LeadAddView`, `nameLeads`.

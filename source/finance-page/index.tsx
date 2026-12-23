@@ -34,7 +34,8 @@ const LIMIT = 100;
 /**
  * The Finance area's page (`/<locale>/finance`), for the site's route: Owed (`payment-request-list` overdue, partly
  * paid and sent, each a staff `PaymentRequestCard`), Received (`payment-list` in payment-web-library's
- * `PaymentSection`, with Record Payment and Refund), To Invoice (draft documents waiting for the invoicing program; those of a company whose documents are made
+ * `PaymentSection`, with Record Payment and Refund; a request no longer open that a payment paid read with
+ * `payment-request-read`, for its number), To Invoice (draft documents waiting for the invoicing program; those of a company whose documents are made
  * elsewhere each with Record, `DraftInvoiceRecord`),
  * Invoices (`invoice-list` in invoice-web-library's table, paged), Refunds and Disputes, and Exports (SAF-T, documents
  * and payments as CSV). Every read goes through the registry and streams into its own section; what is shown and
@@ -64,6 +65,24 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
   );
   const payments = handleRejection(
     screen.read<Page<Payment>>("payment-list", { limit: LIMIT }).then((page) => page.items),
+  );
+  // The requests the payments are placed on that are no longer open (paid, canceled), each read once: so a payment
+  // says "number · payer" for every request it paid.
+  const placed = handleRejection(
+    Promise.all([owed.catch((): ShownPaymentRequest[] => []), payments]).then(([open, received]) => {
+      const known = new Set(open.map((request) => request.id));
+      const ids = [
+        ...new Set(received.flatMap((payment) => payment.allocations.map((allocation) => allocation.paymentRequestId))),
+      ].filter((id) => !known.has(id));
+      return Promise.all(
+        ids.map((paymentRequestId) =>
+          screen.read<ShownPaymentRequest>("payment-request-read", { paymentRequestId }).then(
+            (request): ShownPaymentRequest[] => [request],
+            (): ShownPaymentRequest[] => [],
+          ),
+        ),
+      ).then((found) => found.flat());
+    }),
   );
   const drafts = handleRejection(
     screen.read<Page<InvoiceSummary>>("invoice-list", { states: ["draft"], limit: LIMIT }),
@@ -135,6 +154,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
           perform={screen.perform}
           payments={payments}
           requests={owed}
+          placed={placed}
           names={paymentNames}
           allowed={paymentWays}
         />

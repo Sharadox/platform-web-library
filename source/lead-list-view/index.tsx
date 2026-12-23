@@ -1,7 +1,8 @@
 "use client";
-import { Suspense, use, useMemo } from "react";
+import { Suspense, use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zonedTime } from "@sharadox/time-web-library/zoned-time";
+import { LeadClientDialog } from "@sharadox/platform-web-library/lead-client-dialog";
 import { LeadSection } from "@sharadox/lead-web-library/lead-section";
 import { makeLeadQuotation } from "@sharadox/platform-web-library/lead-quotation-make";
 import { leadScreenWords } from "@sharadox/platform-web-library/lead-words";
@@ -13,6 +14,7 @@ import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { LeadActions } from "@sharadox/lead-web-library/lead-section/type";
 import type { LeadSummary } from "@sharadox/lead-web-library/lead-query/type";
 import type { Party } from "@sharadox/party-web-library/party/type";
+import type { LeadContact } from "@sharadox/platform-web-library/lead-contact-read/type";
 import type { LeadListViewProperties } from "@sharadox/platform-web-library/lead-list-view/type";
 
 /** The section with its buttons, once it is known what the account may do. */
@@ -21,6 +23,9 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
   const router = useRouter();
   const may = use(writable);
   const mayQuote = use(quotable);
+  // Make a Quotation's question for a lead without a client: who it is from, and how to answer.
+  const [asking, setAsking] = useState<{ contact: LeadContact; answer: (partyId: string | null) => void } | null>(null);
+  const choose = (contact: LeadContact) => new Promise<string | null>((answer) => setAsking({ contact, answer }));
   const words = useMemo(() => leadScreenWords(locale), [locale]);
   const change = async (name: string, input: unknown) => {
     const answer = await toScreenAnswer(perform(name, input));
@@ -32,7 +37,7 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
         ...(mayQuote
           ? {
               quote: async (leadId) => {
-                const { answer, jobId } = await makeLeadQuotation(perform, locale, leadId);
+                const { answer, jobId } = await makeLeadQuotation(perform, locale, leadId, choose);
                 if (answer === null) router.push(`/${locale}/job/${jobId}`);
                 return answer;
               },
@@ -51,19 +56,30 @@ function ActiveLeads({ writable, quotable, ...properties }: LeadListViewProperti
       }
     : {};
   return (
-    <LeadSection
-      {...properties}
-      words={words}
-      actions={actions}
-      readLeadPage={async (cursor) =>
-        nameLeads(await performRead<Page<LeadSummary>>(perform, "lead-list", { state, cursor }), (partyId) =>
-          performRead<Party>(perform, "party-read", { partyId }).then(
-            ({ name }) => name,
-            () => null,
-          ),
-        )
-      }
-    />
+    <>
+      <LeadClientDialog
+        locale={locale}
+        perform={perform}
+        contact={asking?.contact ?? null}
+        onDone={(partyId) => {
+          setAsking(null);
+          asking?.answer(partyId);
+        }}
+      />
+      <LeadSection
+        {...properties}
+        words={words}
+        actions={actions}
+        readLeadPage={async (cursor) =>
+          nameLeads(await performRead<Page<LeadSummary>>(perform, "lead-list", { state, cursor }), (partyId) =>
+            performRead<Party>(perform, "party-read", { partyId }).then(
+              ({ name }) => name,
+              () => null,
+            ),
+          )
+        }
+      />
+    </>
   );
 }
 

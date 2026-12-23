@@ -135,12 +135,38 @@ async function payThroughApi(invoicingProvider: InvoicingProvider) {
     ((await call("/api/invoice/list", { states: ["draft"] })).body.result as { items: { id: string }[] }).items;
   const told = (identifier: string) =>
     server.database.selectFrom("message").select("subject_id").where("identifier", "=", identifier).execute();
-  return { test, server, flow, call, pay, blockers, toInvoice, told };
+  /** Records a draft as the document made elsewhere (`FR 2027/<number>`), its PDF uploaded first. */
+  const recordDocument = async (draftInvoiceId: string, number: string, total: number) => {
+    const pdf = await createTestPdf();
+    const started = await call("/api/file/upload-create", {
+      thing: "invoice",
+      fileName: `FR 2027-${number}.pdf`,
+      contentType: "application/pdf",
+      byteSize: pdf.length,
+    });
+    const { uploadId, address } = started.body.result as { uploadId: string; address: { url: string } };
+    await (server.files.fileStorage as MemoryFileStorage).put(
+      new URL(address.url).pathname.slice(1),
+      pdf,
+      "application/pdf",
+    );
+    const file = await call("/api/file/upload-complete", { uploadId, thing: "invoice" });
+    return call("/api/invoice/record", {
+      draftInvoiceId,
+      number: `FR 2027/${number}`,
+      atcud: `JJ37GTBF-${number}`,
+      issuedOn: "2027-01-04",
+      total: { amount: total, currency: "EUR" },
+      tax: { amount: Math.round((total * 23) / 123), currency: "EUR" },
+      fileId: (file.body.result as { fileId: string }).fileId,
+    });
+  };
+  return { test, server, flow, call, pay, blockers, toInvoice, told, recordDocument };
 }
 
 test("records payments while the provider can't issue: by staff and through the provider's webhook", async () => {
   const platform = await payThroughApi(createRecordedInvoicingProvider());
-  const { server, flow, call, pay, blockers, toInvoice, told } = platform;
+  const { server, flow, call, pay, blockers, toInvoice, told, recordDocument } = platform;
   // Recorded by Finance, through the API.
   const cash = await pay();
   expect(await blockers(cash.job.taskIds)).toContain("payment");
@@ -184,32 +210,41 @@ test("records payments while the provider can't issue: by staff and through the 
   expect((await told("invoice-queued")).map((row) => row.subject_id).sort()).toEqual(drafts.map(({ id }) => id).sort());
   expect(await told("invoice-failed")).toEqual([]);
   // Finance records the document made elsewhere for one: it leaves To Invoice, kept as the recorded document.
-  const pdf = await createTestPdf();
-  const started = await call("/api/file/upload-create", {
-    thing: "invoice",
-    fileName: "FR 2027-1.pdf",
-    contentType: "application/pdf",
-    byteSize: pdf.length,
-  });
-  const { uploadId, address } = started.body.result as { uploadId: string; address: { url: string } };
-  await (server.files.fileStorage as MemoryFileStorage).put(
-    new URL(address.url).pathname.slice(1),
-    pdf,
-    "application/pdf",
-  );
-  const file = await call("/api/file/upload-complete", { uploadId, thing: "invoice" });
-  const recordedDocument = await call("/api/invoice/record", {
-    draftInvoiceId: drafts[0]!.id,
-    number: "FR 2027/1",
-    atcud: "JJ37GTBF-1",
-    issuedOn: "2027-01-04",
-    total: { amount: 10_000, currency: "EUR" },
-    tax: { amount: 1870, currency: "EUR" },
-    fileId: (file.body.result as { fileId: string }).fileId,
-  });
+  const recordedDocument = await recordDocument(drafts[0]!.id, "1", 10_000);
   expect(recordedDocument.status, JSON.stringify(recordedDocument.body)).toBe(200);
   expect(recordedDocument.body.result).toMatchObject({ id: drafts[0]!.id, number: "FR 2027/1" });
   expect((await toInvoice()).map(({ id }) => id)).toEqual([drafts[1]!.id]);
+  await platform.test.close();
+});
+
+test("a refund before its payment's document is recorded: its credit note waits in To Invoice once it is", async () => {
+  const platform = await payThroughApi(createRecordedInvoicingProvider());
+  const { call, pay, toInvoice, told, recordDocument } = platform;
+  const { job, deposit } = await pay();
+  const recorded = await call("/api/payment/record", {
+    payerPartyId: job.clientPartyId,
+    amount: deposit.owed,
+    method: "cash",
+    reference: "R-9",
+    paymentRequestIds: [deposit.id],
+  });
+  expect(recorded.status, JSON.stringify(recorded.body)).toBe(200);
+  const paymentId = (recorded.body.result as { id: string }).id;
+  const refunded = await call("/api/payment/refund", {
+    paymentId,
+    amount: { amount: 1000, currency: "EUR" },
+    reason: "Returned a cushion.",
+  });
+  expect(refunded.status, JSON.stringify(refunded.body)).toBe(200);
+  // The invoice-receipt still waits to be recorded: nothing can credit it yet.
+  const [receipt] = await toInvoice();
+  expect(await toInvoice()).toHaveLength(1);
+  const document = await recordDocument(receipt!.id, "9", deposit.owed.amount);
+  expect(document.status, JSON.stringify(document.body)).toBe(200);
+  // Recorded, the refund's credit note waits in To Invoice in its turn, and staff hear of it.
+  const [note] = await toInvoice();
+  expect(note).toMatchObject({ kind: "credit-note" });
+  expect((await told("invoice-queued")).map((row) => row.subject_id)).toContain(note!.id);
   await platform.test.close();
 });
 

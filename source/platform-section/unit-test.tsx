@@ -34,6 +34,17 @@ test("a section can go without a heading of its own", () => {
   expect(screen.getByRole("region", { name: "Summary" })).toBeTruthy();
 });
 
+test("a section whose content is its own titled section is no second region around it, only where jumps land", () => {
+  render(
+    <PlatformSection id="new" title="New" untitled {...WORDS}>
+      <section aria-label="New">List</section>
+    </PlatformSection>,
+  );
+  expect(screen.queryByRole("heading")).toBeNull();
+  expect(screen.getAllByRole("region", { name: "New" })).toHaveLength(1);
+  expect(document.getElementById("new")!.textContent).toBe("List");
+});
+
 test("while the data is on its way the fallback shows, then the content", async () => {
   let give: (value: string) => void = () => {};
   const data = new Promise<string>((resolve) => (give = resolve));

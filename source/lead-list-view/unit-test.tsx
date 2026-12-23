@@ -78,10 +78,78 @@ test("Make a Quotation makes the client and the draft job, then opens the job's 
   expect(push).toHaveBeenCalledWith("/en/job/0193f0a0-0000-7000-8000-000000000201");
 });
 
-test("a lead without a client says what to do, and stays", async () => {
-  await draw(answering({ "lead-read": { ...lead, partyId: null, followUps: [] } }));
+const JOB = "0193f0a0-0000-7000-8000-000000000201";
+const BOOKING = "Nome: Ana Silva\nEmail: ana@example.com\nPedidos: Sofás";
+const quoting = (answers: Record<string, unknown>) =>
+  answering({
+    "lead-read": { ...lead, partyId: null, messageText: BOOKING, followUps: [] },
+    "party-list": { items: [], nextCursor: null },
+    "party-read": testParty({ name: "Ana Silva" }),
+    "job-create": { jobId: JOB, number: "LPD-2027-0012" },
+    "lead-quote": {},
+    ...answers,
+  });
+
+test("a lead without a client: the client is chosen in a dialog, found by a search, then the job is made", async () => {
+  const found = testParty({ id: "0193f0a0-0000-7000-8000-0000000000b2", name: "Ana Silva" });
+  const perform = quoting({});
+  await draw(perform);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Make a Quotation" })));
-  expect(screen.getByText(/add the person in Clients first/)).toBeTruthy();
+  const dialog = screen.getByRole("dialog", { name: "Choose the Client" });
+  // Nobody with the lead's Email: the search starts from the lead's name.
+  expect((within(dialog).getByRole("searchbox") as HTMLInputElement).value).toBe("Ana Silva");
+  perform.mockImplementation(async (name) =>
+    name === "party-list"
+      ? {
+          result: {
+            items: [{ id: found.id, name: "Ana Silva", email: null, kind: "person", roles: [] }],
+            nextCursor: null,
+          },
+        }
+      : name === "party-read"
+        ? { result: found }
+        : name === "job-create"
+          ? { result: { jobId: JOB, number: "LPD-2027-0012" } }
+          : { result: null },
+  );
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Search" })));
+  expect(perform).toHaveBeenLastCalledWith("party-list", { search: "Ana Silva" });
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Choose Ana Silva" })));
+  expect(perform).toHaveBeenCalledWith("lead-update", { leadId: lead.id, partyId: found.id });
+  expect(push).toHaveBeenCalledWith(`/en/job/${JOB}`);
+  expect(screen.queryByRole("searchbox")).toBeNull();
+});
+
+test("a lead without a client: a new client is made from the lead's name and Email", async () => {
+  const perform = quoting({ "party-create": { partyId: "0193f0a0-0000-7000-8000-0000000000b3" } });
+  await draw(perform);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Make a Quotation" })));
+  const dialog = screen.getByRole("dialog", { name: "Choose the Client" });
+  expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("Ana Silva");
+  expect((within(dialog).getByLabelText("Email") as HTMLInputElement).value).toBe("ana@example.com");
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Add Client" })));
+  expect(perform).toHaveBeenCalledWith("party-create", {
+    name: "Ana Silva",
+    kind: "person",
+    roles: ["client"],
+    emails: ["ana@example.com"],
+  });
+  expect(perform).toHaveBeenCalledWith("lead-update", {
+    leadId: lead.id,
+    partyId: "0193f0a0-0000-7000-8000-0000000000b3",
+  });
+  expect(push).toHaveBeenCalledWith(`/en/job/${JOB}`);
+});
+
+test("a new client refused keeps the dialog, saying why; Cancel leaves the lead without a client", async () => {
+  const perform = quoting({ "party-create": { reason: "name-invalid" } });
+  await draw(perform);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Make a Quotation" })));
+  const dialog = screen.getByRole("dialog", { name: "Choose the Client" });
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Add Client" })));
+  expect(within(dialog).getByRole("alert").textContent).toBeTruthy();
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })));
+  expect(screen.getByText(/choose one or add one first/)).toBeTruthy();
   expect(push).not.toHaveBeenCalled();
 });
 

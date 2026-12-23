@@ -350,3 +350,37 @@ test("an item's page and another thing's page: no side menu, never their area's 
   expect(screen.queryByRole("navigation", { name: "On This Page" })).toBeNull();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stock");
 });
+
+test("with the site's phone menu showing, the areas live in it, not across the page; a tap on one closes the menu", async () => {
+  path = "/en/feed";
+  const toggle = document.createElement("button");
+  toggle.setAttribute("data-menu-toggle", "");
+  toggle.setAttribute("aria-expanded", "false");
+  const close = vi.fn(() => toggle.setAttribute("aria-expanded", "false"));
+  toggle.addEventListener("click", close);
+  document.body.append(toggle);
+  render(security());
+  // The toggle shows: the page's row of areas hides (it would scroll sideways).
+  const row = document.querySelector<HTMLElement>('nav[aria-label="Platform"]')!;
+  expect(row.hidden).toBe(true);
+  // The menu opens, with its slot: the areas come into it.
+  const slot = document.createElement("div");
+  slot.setAttribute("data-menu-slot", "");
+  toggle.setAttribute("aria-expanded", "true");
+  await act(async () => document.body.append(slot));
+  const inMenu = within(slot).getByRole("navigation", { name: "Platform" });
+  expect(
+    within(inMenu)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Feed", "Jobs", "Stock", "Your Work"]);
+  expect(within(inMenu).getByRole("link", { name: "Feed" }).getAttribute("aria-current")).toBe("page");
+  fireEvent.click(within(inMenu).getByRole("link", { name: "Jobs" }));
+  expect(close).toHaveBeenCalledTimes(1);
+  // The toggle hidden again (a wider screen): the row is back, and the menu's copy goes with its slot.
+  toggle.style.display = "none";
+  await act(async () => slot.remove());
+  expect(row.hidden).toBe(false);
+  expect(screen.getAllByRole("navigation", { name: "Platform" })).toHaveLength(1);
+  toggle.remove();
+});

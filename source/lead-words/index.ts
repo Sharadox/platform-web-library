@@ -16,9 +16,26 @@ import type { PlatformLocale, PlatformText } from "@sharadox/platform-web-librar
 export const LEAD_AREA_WORDS = {
   refusal: {
     "lead-party-missing": {
-      en: "This lead has no client yet: add the person in Clients first.",
-      pt: "Este pedido ainda não tem cliente: adicione primeiro a pessoa em Clientes.",
+      en: "This lead has no client yet: choose one or add one first.",
+      pt: "Este pedido ainda não tem cliente: escolha ou adicione um primeiro.",
     },
+  },
+  client: {
+    title: { en: "Choose the Client", pt: "Escolher o Cliente" },
+    text: {
+      en: "No client has this lead's Email yet: choose one, or add the person as a new client.",
+      pt: "Nenhum cliente tem ainda o Email deste pedido: escolha um, ou adicione a pessoa como novo cliente.",
+    },
+    search: { en: "Search", pt: "Pesquisar" },
+    searchHint: { en: "A name, an email or a tax number.", pt: "Um nome, um email ou um NIF." },
+    choose: { en: "Choose", pt: "Escolher" },
+    none: { en: "No client found.", pt: "Nenhum cliente encontrado." },
+    add: { en: "New Client", pt: "Novo Cliente" },
+    name: { en: "Name", pt: "Nome" },
+    email: { en: "Email", pt: "Email" },
+    addButton: { en: "Add Client", pt: "Adicionar Cliente" },
+    cancel: { en: "Cancel", pt: "Cancelar" },
+    close: { en: "Close", pt: "Fechar" },
   },
   quotation: {
     title: { en: "Quotation for {name}", pt: "Orçamento para {name}" },

@@ -9,6 +9,11 @@ export interface PlatformSectionProperties {
   /** The title only for screen readers (a section whose content names itself). */
   hideTitle?: boolean;
   /**
+   * The content is its own titled section (lead-web-library's `LeadSection`): no heading and no region around it,
+   * only the element its id names, so its title is said once.
+   */
+  untitled?: boolean;
+  /**
    * What shows while the content's data is on its way: the real card without the data, accepting nothing (the
    * Applications rules); a skeleton by default.
    */
