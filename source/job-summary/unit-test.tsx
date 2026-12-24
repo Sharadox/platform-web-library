@@ -99,7 +99,7 @@ test("a refused change shows why; without job:write the estimate stays; without 
   (form.querySelector('input[name="estimate"]') as HTMLInputElement).value = "";
   (form.querySelector('input[name="priority"]') as HTMLInputElement).value = "2";
   fireEvent.submit(form);
-  expect(await screen.findByText("This isn't yours to change.")).toBeTruthy();
+  expect(await screen.findAllByText("This isn't yours to change.")).toHaveLength(2);
   expect(perform).toHaveBeenCalledTimes(1);
   expect(perform).toHaveBeenCalledWith("job-start-set", { jobId: JOB.id, startOn: "2027-01-11" });
   cleanup();
@@ -110,7 +110,7 @@ test("a refused change shows why; without job:write the estimate stays; without 
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   (document.querySelector('input[name="priority"]') as HTMLInputElement).value = "5";
   fireEvent.submit(document.querySelector("form")!);
-  expect(await screen.findByText("That didn't work. Please try again.")).toBeTruthy();
+  expect(await screen.findAllByText("That didn't work. Please try again.")).toHaveLength(2);
   expect(thrown).toHaveBeenCalledWith("job-priority-set", { jobId: JOB.id, priority: 5 });
   cleanup();
   await open({ plan: false });

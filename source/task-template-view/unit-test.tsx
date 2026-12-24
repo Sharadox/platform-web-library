@@ -77,7 +77,8 @@ test("a refused order is said; read-only without the way; none yet; not for the 
   );
   fireEvent.click(within(card(SOFA)).getByRole("button", { name: "Edit" }));
   await act(async () => fireEvent.click(within(card(SOFA)).getByRole("button", { name: "Save" })));
-  expect(screen.getByRole("alert")).toBeTruthy();
+  // Under the form and as a notification.
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
   expect(refresh).not.toHaveBeenCalled();
   cleanup();
   await draw(testWorkConfiguration(), false);

@@ -82,7 +82,11 @@ test("an emptied price makes it priced by hand; a refusal is said", async () => 
   await act(async () => fireEvent.click(within(sofa).getByRole("button", { name: "Save" })));
   const sent = (perform.mock.calls[0]![1] as WorkConfiguration).itemTypes[0]!;
   expect(sent.basePrice).toBeUndefined();
-  expect(screen.getByRole("alert").textContent).toBe("Please confirm it's you first, then try again.");
+  // Under the form and as a notification.
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
+    "Please confirm it's you first, then try again.",
+    "Please confirm it's you first, then try again.",
+  ]);
   expect(refresh).not.toHaveBeenCalled();
 });
 

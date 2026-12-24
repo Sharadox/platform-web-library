@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.51
+
+Built with interface-web-library 0.5.8 and the newest lower builds: an editable panel's refusal also comes as a notification, and on phones a card's action (Add …) comes before its list (60 phone and 320 px screenshots updated).
+
 ## 0.3.50
 
 Request a payment for a job by hand: Add Request in the job's Payments (job-payment-request-create, for the job's client, due by default on the first open day). Add a Job shows each client's name and email on two lines, the email in its own case, breaking after + and @ and before dots. Builds of stock, party and schedule whose refusals show on their field.

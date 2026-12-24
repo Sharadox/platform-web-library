@@ -78,7 +78,8 @@ test("a duration kept, and a refusal said", async () => {
   fireEvent.click(within(carpentry).getByRole("button", { name: "Edit" }));
   await act(async () => fireEvent.click(within(carpentry).getByRole("button", { name: "Save" })));
   expect((perform.mock.calls[0]![1] as WorkConfiguration).taskTypes[3]!.durationMinutes).toBe(300);
-  expect(screen.getByRole("alert")).toBeTruthy();
+  // Under the form and as a notification.
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
   expect(refresh).not.toHaveBeenCalled();
 });
 
