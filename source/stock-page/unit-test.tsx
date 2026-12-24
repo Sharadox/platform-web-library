@@ -8,9 +8,12 @@ import { StockPage } from "@sharadox/platform-web-library/stock-page";
 import { createFixtureScreen, type FixtureResults } from "../test-fixture/screen-fixture";
 import { STOCK_RESULTS } from "./test-fixture/results";
 import { WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
 // Arrivals read the page again once one is recorded.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), usePathname: () => "/en/stock" }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }), usePathname: () => "/en/stock" }));
 
 afterEach(cleanup);
 
@@ -87,4 +90,12 @@ test("the manufacturer (stock-arrival alone) sees only Arrivals, and reads nothi
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Add Item's form", async () => {
+  await expectTypingKept(<PageFixture />, "Add Item");
 });

@@ -11,6 +11,7 @@ import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
 import type { WorkEntries, WorkEntrySource } from "@sharadox/platform-web-library/work-entry-write/type";
 import type { WorkPageProperties } from "@sharadox/platform-web-library/work-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 const LIMIT = 100;
 /** The jobs whose approvals may be waiting for the client. */
@@ -23,6 +24,7 @@ const OPEN = new Set(["accepted", "booked", "in-progress", "delivered"]);
  * `quotation-list`, `payment-request-list`, `appointment-client-list` (a visit with times offered waits in To Do for
  * the client's choice) and, for each open job, `approval-list` of the sent ones. An account with
  * no linked Party gets empty lists, which say what brings something there and to ask for the account to be linked.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/work/page.tsx
@@ -102,6 +104,7 @@ export function WorkPage({ screen }: WorkPageProperties) {
   ];
   return (
     <>
+      <PageFollower />
       {sections.map((section) => {
         const title = sectionTitle(WORK_SECTIONS, section.key, locale);
         return (

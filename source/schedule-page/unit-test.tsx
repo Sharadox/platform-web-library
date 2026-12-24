@@ -11,9 +11,12 @@ import { SCHEDULE_RESULTS } from "./test-fixture/results";
 import { createRealScreens } from "../test-fixture/real-screen";
 import { createTestAddress } from "@sharadox/platform-web-library/test-platform-flow";
 import type { TestPlatformFlow } from "@sharadox/platform-web-library/test-platform-flow/type";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
 // To Schedule's Offer Slots and Set Time read the page again once a visit is booked.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 afterEach(() => {
   cleanup();
@@ -134,4 +137,12 @@ test("on the real registry, the Calendar shows the month's visits and every sect
   } finally {
     await real.close();
   }
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Add Absence's form", async () => {
+  await expectTypingKept(<PageFixture />, "Add Absence");
 });

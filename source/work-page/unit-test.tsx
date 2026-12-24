@@ -2,10 +2,14 @@
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { WorkPage } from "@sharadox/platform-web-library/work-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { WORK_APPROVALS, WORK_JOBS, WORK_QUOTATIONS, WORK_REQUESTS } from "../test-fixture/work-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 
 afterEach(cleanup);
 
@@ -106,4 +110,8 @@ test("a visit with times offered waits in To Do for the client to choose", async
   const toDo = screen.getByRole("list", { name: "To Do" });
   expect(toDo.textContent).toContain("Choose a Visit Time");
   expect(screen.getByRole("link", { name: /Choose/ }).getAttribute("href")).toBe("/en/appointment/visit");
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
 });

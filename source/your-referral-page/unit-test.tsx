@@ -8,11 +8,14 @@ import { YOUR_REFERRAL_SECTIONS, YourReferralPage } from "@sharadox/platform-web
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import { PARTY } from "@sharadox/platform-web-library/test-fixture/finance-data";
 import { CODES, COMMISSIONS, PAYOUTS, SUMMARY } from "@sharadox/platform-web-library/test-fixture/referral-data";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
 
+const refresh = vi.hoisted(() => vi.fn());
 // The fixture draws the platform's shell, which reads the address.
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en",
+  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
 }));
 
 afterEach(cleanup);
@@ -55,4 +58,8 @@ test("Your Referrals: the referrer's own codes, totals, commissions and payouts,
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
 });

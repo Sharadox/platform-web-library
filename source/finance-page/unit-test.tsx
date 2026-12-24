@@ -16,12 +16,15 @@ import {
   RECORDED_DRAFT_INVOICE,
   SENT_REQUEST,
 } from "@sharadox/platform-web-library/test-fixture/finance-data";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
 // The fixture draws the platform's shell, which reads the address; Record Payment refreshes the page.
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en",
-  useRouter: () => ({ refresh: () => {} }),
+  useRouter: () => ({ refresh }),
 }));
 
 afterEach(cleanup);
@@ -187,4 +190,12 @@ test("Record Payment refused on the page: the row goes back and an error notific
   );
   expect(screen.getAllByText("That request is canceled.").length).toBeGreaterThan(0);
   expect(rows()).toBe(before);
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Record Payment's form", async () => {
+  await expectTypingKept(<PageFixture />, "Record Payment");
 });

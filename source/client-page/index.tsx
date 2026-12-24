@@ -14,6 +14,7 @@ import type { Party } from "@sharadox/party-web-library/party/type";
 import type { Payment, PaymentRequest } from "@sharadox/payment-web-library/payment/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
 import type { ClientPageProperties } from "@sharadox/platform-web-library/client-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * One party's page body (`/<locale>/client/<id>`): Details (party-web-library's details card: name, tax number,
@@ -21,6 +22,7 @@ import type { ClientPageProperties } from "@sharadox/platform-web-library/client
  * Unlink), Jobs (each leading to `/<locale>/job/<id>`), Payments (its requests and payments, read-only) and
  * Notes (`CLIENT_SECTIONS`). The party is read once (`party-read`) for the three sections that show it; every other
  * section reads only what the account may read (`job-list`, `payment-request-list`, `payment-list` of the party).
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/client/[id]/page.tsx
@@ -74,15 +76,20 @@ export function ClientPage({ screen, partyId, timeZone, currency, now = new Date
     ),
     notes: <ClientNoteView locale={locale} party={party} partyId={partyId} timeZone={timeZone} perform={perform} />,
   };
-  return CLIENT_SECTIONS.map((section) => (
-    <PlatformSection
-      key={section.key}
-      id={section.key}
-      title={say(section.label, locale)}
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      {contents[section.key]}
-    </PlatformSection>
-  ));
+  return (
+    <>
+      <PageFollower />
+      {CLIENT_SECTIONS.map((section) => (
+        <PlatformSection
+          key={section.key}
+          id={section.key}
+          title={say(section.label, locale)}
+          loading={say(PLATFORM_WORDS.common.loading, locale)}
+          unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+        >
+          {contents[section.key]}
+        </PlatformSection>
+      ))}
+    </>
+  );
 }

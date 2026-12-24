@@ -2,10 +2,15 @@
 import PageFixture from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { ApprovalPage } from "@sharadox/platform-web-library/approval-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { WORK_APPROVAL } from "../test-fixture/work-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 
 afterEach(cleanup);
 
@@ -68,4 +73,12 @@ test("signed out: Sign In", async () => {
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Reject's form", async () => {
+  await expectTypingKept(<PageFixture />, "Reject");
 });

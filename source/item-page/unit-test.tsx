@@ -7,8 +7,11 @@ import { ITEM_SECTIONS, ItemPage } from "@sharadox/platform-web-library/item-pag
 import { renderJob } from "../test-fixture/job-render";
 import { createJobScreen, ITEMS, JOB, SOFA } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 afterEach(cleanup);
 const open = (options: JobScreenOptions = {}, itemId = SOFA) =>
   renderJob(
@@ -88,4 +91,12 @@ test("each task's notes with their authors and its materials, the job's notes si
   expect(tasks.getByText("Nilson Teixeira · 4 January 2027")).toBeTruthy();
   expect(tasks.getAllByRole("button", { name: "Add Material" }).length).toBeGreaterThan(0);
   expect(screen.getByText("Ana Teixeira · 4 January 2027")).toBeTruthy();
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Edit's form", async () => {
+  await expectTypingKept(<PageFixture />, "Edit");
 });

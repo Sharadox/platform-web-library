@@ -10,9 +10,12 @@ import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { EMPTY_FEED_FILTER } from "@sharadox/platform-web-library/feed-filter-read";
 import { FEED_SECTIONS, FeedPage } from "@sharadox/platform-web-library/feed-page";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ refresh, replace: vi.fn() }),
   usePathname: () => "/en/feed",
 }));
 
@@ -273,4 +276,12 @@ test("Add Note in the feed's More menu for whoever may write tasks (task:write o
   cleanup();
   await act(async () => page(["task:write", "assigned-task:write"]));
   expect(await more()).toBeNull();
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in its fields", async () => {
+  await expectTypingKept(<PageFixture />);
 });

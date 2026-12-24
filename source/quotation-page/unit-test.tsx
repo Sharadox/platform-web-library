@@ -6,8 +6,11 @@ import { afterEach, expect, test, vi } from "vitest";
 import { QuotationPage } from "@sharadox/platform-web-library/quotation-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { WORK_QUOTATION } from "../test-fixture/work-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 afterEach(cleanup);
 
 const draw = async (read: unknown, extra: { signInHref?: string; termsHref?: string } = {}) =>
@@ -69,4 +72,12 @@ test("a sent quotation shows the code applied to its job (`job-referral-code-rea
   code.mockClear();
   await draw({ ...WORK_QUOTATION, state: "accepted" });
   expect(code).not.toHaveBeenCalled();
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in its fields", async () => {
+  await expectTypingKept(<PageFixture />);
 });

@@ -16,6 +16,7 @@ import type { Payment, PaymentRequestState } from "@sharadox/payment-web-library
 import type { FinancePageProperties } from "@sharadox/platform-web-library/finance-page/type";
 import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Finance page's sections, in order, for its side menu. */
 export const FINANCE_SECTIONS: readonly PlatformPageSection[] = [
@@ -40,6 +41,7 @@ const LIMIT = 100;
  * Invoices (`invoice-list` in invoice-web-library's table, paged), Refunds and Disputes, and Exports (SAF-T, documents
  * and payments as CSV). Every read goes through the registry and streams into its own section; what is shown and
  * enabled follows `screen.may` (the server still refuses). Payers' and clients' names come from `party-read`.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/finance/page.tsx
@@ -128,6 +130,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
 
   return (
     <>
+      <PageFollower />
       <PlatformSection
         id="owed"
         title={title("owed")}

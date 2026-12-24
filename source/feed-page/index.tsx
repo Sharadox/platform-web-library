@@ -10,6 +10,7 @@ import type { TimeEntry } from "@sharadox/work-web-library/time-entry/type";
 import type { FeedPageProperties } from "@sharadox/platform-web-library/feed-page/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The feed page's sections, for its side menu (`platformAreas({ sections: { feed: … } })`). */
 export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
@@ -29,6 +30,7 @@ export const FEED_SECTIONS: readonly { key: string; label: PlatformText }[] = [
  * first (`priority:write`) and add notes (`task:write` or `assigned-task:write`); it does `task-start`, `task-finish`,
  * `task-hold`, `task-resume`, `task-first-put`, `time-entry-start` and `task-update` (More's Add Note). On the server,
  * awaiting nothing: the feed fills in inside its own section.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/feed/page.tsx
@@ -59,31 +61,34 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
     ways.some(Boolean),
   );
   return (
-    <PlatformSection
-      id="feed"
-      title={PLATFORM_WORDS.area.feed[locale]}
-      hideTitle
-      loading={PLATFORM_WORDS.common.loading[locale]}
-      unavailable={PLATFORM_WORDS.common.unavailable[locale]}
-      fallback={<FeedBoardFallback locale={locale} feed={feed} />}
-    >
-      <FeedBoard
-        locale={locale}
-        perform={screen.perform}
-        feed={feed}
-        clients={readFeedClientNames(screen, feed)}
-        materials={readFeedMaterials(screen, feed)}
-        notes={readFeedNotes(screen, feed)}
-        workTypes={workTypes}
-        people={people}
-        timer={timer}
-        mayTime={mayTime}
-        mayPutFirst={mayPutFirst}
-        mayNote={mayNote}
-        filter={filter}
-        jobHref={`/${locale}/job/`}
-        {...(staffMemberId ? { staffMemberId } : {})}
-      />
-    </PlatformSection>
+    <>
+      <PageFollower />
+      <PlatformSection
+        id="feed"
+        title={PLATFORM_WORDS.area.feed[locale]}
+        hideTitle
+        loading={PLATFORM_WORDS.common.loading[locale]}
+        unavailable={PLATFORM_WORDS.common.unavailable[locale]}
+        fallback={<FeedBoardFallback locale={locale} feed={feed} />}
+      >
+        <FeedBoard
+          locale={locale}
+          perform={screen.perform}
+          feed={feed}
+          clients={readFeedClientNames(screen, feed)}
+          materials={readFeedMaterials(screen, feed)}
+          notes={readFeedNotes(screen, feed)}
+          workTypes={workTypes}
+          people={people}
+          timer={timer}
+          mayTime={mayTime}
+          mayPutFirst={mayPutFirst}
+          mayNote={mayNote}
+          filter={filter}
+          jobHref={`/${locale}/job/`}
+          {...(staffMemberId ? { staffMemberId } : {})}
+        />
+      </PlatformSection>
+    </>
   );
 }
