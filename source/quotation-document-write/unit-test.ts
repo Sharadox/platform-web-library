@@ -66,6 +66,7 @@ test("writes a quotation in the client's language, line by line, with its totals
     "50% · Na Aceitação · 451,25 €",
     "50% · Antes da Entrega ou do Levantamento · 451,25 €",
     "Transferências bancárias para o IBAN PT50 0002 0123 1234 5678 9015 4.",
+    "Banco · Example Bank",
   ]);
   expect(document.online).toEqual({
     text: "Veja e aceite este orçamento online:",
@@ -80,8 +81,8 @@ test("writes a quotation in the client's language, line by line, with its totals
 });
 
 test("dates it when sent, and leaves out what the client and the company didn't give", () => {
-  const { iban, ...documents } = configuration.documents;
-  void iban;
+  const { iban, bank, ...documents } = configuration.documents;
+  void [iban, bank];
   const document = writeQuotationDocument({
     ...input,
     locale: "en",
@@ -113,4 +114,11 @@ test("dates it when sent, and leaves out what the client and the company didn't 
   expect(writeQuotationDocument({ ...input, terms: { sentences: [], version: "2027-01" } }).terms.version).toBe(
     "Versão 2027-01",
   );
+});
+
+test("prints the IBAN without a bank when the company names none", () => {
+  const { bank, ...documents } = configuration.documents;
+  void bank;
+  const document = writeQuotationDocument({ ...input, configuration: { ...configuration, documents } });
+  expect(document.payment.lines.at(-1)).toBe("Transferências bancárias para o IBAN PT50 0002 0123 1234 5678 9015 4.");
 });

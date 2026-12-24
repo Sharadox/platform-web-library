@@ -810,7 +810,7 @@ The PDFs a company sends and prints, from pdf-web-library, in its look: `documen
 brings the logo, the fonts and the bars' and stripes' colors (black bars on light gray stripes unless told), so a
 client library styles them without code here. Every text comes from `PLATFORM_DOCUMENT_WORDS` (English and
 Portuguese) and the configuration's words; the company block and the legal footer from `documents` (legal name,
-registered office, registry, share capital, website, email, phone, IBAN). Documents with legal value are rendered once,
+registered office, registry, share capital, website, email, phone, IBAN and its bank). Documents with legal value are rendered once,
 at their event, and kept (`storeDocumentFile`), so the client's copy and the proof match.
 
 - **Configuration:** `documents` (`PlatformDocuments`): `legalName`, `registeredOffice?`, `registry?`,
@@ -825,7 +825,7 @@ at their event, and kept (`storeDocumentFile`), so the client's copy and the pro
   documents look: the header (logo, company block), the title bar ("Quotation · <number>"), the client block on
   stripes, one row per line (quantity with its unit, unit price, amount) with notes for its item type's words
   (`platform.item_type.<identifier>`), its tasks' materials and its own discounts, the quotation's discounts, the net
-  total, tax per rate and the total, the payment schedule's shares with their amounts, the IBAN, and the address to
+  total, tax per rate and the total, the payment schedule's shares with their amounts, the IBAN and its bank, and the address to
   accept it online with its QR code; then, on page 2, the terms in full with their version and SHA-256.
 - **`payment-request-pdf-render`** `renderPaymentRequestPdf(server, paymentRequestId, database?)`: what it is for
   (the job, its share, its schedule step's moment), its date and due date, the amount, what is paid and owed, the
