@@ -30,7 +30,10 @@ test("gives every library the company's money, clock, numbering and windows", ()
     currency: "EUR",
     pricesIncludeTax: true,
     timeZone: "Europe/Lisbon",
-    numbering: EXAMPLE_PLATFORM_CONFIGURATION.quotation.numbering,
+    numbering: {
+      job: EXAMPLE_PLATFORM_CONFIGURATION.quotation.numbering.job,
+      quotation: EXAMPLE_PLATFORM_CONFIGURATION.quotation.numbering.quotation,
+    },
   });
   expect(options.workOperations).toMatchObject({
     workdays: EXAMPLE_PLATFORM_CONFIGURATION.scheduling.workdays,
@@ -75,4 +78,30 @@ test("passes the clock, the hooks and the Roles on, and reads customers from the
   expect(await options.workOperations.readWorkers(platform.database)).toEqual([]);
   const partyId = await createParty(platform.database, { name: "Eva", kind: "person" });
   expect(await options.invoice.readCustomer(partyId)).toEqual({ code: partyId, name: "Eva" });
+});
+
+test("numbers payment requests with the work's counters when the configuration gives their format, yearly in the company's time zone", async () => {
+  const document = { prefix: "", yearly: true, digits: 1, separator: "/" };
+  const configuration = {
+    ...EXAMPLE_PLATFORM_CONFIGURATION,
+    quotation: {
+      ...EXAMPLE_PLATFORM_CONFIGURATION.quotation,
+      numbering: {
+        ...EXAMPLE_PLATFORM_CONFIGURATION.quotation.numbering,
+        paymentRequest: document,
+        style: "name" as const,
+      },
+    },
+  };
+  const options = createPlatformOptions({ ...server, configuration });
+  expect(options.work.numbering).toEqual({ job: configuration.quotation.numbering.job, quotation: document });
+  const createNumber = options.payment.createNumber!;
+  // 23:30 UTC on 31 December 2040 is still 2040 in Lisbon; half an hour later, 2041 starts again at 1.
+  expect(await createNumber(platform.database, new Date("2040-12-31T23:30:00Z"))).toBe("2040/1");
+  expect(await createNumber(platform.database, new Date("2040-12-31T23:40:00Z"))).toBe("2040/2");
+  expect(await createNumber(platform.database, new Date("2041-01-01T00:30:00Z"))).toBe("2041/1");
+  const { paymentRequest, ...unnumbered } = EXAMPLE_PLATFORM_CONFIGURATION.quotation.numbering;
+  void paymentRequest;
+  const left = { ...configuration, quotation: { ...configuration.quotation, numbering: unnumbered } };
+  expect(createPlatformOptions({ ...server, configuration: left }).payment).not.toHaveProperty("createNumber");
 });

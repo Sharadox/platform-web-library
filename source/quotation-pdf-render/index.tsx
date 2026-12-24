@@ -1,8 +1,8 @@
+import { writeDocumentFileName } from "@sharadox/platform-web-library/document-number-write";
 import type { Kysely } from "kysely";
 import { readParty } from "@sharadox/party-web-library/party-read";
 import { renderPdf } from "@sharadox/pdf-web-library/pdf-render";
 import { readQuotation } from "@sharadox/work-web-library/quotation-read";
-import { readDocumentWords } from "@sharadox/platform-web-library/document-words";
 import { readPartyLanguage } from "@sharadox/platform-web-library/party-language-read";
 import { readPaymentScheduleSteps } from "@sharadox/platform-web-library/payment-schedule-step-read";
 import { QuotationDocument } from "@sharadox/platform-web-library/quotation-document";
@@ -67,6 +67,6 @@ export async function renderQuotationPdf(
   return {
     bytes: await renderPdf(<QuotationDocument {...properties} />),
     locale,
-    name: `${readDocumentWords(locale).quotation} ${quotation.number}.pdf`,
+    name: writeDocumentFileName("quotation", quotation.number, locale, configuration.quotation.numbering.style),
   };
 }

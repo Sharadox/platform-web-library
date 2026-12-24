@@ -39,7 +39,7 @@ const quotation = (id: string, state: QuotationSummary["state"]): QuotationSumma
   jobId: "1",
   clientPartyId: "party",
   version: 2,
-  number: `Q-${id}`,
+  number: `2027/${id}`,
   validUntil: "2027-01-31",
   state,
   total: createMoney(125_000, "EUR"),
@@ -49,7 +49,7 @@ const request = (id: string, state: ShownPaymentRequest["state"], owed: number |
   ({
     id,
     payerPartyId: "party",
-    number: `2027-000${id}`,
+    number: `2027/${id}`,
     amount: createMoney(62_500, "EUR"),
     dueDate: "2027-01-10",
     state,
@@ -81,7 +81,7 @@ test("To Do: quotations to answer, payments due (overdue first) and approvals wa
     "payment-request-1",
   ]);
   expect(toDo[0]).toMatchObject({
-    title: "Payment 2027-0002",
+    title: "Payment Request 2027/2",
     href: "/en/payment-request/2",
     state: { text: "Overdue", tone: "danger" },
     details: ["Overdue since 10 January 2027"],
@@ -90,7 +90,7 @@ test("To Do: quotations to answer, payments due (overdue first) and approvals wa
     primary: true,
   });
   expect(toDo[1]).toMatchObject({
-    title: "Quotation Q-1",
+    title: "Quotation 2027/1",
     href: "/en/quotation/1",
     state: { text: "Waiting for Your Answer" },
     details: ["Valid until 31 January 2027"],
@@ -121,7 +121,7 @@ test("jobs: active and past by state, quotations and drafts left to the quotatio
   expect(entries.past.map((entry) => entry.key)).toEqual(["job-2", "job-4"]);
   expect(entries.past[0]!.details).toEqual([]);
   expect(entries.quotations[0]).toMatchObject({
-    title: "Orçamento Q-1 · Versão 2",
+    title: "Orçamento 2027/1 · Versão 2",
     state: { text: "Expirado" },
     details: [],
   });
@@ -145,4 +145,17 @@ test("To Do: a visit with times offered asks the client to choose one", () => {
     action: "Escolher",
     primary: true,
   });
+});
+
+test("numbers are written with the documents' codes when the numbering style says so", () => {
+  const entries = writeWorkEntries({
+    locale: "pt",
+    jobs: [],
+    quotations: [quotation("1", "sent")],
+    requests: [request("2", "overdue")],
+    approvals: [],
+    numberingStyle: "code",
+  });
+  expect(entries.toDo.map((entry) => entry.title)).toEqual(["PP 2027/2", "OR 2027/1"]);
+  expect(entries.quotations[0]!.title).toBe("OR 2027/1 · Versão 2");
 });

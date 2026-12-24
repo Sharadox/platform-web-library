@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type {
   PaymentRequestCardAllowed,
   ShownPaymentRequest,
@@ -14,4 +15,6 @@ export interface OwedRequestListProperties {
   names: Promise<Readonly<Record<string, string>>>;
   /** What the account may do on each card. */
   allowed: Promise<PaymentRequestCardAllowed>;
+  /** How document numbers are written (`PlatformScreen`'s `numberingStyle`): their full names unless told. */
+  numberingStyle?: NumberingStyle;
 }

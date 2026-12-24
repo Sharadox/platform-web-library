@@ -149,9 +149,9 @@ const quotationSummary = (
 });
 
 export const WORK_QUOTATIONS: QuotationSummary[] = [
-  quotationSummary({ id: id(601), number: "Q-2027-0003", state: "sent", jobId: id(103), total: euro(64_000) }),
-  quotationSummary({ id: id(602), number: "Q-2026-0118", state: "accepted", version: 2 }),
-  quotationSummary({ id: id(603), number: "Q-2026-0118", state: "withdrawn" }),
+  quotationSummary({ id: id(601), number: "2027/3", state: "sent", jobId: id(103), total: euro(64_000) }),
+  quotationSummary({ id: id(602), number: "2026/118", state: "accepted", version: 2 }),
+  quotationSummary({ id: id(603), number: "2026/118", state: "withdrawn" }),
 ];
 
 /** The sent quotation for the dining chairs, as `quotation-read` gives it. */

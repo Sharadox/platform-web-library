@@ -145,3 +145,37 @@ test("a screen given the request's memory shares it (the menu and the page ask e
   expect(await screen.may("job", "read")).toBe(true);
   expect(memory.ways.has("job:read")).toBe(true);
 });
+
+test("a screen writes document numbers in the configuration's numbering style, the full name unless told", () => {
+  const perform = async () => ({ result: null });
+  const named = createPlatformScreen({ server: test_.server, registry, access: owner, locale: "pt", perform });
+  expect(named.numberingStyle).toBe("name");
+  const configuration = test_.server.configuration;
+  const coded = createPlatformScreen({
+    server: {
+      ...test_.server,
+      configuration: {
+        ...configuration,
+        quotation: { ...configuration.quotation, numbering: { ...configuration.quotation.numbering, style: "code" } },
+      },
+    },
+    registry,
+    access: owner,
+    locale: "pt",
+    perform,
+  });
+  expect(coded.numberingStyle).toBe("code");
+  const { style, ...unstyled } = configuration.quotation.numbering;
+  void style;
+  const plain = createPlatformScreen({
+    server: {
+      ...test_.server,
+      configuration: { ...configuration, quotation: { ...configuration.quotation, numbering: unstyled } },
+    },
+    registry,
+    access: owner,
+    locale: "en",
+    perform,
+  });
+  expect(plain.numberingStyle).toBe("name");
+});

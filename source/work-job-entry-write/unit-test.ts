@@ -25,7 +25,7 @@ test("documents: each quotation's page and PDF, then the terms", () => {
     `quotation-${WORK_QUOTATIONS[2]!.id}`,
     "terms",
   ]);
-  expect(entries[0]).toMatchObject({ title: "Orçamento Q-2026-0118 · Versão 2", state: { text: "Aceite" } });
+  expect(entries[0]).toMatchObject({ title: "Orçamento 2026/118 · Versão 2", state: { text: "Aceite" } });
   expect(entries[2]).toMatchObject({
     title: "Termos e Condições",
     href: `/file/${WORK_QUOTATION.terms!.fileId}.pdf`,
@@ -34,4 +34,9 @@ test("documents: each quotation's page and PDF, then the terms", () => {
   });
   expect(writeDocumentEntries([], null, "en")).toEqual([]);
   expect(writeDocumentEntries([], { ...WORK_QUOTATION, terms: null }, "en")).toEqual([]);
+});
+
+test("documents: a quotation's number with its code when the numbering style says so", () => {
+  const [entry] = writeDocumentEntries([WORK_QUOTATIONS[1]!], null, "en", "code");
+  expect(entry!.title).toBe("OR 2026/118 · Version 2");
 });

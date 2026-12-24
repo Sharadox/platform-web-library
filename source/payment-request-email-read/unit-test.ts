@@ -37,7 +37,8 @@ test("attaches the request's PDF, rendered and kept the first time, with a link 
     optional: false,
   });
   expect(email.attachments).toHaveLength(1);
-  expect(email.attachments![0]!.filename).toBe(`Pedido de Pagamento ${email.values.number}.pdf`);
+  expect(email.values.number).toMatch(/^2026\/\d+$/);
+  expect(email.attachments![0]!.filename).toBe(`Pedido de Pagamento ${email.values.number!.replace("/", "-")}.pdf`);
   const kept = await database
     .selectFrom("payment_request_file")
     .select("file_id")

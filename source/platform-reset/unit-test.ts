@@ -229,3 +229,37 @@ test("puts the configuration back to the company's: a row staff added since is g
   ]);
   expect(await database.selectFrom("configuration_edited").select("id").execute()).toEqual([]);
 });
+
+test("restarts every document counter: after a reset, the first payment request of the year is 1 again", async () => {
+  const { database } = subject.platform;
+  const options = createPlatformOptions(subject.server).payment;
+  const [party] = await database.selectFrom("party").select("id").execute();
+  const ask = async () =>
+    (
+      await createPaymentRequest(
+        database,
+        { payerPartyId: party!.id, dueDate: "2027-01-10", amount: createMoney(100, "EUR") },
+        options,
+      )
+    ).number;
+  const first = await ask();
+  expect(first).toMatch(/^\d{4}\/\d+$/);
+  const year = first.split("/")[0];
+  expect(await ask()).toBe(`${year}/${Number(first.split("/")[1]) + 1}`);
+  expect(await resetPlatform(subject.server)).toMatchObject({ reset: true });
+  // Only what the seed numbers again is counted after it (its jobs); the payment requests' counter is gone.
+  expect(
+    await database
+      .selectFrom("sequence")
+      .select("identifier")
+      .where("identifier", "like", "payment-request%")
+      .execute(),
+  ).toEqual([]);
+  const [again] = await database.selectFrom("party").select("id").execute();
+  const restarted = await createPaymentRequest(
+    database,
+    { payerPartyId: again!.id, dueDate: "2027-01-10", amount: createMoney(100, "EUR") },
+    options,
+  );
+  expect(restarted.number).toBe(`${year}/1`);
+});

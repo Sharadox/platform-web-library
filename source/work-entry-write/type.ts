@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
 import type { Appointment } from "@sharadox/schedule-web-library/schedule/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
@@ -16,6 +17,8 @@ export interface WorkEntrySource {
   approvals: readonly ApprovalSummary[];
   /** The visits booked for the client's jobs (`appointment-client-list`): those with times offered wait for a choice. */
   appointments?: readonly { appointment: Pick<Appointment, "id" | "state" | "slots"> }[];
+  /** How document numbers are written (`PlatformScreen`'s `numberingStyle`): their full names unless told. */
+  numberingStyle?: NumberingStyle;
 }
 
 /** Your Work's lists, as cards. */

@@ -7,7 +7,7 @@ import { testPayment, testPaymentRequest } from "@sharadox/platform-web-library/
 
 afterEach(cleanup);
 
-const draw = (requestsAllowed: boolean, paymentsAllowed: boolean) =>
+const draw = (requestsAllowed: boolean, paymentsAllowed: boolean, numberingStyle?: "name" | "code") =>
   act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
@@ -19,6 +19,7 @@ const draw = (requestsAllowed: boolean, paymentsAllowed: boolean) =>
           paymentsAllowed={Promise.resolve(paymentsAllowed)}
           requests={Promise.resolve([testPaymentRequest()])}
           payments={Promise.resolve([testPayment()])}
+          {...(numberingStyle ? { numberingStyle } : {})}
         />
       </ToastProvider>,
     ),
@@ -36,4 +37,9 @@ test("the party's payment requests and the payments received, read-only", async 
 test("each part an account may not read says so", async () => {
   await draw(false, false);
   expect(screen.getAllByRole("note")).toHaveLength(2);
+});
+
+test("the requests' numbers with their code when the numbering style says so", async () => {
+  await draw(true, true, "code");
+  expect(document.body.textContent).toContain("PP 2027-0001: €845.00");
 });

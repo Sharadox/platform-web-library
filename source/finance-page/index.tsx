@@ -139,6 +139,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
       >
         <OwedRequestList
           locale={locale}
+          {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
           perform={screen.perform}
           requests={owed}
           names={payerNames}

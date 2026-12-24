@@ -1,7 +1,7 @@
 "use client";
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { Suspense, use } from "react";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
-import { PAYMENT_WORDS } from "@sharadox/payment-web-library/payment-words";
 import { PaymentRequestSection } from "@sharadox/payment-web-library/payment-request-section";
 import { PaymentSection } from "@sharadox/payment-web-library/payment-section";
 import { AllowedContent } from "@sharadox/platform-web-library/allowed-content";
@@ -17,16 +17,17 @@ import type { ClientPaymentViewProperties } from "@sharadox/platform-web-library
  * @example
  * <ClientPaymentView locale="en" currency="EUR" today="2027-01-05" requests={requests} payments={payments} … />
  */
-/** The payments, each allocation named after its request ("Payment Request 2027-0001") once the requests are in. */
+/** The payments, each allocation named after its request ("Payment Request 2027/1", or "PP 2027/1" in the code style) once the requests are in. */
 function PaymentList({
   locale,
   currency,
   payments,
   requests,
-}: Pick<ClientPaymentViewProperties, "locale" | "currency" | "payments" | "requests">) {
+  numberingStyle,
+}: Pick<ClientPaymentViewProperties, "locale" | "currency" | "payments" | "requests" | "numberingStyle">) {
   const labels = use(requests).map((request) => ({
     id: request.id,
-    label: `${say(PAYMENT_WORDS.request.request, locale)} ${request.number}`,
+    label: writeDocumentNumber("payment-request", request.number, locale, numberingStyle),
   }));
   return <PaymentSection locale={locale} currency={currency} payments={payments} requests={labels} />;
 }
@@ -39,6 +40,7 @@ export function ClientPaymentView({
   paymentsAllowed,
   requests,
   payments,
+  numberingStyle,
 }: ClientPaymentViewProperties) {
   const notice = say(PLATFORM_WORDS.common.unreadable, locale);
   const loading = <Skeleton shape="card" label={say(PLATFORM_WORDS.common.loading, locale)} />;
@@ -51,7 +53,13 @@ export function ClientPaymentView({
       </Suspense>
       <Suspense fallback={loading}>
         <AllowedContent allowed={paymentsAllowed} notice={notice}>
-          <PaymentList locale={locale} currency={currency} payments={payments} requests={requests} />
+          <PaymentList
+            locale={locale}
+            currency={currency}
+            payments={payments}
+            requests={requests}
+            numberingStyle={numberingStyle}
+          />
         </AllowedContent>
       </Suspense>
     </div>

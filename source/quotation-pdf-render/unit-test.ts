@@ -71,7 +71,7 @@ test("renders a quotation in the language of the terms it carries, with its line
     .execute();
   const rendered = (await renderQuotationPdf(platform.server, quotationId))!;
   expect(rendered.locale).toBe("en");
-  expect(rendered.name).toMatch(/^Quotation Q-2026-\d{4}\.pdf$/);
+  expect(rendered.name).toMatch(/^Quotation 2026-\d+\.pdf$/);
   const [first, second] = (await readPdfText(rendered.bytes)).map((page) => page.replaceAll("\u00a0", " "));
   expect(first).toContain("Living room curtains 3 m €120.00 €360.00");
   expect(first).toContain("Curtain · Linen · Lining");

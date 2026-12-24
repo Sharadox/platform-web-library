@@ -1,3 +1,7 @@
+import type { Kysely } from "kysely";
+import { nextNumber } from "@sharadox/work-web-library/number-next";
+import type { PaymentDatabase } from "@sharadox/payment-web-library/payment-database/type";
+import type { WorkDatabase } from "@sharadox/work-web-library/work-database/type";
 import { readCustomer } from "@sharadox/platform-web-library/customer-read";
 import { readPayer } from "@sharadox/platform-web-library/payer-read";
 import { countReferralUses } from "@sharadox/platform-web-library/referral-use-count";
@@ -31,9 +35,10 @@ export function createPlatformOptions(server: PlatformServer, input: PlatformOpt
     pricesIncludeTax: company.pricesIncludeTax,
     timeZone: company.timeZone,
     taxRounding: company.taxRounding,
-    numbering: configuration.quotation.numbering,
+    numbering: { job: configuration.quotation.numbering.job, quotation: configuration.quotation.numbering.quotation },
     now,
   });
+  const paymentRequestNumbering = configuration.quotation.numbering.paymentRequest;
   return {
     work,
     workOperations: present({
@@ -64,6 +69,13 @@ export function createPlatformOptions(server: PlatformServer, input: PlatformOpt
       branch: server.files.branch,
       methods: configuration.paymentMethods,
       readPayer,
+      createNumber:
+        paymentRequestNumbering &&
+        ((transaction: Kysely<PaymentDatabase>, moment: Date) =>
+          nextNumber(transaction as unknown as Kysely<WorkDatabase>, "payment-request", paymentRequestNumbering, {
+            timeZone: company.timeZone,
+            now: moment,
+          })),
       onEvent: hooks.onPaymentEvent,
     }),
     invoice: present({

@@ -130,7 +130,7 @@ test("without the tasks or their names, the pieces alone; no quotation, no docum
 
 test("the newest quotation's terms when none is accepted, and its refusal leaves the quotations", async () => {
   await draw({ ...RESULTS, "quotation-list": page([WORK_QUOTATIONS[2]!]), "quotation-read": refused("scope") });
-  expect(screen.getByText(/Q-2026-0118/)).toBeTruthy();
+  expect(screen.getByText(/2026\/118/)).toBeTruthy();
   expect(screen.queryByText("Terms and Conditions")).toBeNull();
 });
 
@@ -180,4 +180,19 @@ test("the fixture's payments, invoices and visits are what their operations answ
 
 test("follows what others change: the page is read again once the window has the focus back", async () => {
   await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("the screen's numbering style reaches the documents and the payments: codes when it says so", async () => {
+  await act(async () =>
+    render(
+      <WorkJobPage
+        screen={{ ...createFixtureScreen({ results: RESULTS }), numberingStyle: "code" }}
+        jobId={WORK_JOB.id}
+        signInHref="/en/sign-in"
+      />,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.getByRole("region", { name: "Documents" }).textContent).toContain(`OR ${WORK_QUOTATIONS[1]!.number}`);
+  expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(`PP ${WORK_REQUESTS[0]!.number}`);
 });

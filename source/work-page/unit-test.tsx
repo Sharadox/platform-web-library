@@ -115,3 +115,27 @@ test("a visit with times offered waits in To Do for the client to choose", async
 test("follows what others change: the page is read again once the window has the focus back", async () => {
   await expectPageFollow(<PageFixture />, refresh);
 });
+
+test("the screen's numbering style reaches every number: codes when it says so", async () => {
+  await act(async () =>
+    render(
+      <WorkPage
+        screen={{
+          ...createFixtureScreen({
+            results: {
+              "job-list": page(WORK_JOBS),
+              "quotation-list": page(WORK_QUOTATIONS),
+              "payment-request-list": page(WORK_REQUESTS),
+              "approval-list": page([]),
+            },
+          }),
+          numberingStyle: "code",
+        }}
+      />,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const quotations = screen.getByRole("region", { name: "Quotations" }).textContent!;
+  expect(quotations).toContain(`OR ${WORK_QUOTATIONS[0]!.number}`);
+  expect(screen.getByRole("list", { name: "To Do" }).textContent).toMatch(/PP \d/);
+});

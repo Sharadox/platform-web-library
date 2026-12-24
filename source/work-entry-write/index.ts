@@ -1,3 +1,5 @@
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import { STATE_TONES, WORK_WORDS, writeDay, writeMoney } from "@sharadox/work-web-library/work-words";
 import { fillText } from "@sharadox/platform-web-library/feed-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
@@ -29,7 +31,7 @@ function jobEntry(job: JobSummary, locale: PlatformLocale): WorkEntry {
   };
 }
 
-function requestEntry(request: ShownPaymentRequest, locale: PlatformLocale): WorkEntry {
+function requestEntry(request: ShownPaymentRequest, locale: PlatformLocale, style?: NumberingStyle): WorkEntry {
   const day = writeDay(request.dueDate, locale);
   const state =
     request.state === "overdue"
@@ -39,7 +41,7 @@ function requestEntry(request: ShownPaymentRequest, locale: PlatformLocale): Wor
         : { text: say(words.paymentToPay, locale), tone: "warning" as const };
   return {
     key: `payment-request-${request.id}`,
-    title: fillText(words.payment, locale, { number: request.number }),
+    title: writeDocumentNumber("payment-request", request.number, locale, style),
     href: `/${locale}/payment-request/${request.id}`,
     state,
     details: [fillText(request.state === "overdue" ? words.paymentOverdue : words.paymentDue, locale, { day })],
@@ -66,15 +68,16 @@ export function writeWorkEntries({
   requests,
   approvals,
   appointments = [],
+  numberingStyle,
 }: WorkEntrySource): WorkEntries {
   const due = DUE.map((state) => requests.filter((request) => request.state === state));
   const toDo: WorkEntry[] = [
-    ...due[0]!.map((request) => requestEntry(request, locale)),
+    ...due[0]!.map((request) => requestEntry(request, locale, numberingStyle)),
     ...quotations
       .filter((quotation) => quotation.state === "sent")
       .map((quotation) => ({
         key: `quotation-${quotation.id}`,
-        title: fillText(words.quotation, locale, { number: quotation.number }),
+        title: writeDocumentNumber("quotation", quotation.number, locale, numberingStyle),
         href: `/${locale}/quotation/${quotation.id}`,
         state: { text: say(words.quotationWaiting, locale), tone: "warning" as const },
         details: [fillText(words.validUntil, locale, { day: writeDay(quotation.validUntil, locale) })],
@@ -101,7 +104,7 @@ export function writeWorkEntries({
         action: say(words.choose, locale),
         primary: true,
       })),
-    ...due.slice(1).flatMap((list) => list.map((request) => requestEntry(request, locale))),
+    ...due.slice(1).flatMap((list) => list.map((request) => requestEntry(request, locale, numberingStyle))),
   ];
   return {
     toDo,
@@ -110,7 +113,7 @@ export function writeWorkEntries({
     quotations: quotations.map((quotation) => ({
       key: `quotation-${quotation.id}`,
       title: fillText(words.quotationVersion, locale, {
-        number: quotation.number,
+        document: writeDocumentNumber("quotation", quotation.number, locale, numberingStyle),
         version: String(quotation.version),
       }),
       href: `/${locale}/quotation/${quotation.id}`,

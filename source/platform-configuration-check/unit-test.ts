@@ -180,3 +180,44 @@ test("names a count to carry on that starts again each year, or isn't a count", 
     "quotation.continueFrom.quotation carries on a yearly count (quotation.numbering.quotation), which starts again each year",
   ]);
 });
+
+test("names a numbering style that is neither a name nor a code, and a payment request format that can't be written", () => {
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      quotation: {
+        ...configuration.quotation,
+        numbering: {
+          ...configuration.quotation.numbering,
+          style: "short" as never,
+          paymentRequest: { prefix: "", yearly: true, digits: 0, separator: " " },
+        },
+      },
+    })),
+  ).toEqual([
+    'quotation.numbering.style "short" is neither "name" nor "code"',
+    'quotation.numbering.paymentRequest writes numbers a payment request can\'t hold (letters, digits, "/", "." and "-", digits from 1)',
+  ]);
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      quotation: {
+        ...configuration.quotation,
+        numbering: {
+          ...configuration.quotation.numbering,
+          style: "code",
+          paymentRequest: { prefix: "", yearly: true, digits: 1, separator: "/" },
+        },
+      },
+    })),
+  ).toEqual([]);
+  expect(
+    problems((configuration) => ({
+      ...configuration,
+      quotation: {
+        ...configuration.quotation,
+        numbering: { ...configuration.quotation.numbering, paymentRequest: { prefix: "PP-", yearly: true, digits: 4 } },
+      },
+    })),
+  ).toEqual([]);
+});

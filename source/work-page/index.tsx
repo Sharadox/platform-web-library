@@ -67,6 +67,7 @@ export function WorkPage({ screen }: WorkPageProperties) {
           requests: requestList,
           approvals: approvalList,
           appointments: appointmentList,
+          ...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {}),
         }),
     ),
   );

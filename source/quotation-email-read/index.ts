@@ -1,3 +1,4 @@
+import { writeDocumentFileName } from "@sharadox/platform-web-library/document-number-write";
 import { readQuotation } from "@sharadox/work-web-library/quotation-read";
 import { PLATFORM_OPTIONAL_EMAILS } from "@sharadox/platform-web-library/email-words";
 import { readDocumentFile } from "@sharadox/platform-web-library/document-file-read";
@@ -30,7 +31,12 @@ export const readQuotationEmail: ClientEmailRead = async (server, database, mess
     const content = fileId ? await readDocumentFile(server, fileId, database) : null;
     return content ? [{ filename, contentType: "application/pdf", content }] : [];
   };
-  const documentName = `${words.quotation} ${quotation.number}.pdf`;
+  const documentName = writeDocumentFileName(
+    "quotation",
+    quotation.number,
+    locale,
+    configuration.quotation.numbering.style,
+  );
   const accepted = identifier === "quotation-accepted";
   const attachments =
     identifier === "quotation-sent" || accepted

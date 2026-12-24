@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type { Payment, PaymentRequest } from "@sharadox/payment-web-library/payment/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
@@ -13,4 +14,6 @@ export interface ClientPaymentViewProperties {
   /** The party's payment requests (`payment-request-list` of the payer) and payments (`payment-list`), on their way. */
   requests: Promise<readonly PaymentRequest[]>;
   payments: Promise<readonly Payment[]>;
+  /** How document numbers are written (`PlatformScreen`'s `numberingStyle`): their full names unless told. */
+  numberingStyle?: NumberingStyle;
 }

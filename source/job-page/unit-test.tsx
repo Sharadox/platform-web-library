@@ -44,7 +44,7 @@ test("a manager sees every section, each filled from its operations", async () =
   expect(within(region("Summary")!).getByText("Ana Margarida Ferreira dos Santos")).toBeTruthy();
   expect(within(region("Items")!).getAllByRole("article")).toHaveLength(3);
   expect(within(region("Job Tasks")!).getByText("Delivery and Installation")).toBeTruthy();
-  expect(within(region("Quotations")!).getByText(/Q2027-0012 · Version 2/)).toBeTruthy();
+  expect(within(region("Quotations")!).getByText(/Quotation Q2027-0012 · Version 2/)).toBeTruthy();
   expect(within(region("Approvals and Change Orders")!).getByText(/a matching footstool/)).toBeTruthy();
   expect(within(region("Payments")!).getAllByText(/2027-0001/).length).toBeGreaterThan(0);
   expect(within(region("Invoices")!).getAllByText(/FR 2027\/1/).length).toBeGreaterThan(0);
@@ -237,4 +237,11 @@ test("follows what others change: the page is read again once the window has the
   refresh.mockClear();
   await act(async () => window.dispatchEvent(new Event("focus")));
   expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+test("the quotations' numbers carry their code when the screen's numbering style says so", async () => {
+  await renderJob(
+    <JobPage screen={{ ...createJobScreen(), numberingStyle: "code" }} jobId={JOB} currency="EUR" validityDays={30} />,
+  );
+  expect(within(region("Quotations")!).getByText(/OR Q2027-0012 · Version 2/)).toBeTruthy();
 });

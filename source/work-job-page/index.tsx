@@ -158,7 +158,7 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
         const withTerms = chosen
           ? await screen.read<Quotation>("quotation-read", { quotationId: chosen.id }).catch(() => null)
           : null;
-        return writeDocumentEntries(page.items, withTerms, locale);
+        return writeDocumentEntries(page.items, withTerms, locale, screen.numberingStyle);
       }),
     [],
   );
@@ -189,7 +189,13 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
         />
       </Section>
       <Section id="payment" locale={locale} access={access}>
-        <WorkPaymentList locale={locale} perform={perform} requests={requests} methods={methods} />
+        <WorkPaymentList
+          locale={locale}
+          perform={perform}
+          requests={requests}
+          methods={methods}
+          {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
+        />
       </Section>
       <Section id="invoice" locale={locale} access={access}>
         <InvoiceLedger

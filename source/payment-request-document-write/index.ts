@@ -1,3 +1,4 @@
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { formatMoney } from "@sharadox/money-web-library/money-format";
 import { writeDocumentClient } from "@sharadox/platform-web-library/document-client-write";
 import { writeDocumentCompany } from "@sharadox/platform-web-library/document-company-write";
@@ -10,7 +11,7 @@ import type { PaymentRequestDocumentInput } from "@sharadox/platform-web-library
 
 /**
  * Everything a payment request's PDF prints (`PaymentRequestDocument`), in the payer's language: the company block
- * and legal footer, "Payment Request · <number>", the payer block with the date it was sent (else made) and its due
+ * and legal footer, "Pedido de Pagamento 2027/1" (`writeDocumentNumber`), the payer block with the date it was sent (else made) and its due
  * date, what it is for (the job, its share and when the schedule asks it), the amount, what is already paid and what
  * is owed, where transfers go with the reference to give, and the address to pay online.
  *
@@ -23,7 +24,9 @@ export function writePaymentRequestDocument(input: PaymentRequestDocumentInput):
   const { company, documents } = configuration;
   const money = (amount: Parameters<typeof formatMoney>[0]) => formatMoney(amount, words.locale);
   const purpose = [
-    job ? `${words.job} ${job.number} · ${job.title}` : `${words.paymentRequest} ${request.number}`,
+    job
+      ? `${words.job} ${job.number} · ${job.title}`
+      : writeDocumentNumber("payment-request", request.number, locale, configuration.quotation.numbering.style),
     request.kind.type === "percentage" ? writeDocumentPercent(request.kind.basisPoints, words.locale) : undefined,
     moment ? words.moment[moment] : undefined,
   ]
@@ -31,7 +34,7 @@ export function writePaymentRequestDocument(input: PaymentRequestDocumentInput):
     .join(" · ");
   return {
     language: words.locale,
-    title: `${words.paymentRequest} · ${request.number}`,
+    title: writeDocumentNumber("payment-request", request.number, locale, configuration.quotation.numbering.style),
     look: readDocumentLook(documents.branding),
     company: writeDocumentCompany(configuration, words),
     client: writeDocumentClient(payer, words, company.address.countryCode, [

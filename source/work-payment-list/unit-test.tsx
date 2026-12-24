@@ -8,7 +8,7 @@ import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment
 afterEach(cleanup);
 
 const perform = async () => ({ result: null });
-const draw = async (requests: readonly ShownPaymentRequest[]) =>
+const draw = async (requests: readonly ShownPaymentRequest[], numberingStyle?: "name" | "code") =>
   act(async () =>
     render(
       <WorkPaymentList
@@ -16,6 +16,7 @@ const draw = async (requests: readonly ShownPaymentRequest[]) =>
         perform={perform}
         requests={Promise.resolve(requests)}
         methods={["card", "mb-way"]}
+        {...(numberingStyle ? { numberingStyle } : {})}
       />,
     ),
   );
@@ -35,4 +36,13 @@ test("each request sent to the client on its card, paid ones too, drafts and can
 test("none yet says so", async () => {
   await draw([]);
   expect(screen.getByText("No Payments Yet")).toBeTruthy();
+});
+
+test("each card is named after its request: its full name and number, or its code when the numbering style says so", async () => {
+  const [first] = WORK_REQUESTS;
+  await draw([first!]);
+  expect(screen.getByText(`Payment Request ${first!.number}`)).toBeTruthy();
+  cleanup();
+  await draw([first!], "code");
+  expect(screen.getByText(`PP ${first!.number}`)).toBeTruthy();
 });

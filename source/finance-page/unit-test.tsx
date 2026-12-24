@@ -75,7 +75,9 @@ test("Finance: every section in its place, each reading through the registry", a
   expect(results["payment-request-list"]).toHaveBeenCalledWith({ state: "overdue", limit: 100 });
   expect(results["invoice-list"]).toHaveBeenCalledWith({ states: ["draft"], limit: 100 });
   expect(results["invoice-list"]).toHaveBeenCalledWith({ limit: 25 });
-  expect(screen.getAllByText(`2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`).length).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText(`Payment Request 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`).length,
+  ).toBeGreaterThan(0);
   expect(may).toHaveBeenCalledWith("payment", "delete");
   expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
   expect(screen.getByRole("button", { name: "Download SAF-T" })).toBeTruthy();
@@ -127,7 +129,7 @@ test("a part the account can't read says so in its place, the rest stays", async
     ),
   );
   expect(screen.getAllByText("This part couldn't be loaded. Please refresh the page.").length).toBeGreaterThan(0);
-  expect(screen.getByText(`2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
+  expect(screen.getByText(`Payment Request 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
 });
 
 test("the requests refused: Owed says so, the payments still show with their payers", async () => {
@@ -198,4 +200,19 @@ test("follows what others change: the page is read again once the window has the
 
 test("reading the page again keeps what is being typed in Record Payment's form", async () => {
   await expectTypingKept(<PageFixture />, "Record Payment");
+});
+
+test("Owed names each request by its code when the screen's numbering style says so", async () => {
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <FinancePage
+          screen={{ ...createFixtureScreen({ results }), numberingStyle: "code" }}
+          currency="EUR"
+          today="2026-12-21"
+        />
+      </ToastProvider>,
+    ),
+  );
+  expect(screen.getByText(`PP 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
 });

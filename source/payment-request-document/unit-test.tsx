@@ -21,12 +21,12 @@ test("prints what is asked, by when, and how to pay, on one page", async () => {
   );
   expect(pages).toHaveLength(1);
   for (const text of [
-    "Payment Request · 2026-0007",
+    "Payment Request 2026/7",
     "Due Date · 28/12/2026",
     "Job EX-2026-0001 · Living Room · 50% · On Acceptance €451.25",
     "To Pay €351.25",
     "Bank transfers to IBAN PT50 0002 0123 1234 5678 9015 4.",
-    "Reference · 2026-0007",
+    "Reference · 2026/7",
     "https://platform.example.com/en/payment-request/01940000-0000-7000-8000-000000000010",
     "Page 1 of 1",
   ])

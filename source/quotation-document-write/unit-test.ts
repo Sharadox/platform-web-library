@@ -29,7 +29,7 @@ const space = (text: string) => text.replaceAll("\u00a0", " ");
 test("writes a quotation in the client's language, line by line, with its totals per tax rate", () => {
   const document = writeQuotationDocument(input);
   expect(document.language).toBe("pt-PT");
-  expect(document.title).toBe("Orçamento · Q-2026-0001");
+  expect(document.title).toBe("Orçamento 2026/1");
   expect(document.client).toEqual({
     left: [
       { label: "Nome", value: "Ana Silva" },
@@ -121,4 +121,16 @@ test("prints the IBAN without a bank when the company names none", () => {
   void bank;
   const document = writeQuotationDocument({ ...input, configuration: { ...configuration, documents } });
   expect(document.payment.lines.at(-1)).toBe("Transferências bancárias para o IBAN PT50 0002 0123 1234 5678 9015 4.");
+});
+
+test("writes the quotation's number with its code when the configuration's numbering style says so", () => {
+  const { numbering } = input.configuration.quotation;
+  const document = writeQuotationDocument({
+    ...input,
+    configuration: {
+      ...input.configuration,
+      quotation: { ...input.configuration.quotation, numbering: { ...numbering, style: "code" } },
+    },
+  });
+  expect(document.title).toBe("OR 2026/1");
 });

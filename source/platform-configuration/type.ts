@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type { Money } from "@sharadox/money-web-library/money/type";
 import type { Way } from "@sharadox/account-web-library/way/type";
 import type { SubApplicationPreviewAccount } from "@sharadox/account-web-library/sub-application-set-up/type";
@@ -199,7 +200,18 @@ export interface PlatformConfiguration {
     followUpDays: number[];
     /** Days before its last valid day to say it expires soon. */
     expiringDaysBefore: number;
-    numbering: { job: NumberFormat; quotation: NumberFormat };
+    /**
+     * How documents are numbered: jobs and quotations (work-web-library's `NumberFormat`), payment requests
+     * (`paymentRequest`, counted by the work's yearly counters; payment-web-library's own `<year>-<0001…>` when left
+     * out), and how a number is written before people (`style`: the document's full name in their language, `name`,
+     * "Orçamento 2027/1", the default; or its code, `code`, "OR 2027/1", should a rule ever require codes).
+     */
+    numbering: {
+      job: NumberFormat;
+      quotation: NumberFormat;
+      paymentRequest?: NumberFormat;
+      style?: NumberingStyle;
+    };
     /**
      * Where the company's own count stood before the platform, for a running count (`yearly: false`) to carry on
      * from (`{ quotation: 53 }`: the next quotation is 54). Written once, before the count starts; never moves it.

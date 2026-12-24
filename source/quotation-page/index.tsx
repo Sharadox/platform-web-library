@@ -45,6 +45,7 @@ export function QuotationPage({ screen, quotationId, signInHref, termsHref }: Qu
         <WorkSignInGate locale={locale} access={readWorkAccess(quotation)} signInHref={signInHref}>
           <WorkQuotationView
             locale={locale}
+            {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
             perform={perform}
             quotation={quotation}
             referral={referral}
