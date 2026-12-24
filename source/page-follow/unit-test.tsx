@@ -78,3 +78,12 @@ test("stops following once the page is left", async () => {
   await act(async () => window.dispatchEvent(new Event("focus")));
   expect(refresh).not.toHaveBeenCalled();
 });
+
+test("reads it again when the browser brings the page back from its cache (Back after signing in or out elsewhere)", async () => {
+  await act(async () => render(<Page />));
+  const shown = (persisted: boolean) => Object.assign(new Event("pageshow"), { persisted });
+  await act(async () => window.dispatchEvent(shown(false)));
+  expect(refresh).not.toHaveBeenCalled();
+  await act(async () => window.dispatchEvent(shown(true)));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
