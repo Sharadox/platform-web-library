@@ -14,6 +14,7 @@ test("writes the company block and the legal footer from the configuration", () 
       { label: "Morada", value: "Rua do Comércio 1, 8135-000 Almancil" },
       { label: "NIPC", value: "501964843" },
       { label: "IBAN", value: "PT50 0002 0123 1234 5678 9015 4" },
+      { label: "Banco", value: "Example Bank" },
     ],
     footer:
       "Example Workshop, Lda. · Rua do Comércio 1, 8135-000 Almancil · NIPC 501964843 · Registada na Conservatória do Registo Comercial de Loulé · Capital Social 5 000,00 €",
@@ -21,8 +22,8 @@ test("writes the company block and the legal footer from the configuration", () 
 });
 
 test("leaves out what the company didn't give, and names its registered office", () => {
-  const { telephone, iban, registry, shareCapital, ...documents } = EXAMPLE_PLATFORM_CONFIGURATION.documents;
-  void [telephone, iban, registry, shareCapital];
+  const { telephone, iban, bank, registry, shareCapital, ...documents } = EXAMPLE_PLATFORM_CONFIGURATION.documents;
+  void [telephone, iban, bank, registry, shareCapital];
   const configuration: PlatformConfiguration = {
     ...EXAMPLE_PLATFORM_CONFIGURATION,
     documents: {

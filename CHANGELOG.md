@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.56
+
+Documents print the bank's name beside the IBAN: in the company block of every document, and on the quotation's payment lines like the payment request's.
+
 ## 0.3.55
 
 Followed pages are also read again when the browser brings them back from its cache (Back after signing in or out elsewhere). account-web-library 0.31.9: signing out or switching accounts from the bar reads the page again.

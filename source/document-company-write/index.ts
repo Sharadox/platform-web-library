@@ -5,7 +5,7 @@ import type { PlatformConfiguration } from "@sharadox/platform-web-library/platf
 
 /**
  * The company as its documents write it, from the configuration: the company block (website, email, phone, address,
- * tax number and IBAN, each only when given) and the legal footer, one line (the documents' footer wraps it beside the
+ * tax number, IBAN and its bank, each only when given) and the legal footer, one line (the documents' footer wraps it beside the
  * page number): the legal name, the registered office (the company's address unless told), the tax number, the
  * registry and the share capital (Código das Sociedades Comerciais, art. 171).
  *
@@ -24,6 +24,7 @@ export function writeDocumentCompany(
     { label: words.address, value: writeDocumentAddress(company.address, country) },
     { label: words.taxNumber, value: company.taxNumber },
     { label: words.iban, value: documents.iban },
+    { label: words.bank, value: documents.bank },
   ].filter((line): line is { label: string; value: string } => line.value !== undefined);
   const line = (parts: readonly (string | undefined)[]) => parts.filter(Boolean).join(" · ");
   const footer = line([

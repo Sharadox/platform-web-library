@@ -92,7 +92,9 @@ export function writeQuotationDocument(input: QuotationDocumentInput): Quotation
           (share) =>
             `${writeDocumentPercent(share.basisPoints, words.locale)} · ${words.moment[share.when]} · ${money(share.amount)}`,
         ),
-        ...(documents.iban && shares.length > 0 ? [words.transfer(documents.iban)] : []),
+        ...(documents.iban && shares.length > 0
+          ? [words.transfer(documents.iban), ...(documents.bank ? [`${words.bank} · ${documents.bank}`] : [])]
+          : []),
       ],
     },
     online: { text: words.onlineQuotation, address: `${siteAddress}/${locale}/quotation/${quotation.id}` },
