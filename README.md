@@ -937,7 +937,7 @@ requests?)` (with a locale, each text's booking form labels in that language: **
   is). Every change's notification shows once the page, read again, is drawn (**`page-refresh`** `usePageRefresh()`:
   `router.refresh()` in a transition, answering once the new data is drawn; also the feed's and the referral
   codes' changes). A page follows what others change without a reload (**`page-follow`** `usePageFollow(everySeconds
-= 30)`: read again on coming back to the tab or the window, and every 30 seconds while seen, never while hidden or
+= 30)`: read again on coming back to the tab or the window, or to the page from the browser's cache (Back), and every 30 seconds while seen, never while hidden or
   while a refresh is on its way; **`page-follower`** `PageFollower({ everySeconds? })`, drawing nothing, for a server
   page). The pages where another person's action changes what is shown have it: the job's page, the Feed, Finance,
   Jobs, the client lists and a client's page, Leads, Schedule, Stock and a shelf's page, an item's page, Referrals and

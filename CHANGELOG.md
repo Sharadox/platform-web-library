@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.55
+
+Followed pages are also read again when the browser brings them back from its cache (Back after signing in or out elsewhere). account-web-library 0.31.9: signing out or switching accounts from the bar reads the page again.
+
 ## 0.3.54
 
 Every page another person's action changes now follows it without a reload (PageFollower: on coming back to it and every 30 seconds while seen): the Feed, Finance, Jobs, the client lists and a client's page, Leads, Schedule, Stock and a shelf's page, an item's page, Referrals, Your Referrals, and the client's Your Work, job, quotation, approval, visit and payment request pages; a refresh keeps what is being typed.
