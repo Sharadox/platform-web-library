@@ -11,6 +11,7 @@ import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { LeadState, LeadSummary } from "@sharadox/lead-web-library/lead-query/type";
 import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * The Leads area's page body (`/<locale>/lead`): Add Lead first, then New, Following Up, Quoted and Lost
@@ -18,6 +19,7 @@ import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-pag
  * form's lines and requests in the screen's language, from the configuration's words: `readLeadRequestNames`) on
  * lead-web-library's cards, with Make a Quotation (the client and a draft job, the lead linked, then the job's page),
  * Follow Up and Lost for an account that may change leads.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/lead/page.tsx
@@ -41,6 +43,7 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
   };
   return (
     <>
+      <PageFollower />
       <div className={styles.add}>
         <Suspense>
           <LeadAddView locale={locale} allowed={screen.may("lead", "create")} perform={perform} />

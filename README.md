@@ -939,7 +939,11 @@ requests?)` (with a locale, each text's booking form labels in that language: **
   codes' changes). A page follows what others change without a reload (**`page-follow`** `usePageFollow(everySeconds
 = 30)`: read again on coming back to the tab or the window, and every 30 seconds while seen, never while hidden or
   while a refresh is on its way; **`page-follower`** `PageFollower({ everySeconds? })`, drawing nothing, for a server
-  page: the job's page has it).
+  page). The pages where another person's action changes what is shown have it: the job's page, the Feed, Finance,
+  Jobs, the client lists and a client's page, Leads, Schedule, Stock and a shelf's page, an item's page, Referrals and
+  Your Referrals, and the client's Your Work, job, quotation, approval, visit and payment request pages; a refresh
+  keeps what someone is typing (each form's state lives in its client component, never keyed by the data). Reports,
+  Configuration, Scan and the label sheets don't follow: they are read on demand or edited by one person.
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's

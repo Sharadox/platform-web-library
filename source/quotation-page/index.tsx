@@ -8,6 +8,7 @@ import { WorkSignInGate } from "@sharadox/platform-web-library/work-sign-in-gate
 import type { Quotation } from "@sharadox/work-web-library/quotation-read/type";
 import type { ReferralCodeApplied } from "@sharadox/referral-web-library/referral-code-field/type";
 import type { QuotationPageProperties } from "@sharadox/platform-web-library/quotation-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * A quotation's page for its client (`/<locale>/quotation/<id>`, what the quotation email opens): the lines,
@@ -16,6 +17,7 @@ import type { QuotationPageProperties } from "@sharadox/platform-web-library/quo
  * signed-in account linked to the client: a visitor arriving by the email's `?link=` without a session is asked to
  * sign in with that email (no operation reads a quotation by its link yet, so nothing of it shows before), then comes
  * back here.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/quotation/[id]/page.tsx
@@ -31,22 +33,25 @@ export function QuotationPage({ screen, quotationId, signInHref, termsHref }: Qu
     )
     .catch(() => null);
   return (
-    <PlatformSection
-      id="quotation"
-      title={say(WORK_AREA_WORDS.section.oneQuotation, locale)}
-      hideTitle
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      <WorkSignInGate locale={locale} access={readWorkAccess(quotation)} signInHref={signInHref}>
-        <WorkQuotationView
-          locale={locale}
-          perform={perform}
-          quotation={quotation}
-          referral={referral}
-          {...(termsHref ? { termsHref } : {})}
-        />
-      </WorkSignInGate>
-    </PlatformSection>
+    <>
+      <PageFollower />
+      <PlatformSection
+        id="quotation"
+        title={say(WORK_AREA_WORDS.section.oneQuotation, locale)}
+        hideTitle
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <WorkSignInGate locale={locale} access={readWorkAccess(quotation)} signInHref={signInHref}>
+          <WorkQuotationView
+            locale={locale}
+            perform={perform}
+            quotation={quotation}
+            referral={referral}
+            {...(termsHref ? { termsHref } : {})}
+          />
+        </WorkSignInGate>
+      </PlatformSection>
+    </>
   );
 }

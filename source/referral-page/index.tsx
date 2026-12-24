@@ -10,6 +10,7 @@ import type { PartySummary } from "@sharadox/party-web-library/party/type";
 import type { Commission, CommissionPayout, ReferralCode } from "@sharadox/referral-web-library/referral/type";
 import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { ReferralPageProperties } from "@sharadox/platform-web-library/referral-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Referrals page's sections, in order, for its side menu. */
 export const REFERRAL_SECTIONS: readonly PlatformPageSection[] = [
@@ -27,6 +28,7 @@ const LIMIT = 100;
  * the referrer's document and the tax withheld, or credit; Mark Paid, Delete Payout). Every read goes through the
  * registry and streams into its own section; what is shown and enabled follows `screen.may` (the server still
  * refuses).
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * <ReferralPage screen={screen} currency="EUR" today={today} linkHome="https://luispiresdecor.com/pt" />
@@ -65,6 +67,7 @@ export function ReferralPage({ screen, currency, today, linkHome, defaults, payo
 
   return (
     <>
+      <PageFollower />
       <PlatformSection {...section("code")}>
         <ReferralCodeLedger
           locale={locale}

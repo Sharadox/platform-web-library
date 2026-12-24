@@ -15,6 +15,7 @@ import type { Item } from "@sharadox/work-web-library/item-select/type";
 import type { ItemPageProperties } from "@sharadox/platform-web-library/item-page/type";
 import type { JobPageSection } from "@sharadox/platform-web-library/job-page/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** An item's page's sections, in order, with the way each needs. */
 export const ITEM_SECTIONS: readonly JobPageSection[] = [
@@ -62,6 +63,7 @@ function Section({
  * `item-update`, `item-price-set`, `item-price-reset`, `discount-create`, `discount-delete`, `task-create`,
  * `task-dependency-add`, `task-dependency-remove`, `task-material-add` (with `task-material-list`, `task-note-list`,
  * `stock-item-list`), and `job-note-add` (the job's notes with their authors, `job-note-list`, under the details).
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/job/[id]/item/[itemId]/page.tsx
@@ -84,6 +86,7 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
   const may = (action: string, way: "create" | "read" | "write") => quiet(screen.may(action, way));
   return (
     <>
+      <PageFollower />
       <Section locale={locale} id="details" unavailable={say(JOB_WORDS.item.notFound, locale)}>
         <ItemDetail
           locale={locale}

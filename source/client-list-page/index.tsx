@@ -9,6 +9,7 @@ import styles from "./index.module.scss";
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { PartyRole, PartySummary } from "@sharadox/party-web-library/party/type";
 import type { ClientListPageProperties } from "@sharadox/platform-web-library/client-list-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** Each section's role and the Action that reads it (parties are the client's, the supplier's or the referral's). */
 const LISTS: readonly { key: string; role: PartyRole; action: string }[] = [
@@ -25,6 +26,7 @@ const NO_PAGE: Page<PartySummary> = { items: [], nextCursor: null };
  * then Clients, Suppliers and Referrers (`CLIENT_LIST_SECTIONS`), each its role's parties in party-web-library's
  * table, a page at a time (`party-list`, narrowed by `search`). A list the account may not read is never read and
  * says so; each Add shows only to an account that may add that role.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/client/page.tsx
@@ -39,6 +41,7 @@ export function ClientListPage({ screen, search }: ClientListPageProperties) {
   const label = (key: string) => say(CLIENT_LIST_SECTIONS.find((section) => section.key === key)!.label, locale);
   return (
     <>
+      <PageFollower />
       <div className={styles.toolbar}>
         <div className={styles.search}>
           <ClientSearch locale={locale} search={search} />

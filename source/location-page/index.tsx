@@ -6,11 +6,13 @@ import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
 import { STOCK_ACCESS } from "@sharadox/platform-web-library/stock-access";
 import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
 import type { LocationPageProperties } from "@sharadox/platform-web-library/location-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * A storage location's page (`/<locale>/stock/location/<label code>`, what its QR label opens): the shelf found by
  * its label (`storage-location-read`), what is there, and Move Here for an account that may move stock (`stock:write`,
  * reading the catalogue's places with `stock-item-list` only then). A label no shelf has says so.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/stock/location/[code]/page.tsx
@@ -29,21 +31,24 @@ export function LocationPage({ screen, labelCode }: LocationPageProperties) {
     way.move ? screen.read<{ items: StockItem[] }>("stock-item-list", { limit: 100 }).then((page) => page.items) : [],
   );
   return (
-    <PlatformSection
-      id="location"
-      title={say(STOCK_AREA_WORDS.section.location, locale)}
-      hideTitle
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      <LocationView
-        locale={locale}
-        words={words}
-        location={location}
-        stockItems={stockItems}
-        mayMove={ways.then((way) => way.move)}
-        perform={perform}
-      />
-    </PlatformSection>
+    <>
+      <PageFollower />
+      <PlatformSection
+        id="location"
+        title={say(STOCK_AREA_WORDS.section.location, locale)}
+        hideTitle
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <LocationView
+          locale={locale}
+          words={words}
+          location={location}
+          stockItems={stockItems}
+          mayMove={ways.then((way) => way.move)}
+          perform={perform}
+        />
+      </PlatformSection>
+    </>
   );
 }

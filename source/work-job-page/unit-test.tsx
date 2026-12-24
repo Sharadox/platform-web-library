@@ -2,10 +2,13 @@
 import PageFixture, { WORK_JOB_LISTS } from "./test-fixture";
 import { settlePage } from "../test-fixture/page-settle";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
 import { answerOf } from "../test-fixture/operation-answer";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 import {
   WORK_APPOINTMENTS,
   WORK_APPROVALS,
@@ -18,6 +21,7 @@ import {
   WORK_TASK_TYPES,
   WORK_TASKS,
 } from "../test-fixture/work-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
 
 afterEach(cleanup);
 
@@ -172,4 +176,8 @@ test("its response ends: every promise it sends settles, and its HTML stream end
 // The fixture is served to the browser too, so it can't check itself against the registry: this test does.
 test("the fixture's payments, invoices and visits are what their operations answer", () => {
   for (const [name, answer] of Object.entries(WORK_JOB_LISTS)) expect(answerOf(name, answer)).toBe(answer);
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
 });

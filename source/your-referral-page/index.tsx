@@ -14,6 +14,7 @@ import type {
 } from "@sharadox/referral-web-library/referral/type";
 import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { YourReferralPageProperties } from "@sharadox/platform-web-library/your-referral-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Your Referrals page's sections, in order, for its side menu. */
 export const YOUR_REFERRAL_SECTIONS: readonly PlatformPageSection[] = [
@@ -29,6 +30,7 @@ export const YOUR_REFERRAL_SECTIONS: readonly PlatformPageSection[] = [
  * (cash with the tax withheld, or credit), read-only. Every read names their own Party (`referral-code-list`,
  * `referrer-summary-read`, `commission-list`, `commission-payout-list`), so a staff member who is also a referrer sees
  * only their own; the registry's `own-referral` scope refuses anyone else's.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * <YourReferralPage screen={screen} referrerPartyId={partyId} linkHome="https://luispiresdecor.com/pt" />
@@ -47,6 +49,7 @@ export function YourReferralPage({ screen, referrerPartyId, linkHome }: YourRefe
 
   return (
     <>
+      <PageFollower />
       <PlatformSection id="code" title={title("code")} {...words}>
         <YourReferralView
           locale={locale}

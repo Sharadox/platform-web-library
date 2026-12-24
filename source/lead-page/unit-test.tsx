@@ -8,8 +8,11 @@ import { testLeadView } from "@sharadox/lead-web-library/lead-test-view";
 import { LeadPage } from "@sharadox/platform-web-library/lead-page";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import { testParty } from "@sharadox/platform-web-library/test-fixture/party-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
 afterEach(cleanup);
 
@@ -108,4 +111,12 @@ test("a booking's requests named in the screen's language, from the configuratio
   expect(text).toContain("Requests: Sofas & Armchairs, Others");
   expect(text).toContain("Name: Rui\nRequests: Sofas & Armchairs");
   expect(text).not.toContain("Sofás");
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Add Lead's form", async () => {
+  await expectTypingKept(<PageFixture />, "Add Lead");
 });

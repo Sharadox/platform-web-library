@@ -16,6 +16,7 @@ import { ToScheduleList } from "@sharadox/platform-web-library/to-schedule-list"
 import type { VisitTask } from "@sharadox/platform-web-library/to-schedule-list/type";
 import { VehicleView } from "@sharadox/platform-web-library/vehicle-view";
 import type { SchedulePageProperties } from "@sharadox/platform-web-library/schedule-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** A page of a list, as every list operation answers. */
 interface Page<Item> {
@@ -37,6 +38,7 @@ const todayIn = (timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZon
  * - **Vehicles** (`vehicle-list`, retired ones included): the company's vans.
  *
  * The names of what visits book come from the team, staff and vehicle lists the account may read (else left out).
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * <SchedulePage screen={screen} timeZone={configuration.company.timeZone} scheduling={configuration.scheduling} />
@@ -77,6 +79,7 @@ export function SchedulePage({ screen, timeZone, scheduling, today = todayIn(tim
   const loading = say(PLATFORM_WORDS.common.loading, locale);
   return (
     <>
+      <PageFollower />
       <MayShow allowed={appointmentSeen} loading={loading}>
         <PlatformSection {...section("calendar")}>
           <AppointmentCalendarView

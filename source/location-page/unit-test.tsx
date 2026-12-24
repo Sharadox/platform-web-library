@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { LocationPage } from "@sharadox/platform-web-library/location-page";
 import { createFixtureScreen } from "../test-fixture/screen-fixture";
 import { ITEMS, LOCATION_STOCK, WAREHOUSE_WORDS } from "../test-fixture/stock-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
@@ -55,4 +56,8 @@ test("a label no shelf has says so; any other refusal says the part couldn't be 
 // response open, so the browser's document never finished loading (Vercel ended it after 300 seconds).
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, navigation.refresh);
 });

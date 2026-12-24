@@ -28,6 +28,7 @@ import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment
 import type { WorkAccess } from "@sharadox/platform-web-library/work-access-read/type";
 import type { WorkJobPageProperties } from "@sharadox/platform-web-library/work-job-page/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** One section of the page, shown only once the job is the caller's (the Status section says why not). */
 function Section({
@@ -69,6 +70,7 @@ function Section({
  * `quotation-list` and `quotation-read` (the accepted or newest one's terms); and `task-list` and
  * `task-type-list` (the task types' names) where the account may, else the pieces alone. A visitor without a session is
  * asked to sign in; a job of someone else's says it isn't on the account.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/work/[id]/page.tsx
@@ -163,6 +165,7 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
   const empty = WORK_AREA_WORDS.empty;
   return (
     <>
+      <PageFollower />
       <PlatformSection
         id="status"
         title={sectionTitle(WORK_JOB_SECTIONS, "status", locale)}

@@ -10,6 +10,7 @@ import { WorkSignInGate } from "@sharadox/platform-web-library/work-sign-in-gate
 import type { Approval } from "@sharadox/work-web-library/approval/type";
 import type { ChangeOrder } from "@sharadox/work-web-library/change-order/type";
 import type { ApprovalPageProperties } from "@sharadox/platform-web-library/approval-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * An approval's page for its client (`/<locale>/approval/<id>`, signed in): its title, description and, for a change
@@ -18,6 +19,7 @@ import type { ApprovalPageProperties } from "@sharadox/platform-web-library/appr
  * Then its files, with Add Files for the client's own (`WorkFileSection`: uploads pass the server's checks, as on the
  * job's page; `file-list`, `file-read`, `file-upload-create`, `file-upload-complete`). A visitor without a session is
  * asked to sign in, then comes back here.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/approval/[id]/page.tsx
@@ -44,6 +46,7 @@ export function ApprovalPage({ screen, approvalId, signInHref }: ApprovalPagePro
   );
   return (
     <>
+      <PageFollower />
       <PlatformSection
         id="approval"
         title={say(WORK_AREA_WORDS.section.oneApproval, locale)}

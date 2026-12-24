@@ -7,9 +7,12 @@ import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { JOB_LIST_SECTIONS, JobListPage } from "@sharadox/platform-web-library/job-list-page";
 import { ANA, createJobScreen, HOTEL, jobResults, JOBS, RUI } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: () => {} }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 /** A browser where the end of every list is in sight at once, so each next page is read. */
 class InSight {
   readonly callback: (entries: { isIntersecting: boolean; target: Element }[]) => void;
@@ -276,4 +279,12 @@ test("each section's sort select shows the order it is in: by deadline, soonest 
   await open();
   const sort = within(section("Drafts")).getByRole("combobox", { name: "Sort By" });
   expect(sort.textContent).toBe("Deadline, Ascending");
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in its fields", async () => {
+  await expectTypingKept(<PageFixture />);
 });

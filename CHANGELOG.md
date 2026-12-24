@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.54
+
+Every page another person's action changes now follows it without a reload (PageFollower: on coming back to it and every 30 seconds while seen): the Feed, Finance, Jobs, the client lists and a client's page, Leads, Schedule, Stock and a shelf's page, an item's page, Referrals, Your Referrals, and the client's Your Work, job, quotation, approval, visit and payment request pages; a refresh keeps what is being typed.
+
 ## 0.3.53
 
 Reset Test Data puts the configuration back to the company's (tax rates, item types, task types, warehouses… added or changed since are gone or set back: writePlatformConfiguration). Tax Rates have Delete (tax-rate-delete, refused while the rate is the default or in use, the refusal said). The job's page follows what others change (usePageFollow, PageFollower: on coming back to it and every 30 seconds while seen). New builds: interface 0.5.9 (notifications above dialogs), party 0.3.11, invoice 0.2.12 (No Number Yet) and the libraries using them.

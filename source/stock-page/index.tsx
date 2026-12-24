@@ -13,6 +13,7 @@ import { SupplierOrderView } from "@sharadox/platform-web-library/supplier-order
 import type { SupplierName } from "@sharadox/platform-web-library/supplier-order-view/type";
 import { WarehouseView } from "@sharadox/platform-web-library/warehouse-view";
 import type { StockPageProperties } from "@sharadox/platform-web-library/stock-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** A page of a list, as every list operation answers. */
 interface Page<Item> {
@@ -38,6 +39,7 @@ const LIMIT = 100;
  *   may, else left out.
  * - **Warehouses and Locations** (`warehouse-list`): each warehouse's shelves, Add, Print Labels, and Delete for
  *   `stock:delete`.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/stock/page.tsx
@@ -75,6 +77,7 @@ export function StockPage({ screen, currency }: StockPageProperties) {
   const loading = say(PLATFORM_WORDS.common.loading, locale);
   return (
     <>
+      <PageFollower />
       <MayShow allowed={ways.then((way) => way.item)} loading={loading}>
         <PlatformSection {...section("item")}>
           <StockItemView

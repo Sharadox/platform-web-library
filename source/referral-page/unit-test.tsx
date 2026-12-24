@@ -8,12 +8,15 @@ import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { REFERRAL_SECTIONS, ReferralPage } from "@sharadox/platform-web-library/referral-page";
 import { createFixtureScreen } from "@sharadox/platform-web-library/test-fixture/screen-fixture";
 import { CODES, COMMISSIONS, PAYOUTS, REFERRERS } from "@sharadox/platform-web-library/test-fixture/referral-data";
+import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { expectTypingKept } from "../test-fixture/typing-keep-expect";
 
 // The fixture draws the platform's shell, which reads the address.
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en",
-  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
+  useRouter: () => ({ refresh, push: () => {}, replace: () => {} }),
 }));
 
 afterEach(cleanup);
@@ -101,4 +104,12 @@ test("on the real registry, for an owner without a Party or a staff member, its 
   } finally {
     await real.close();
   }
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await expectPageFollow(<PageFixture />, refresh);
+});
+
+test("reading the page again keeps what is being typed in Add Code's form", async () => {
+  await expectTypingKept(<PageFixture />, "Add Code");
 });

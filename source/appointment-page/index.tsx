@@ -7,12 +7,14 @@ import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words"
 import { WorkSignInGate } from "@sharadox/platform-web-library/work-sign-in-gate";
 import type { Appointment } from "@sharadox/schedule-web-library/schedule/type";
 import type { AppointmentPageProperties } from "@sharadox/platform-web-library/appointment-page/type";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
  * A visit's page for its client (`/<locale>/appointment/<id>`, what the email offering times opens): the times offered,
  * to pick one (`appointment-read`, `appointment-slot-choose`, `own-work`), in a client `AppointmentCard`. The plan
  * wants it to work by the email's `?link=`; no operation reads a visit by its link yet, so a visitor without a session
  * is asked to sign in, then comes back here.
+ * It follows what others change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen).
  *
  * @example
  * // src/app/[locale]/(platform)/appointment/[id]/page.tsx
@@ -30,26 +32,29 @@ export function AppointmentPage({
   const { locale, perform } = screen;
   const appointment = handleRejection(screen.read<Appointment>("appointment-read", { appointmentId }));
   return (
-    <PlatformSection
-      id="visit"
-      title={say(WORK_AREA_WORDS.section.visit, locale)}
-      hideTitle
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      <WorkSignInGate locale={locale} access={readWorkAccess(appointment)} signInHref={signInHref}>
-        <AppointmentCard
-          mode="client"
-          locale={locale}
-          timeZone={timeZone}
-          appointmentId={appointmentId}
-          appointment={appointment}
-          title={say(WORK_AREA_WORDS.visit.title, locale)}
-          durationMinutes={durationMinutes}
-          slotsOffered={slotsOffered}
-          perform={perform}
-        />
-      </WorkSignInGate>
-    </PlatformSection>
+    <>
+      <PageFollower />
+      <PlatformSection
+        id="visit"
+        title={say(WORK_AREA_WORDS.section.visit, locale)}
+        hideTitle
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <WorkSignInGate locale={locale} access={readWorkAccess(appointment)} signInHref={signInHref}>
+          <AppointmentCard
+            mode="client"
+            locale={locale}
+            timeZone={timeZone}
+            appointmentId={appointmentId}
+            appointment={appointment}
+            title={say(WORK_AREA_WORDS.visit.title, locale)}
+            durationMinutes={durationMinutes}
+            slotsOffered={slotsOffered}
+            perform={perform}
+          />
+        </WorkSignInGate>
+      </PlatformSection>
+    </>
   );
 }
