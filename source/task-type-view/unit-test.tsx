@@ -88,9 +88,42 @@ test("read-only, none yet, a task type without Roles or duration, or not for the
   expect(screen.getByText("Nothing")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   cleanup();
+  // Editable, without a duration: its field starts empty.
+  await draw({ ...testWorkConfiguration(), taskTypes: [{ identifier: "cleaning", roles: [] }] });
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect((screen.getByRole("spinbutton", { name: "Duration" }) as HTMLInputElement).value).toBe("");
+  cleanup();
   await draw({ ...testWorkConfiguration(), taskTypes: [] });
   expect(screen.getByText("No Task Types Yet")).toBeTruthy();
   cleanup();
   await draw(null);
   expect(screen.getByRole("note")).toBeTruthy();
+});
+
+/**
+ * The refusal shown on its field only (once in the form, with the field, never under the form) and as a notification.
+ */
+const expectRefusedOn = (field: HTMLElement, words: string) => {
+  const form = field.closest("form")!;
+  const shown = within(form).getAllByText(words);
+  expect(shown).toHaveLength(1);
+  expect(shown[0]!.parentElement).not.toBe(form);
+  expect(field.compareDocumentPosition(shown[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const notifications = within(screen.getByRole("region", { name: "Notifications" }));
+  expect(notifications.getAllByText(words)).toHaveLength(1);
+};
+
+test("each refusal shows on its field, once, and as a notification", async () => {
+  const perform = vi.fn<Perform>(async () => ({ reason: "duration-invalid" }));
+  await draw(testWorkConfiguration(), true, perform);
+  const installation = card("Installation at the Client's Home");
+  fireEvent.click(within(installation).getByRole("button", { name: "Edit" }));
+  await act(async () => fireEvent.click(within(installation).getByRole("button", { name: "Save" })));
+  const duration = within(installation).getByRole("spinbutton", { name: "Duration" });
+  expect(duration.getAttribute("aria-invalid")).toBe("true");
+  expectRefusedOn(duration, "The duration must be a whole number of minutes, more than zero.");
+  perform.mockImplementation(async () => ({ reason: "role-unknown" }));
+  await act(async () => fireEvent.click(within(installation).getByRole("button", { name: "Save" })));
+  expect(within(installation).getByRole("spinbutton", { name: "Duration" }).getAttribute("aria-invalid")).toBeNull();
+  expectRefusedOn(within(installation).getByRole("group", { name: "Roles" }), "That Role isn't one of the platform's.");
 });

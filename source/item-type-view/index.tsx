@@ -10,6 +10,8 @@ import { MoneyField } from "@sharadox/money-web-library/money-field";
 import { localeTag, writeMoney, writeRate } from "@sharadox/work-web-library/work-words";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
+import { FieldRefusal } from "@sharadox/platform-web-library/field-refusal";
+import { placeRefusal } from "@sharadox/platform-web-library/refusal-place";
 import { CONFIGURATION_WORDS } from "@sharadox/platform-web-library/configuration-words";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
@@ -59,7 +61,11 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
               label={say(CONFIGURATION_WORDS.field.basePrice, locale)}
               view={[priceText(type, locale), rateName(type)].filter(Boolean).join(" · ")}
               {...(may && (type.basePrice as unknown) !== null ? {} : { editButton: () => null })}
-              fields={
+              refusalField={placeRefusal(locale, {
+                basePrice: ["price-invalid", "input"],
+                taxRate: ["tax-rate-unknown"],
+              })}
+              fields={(_saved, errorOn) => (
                 <div className={styles.fields}>
                   <MoneyField
                     name="basePrice"
@@ -68,6 +74,7 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
                     currency={currency}
                     locale={localeTag(locale)}
                     invalidError={say(PLATFORM_WORDS.refusal.input, locale)}
+                    error={errorOn("basePrice")}
                     {...(type.basePrice ? { defaultValue: type.basePrice } : {})}
                   />
                   <Select
@@ -79,8 +86,9 @@ function ItemTypeCards({ locale, words, configuration, writable, perform, curren
                       label: `${configurationWord(words, "tax_rate")(rate.identifier)} (${writeRate(rate.basisPoints, locale)})`,
                     }))}
                   />
+                  <FieldRefusal error={errorOn("taxRate")} />
                 </div>
-              }
+              )}
               onSave={async (form) => {
                 const amount = String(form.get("basePrice"));
                 const taxRate = String(form.get("taxRate"));

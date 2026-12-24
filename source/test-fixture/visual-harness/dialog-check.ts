@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { findCutInside } from "./cut-find";
 import { openScreen, type ScreenOpening } from "./look-check";
 
 /**
@@ -7,35 +8,6 @@ import { openScreen, type ScreenOpening } from "./look-check";
  * fits here at 320 px could still be cut on a phone).
  */
 const WIDTHS = [1280, 320, 300] as const;
-
-/**
- * What is cut off sideways inside a dialog (run in the page): each box (a card, a field) holding more than its own
- * width, whether it clips it or lets it spill, and each element drawn past the dialog's sides, described by its tag,
- * class and widths. Self-contained, as Playwright sends its source to the page.
- */
-function findCutInside(dialog: Element): string[] {
-  const name = (element: Element) =>
-    `<${element.tagName.toLowerCase()}${element.className && typeof element.className === "string" ? ` class="${element.className}"` : ""}>`;
-  const box = dialog.getBoundingClientRect();
-  const cut: string[] = [];
-  for (const element of Array.from(dialog.querySelectorAll("*"))) {
-    const style = getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden") continue;
-    const rect = element.getBoundingClientRect();
-    // Hidden to the eye (a visually hidden label or input): nothing to cut.
-    if (rect.width <= 1 || rect.height <= 1) continue;
-    // A box (inline text measures no width of its own) holding more than its width: cut, or spilling out of it. One
-    // that ends its text with an ellipsis (a select's chosen value) shortens it on purpose, and says so.
-    const shortened = style.textOverflow === "ellipsis" && style.overflowX !== "visible";
-    if (!style.display.startsWith("inline") && !shortened && element.scrollWidth > element.clientWidth + 1)
-      cut.push(`${name(element)} holds ${element.scrollWidth} px in ${element.clientWidth} px`);
-    else if (rect.left < box.left - 1 || rect.right > box.right + 1)
-      cut.push(
-        `${name(element)} reaches ${Math.round(rect.left - box.left)}–${Math.round(rect.right - box.left)} px of ${Math.round(box.width)} px`,
-      );
-  }
-  return cut;
-}
 
 /**
  * Checks that the dialogs a screen's buttons open fit them: in both looks, at 1280 px and at 320 px, each button (by

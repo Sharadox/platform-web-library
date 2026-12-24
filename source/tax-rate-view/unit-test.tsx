@@ -112,3 +112,31 @@ test("read-only without the way; none yet; not for the account; a refusal said",
   expect(screen.getAllByRole("alert")).toHaveLength(2);
   expect(refresh).not.toHaveBeenCalled();
 });
+
+/** The refusal shown on its field only (once in the form) and as a notification. */
+const expectRefusedOn = (field: HTMLElement, words: string) => {
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(within(field.closest("form")!).getAllByText(words)).toHaveLength(1);
+  const notifications = within(screen.getByRole("region", { name: "Notifications" }));
+  expect(notifications.getAllByText(words)).toHaveLength(1);
+};
+
+test("each refusal shows on its field, once, and as a notification", async () => {
+  await draw(
+    testWorkConfiguration(),
+    true,
+    vi.fn(async (): Promise<Answer> => ({ reason: "tax-rate-invalid" })),
+  );
+  fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Edit" }));
+  await act(async () => fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Save" })));
+  expectRefusedOn(
+    within(card("Reduced")).getByRole("spinbutton", { name: "Rate" }),
+    "That tax rate isn't valid: check its percentage.",
+  );
+  cleanup();
+  await draw();
+  fireEvent.click(screen.getByRole("button", { name: "Add Tax Rate" }));
+  fireEvent.change(screen.getByLabelText("Identifier"), { target: { value: "standard-23" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expectRefusedOn(screen.getByLabelText("Identifier"), "That identifier is taken.");
+});

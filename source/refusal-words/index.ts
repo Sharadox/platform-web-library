@@ -61,7 +61,15 @@ export const REFUSAL_WORDS = {
     en: "That tax rate isn't one of the company's.",
     pt: "Essa taxa de imposto não é uma das da empresa.",
   },
+  "price-invalid": {
+    en: "That price isn't valid: type an amount, like 12.50.",
+    pt: "Esse preço não é válido: escreva um valor, como 12,50.",
+  },
   // The configuration.
+  "identifier-invalid": {
+    en: "Use lowercase letters, digits and hyphens.",
+    pt: "Use letras minúsculas, algarismos e hífenes.",
+  },
   "identifier-duplicate": {
     en: "Two of these share the same identifier: give each its own.",
     pt: "Dois destes têm o mesmo identificador: dê a cada um o seu.",

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { ClientAccountView } from "@sharadox/platform-web-library/client-account-view";
@@ -84,4 +84,27 @@ test("read-only for an account that may not change the party", async () => {
   await draw(testParty(), false);
   expect(screen.queryByRole("button", { name: "Link Account" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
+});
+
+/** The refusal shown on its field only (once in the form) and as a notification. */
+const expectRefusedOn = (field: HTMLElement, words: string) => {
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(within(field.closest("form")!).getAllByText(words)).toHaveLength(1);
+  const notifications = within(screen.getByRole("region", { name: "Notifications" }));
+  expect(notifications.getAllByText(words)).toHaveLength(1);
+};
+
+test("each refusal shows on the Account ID field, once, and as a notification", async () => {
+  await draw(
+    testParty(),
+    true,
+    vi.fn(async () => ({ reason: "account-taken" })),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Link Account" }));
+  fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "rita" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Link" })));
+  expectRefusedOn(screen.getByLabelText("Account ID"), "That isn't an Account ID.");
+  fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: ACCOUNT } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Link" })));
+  expectRefusedOn(screen.getByLabelText("Account ID"), "That Account is linked to another party.");
 });

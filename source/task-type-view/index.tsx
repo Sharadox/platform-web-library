@@ -11,6 +11,8 @@ import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { localeTag } from "@sharadox/work-web-library/work-words";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
+import { FieldRefusal } from "@sharadox/platform-web-library/field-refusal";
+import { placeRefusal } from "@sharadox/platform-web-library/refusal-place";
 import { CONFIGURATION_WORDS } from "@sharadox/platform-web-library/configuration-words";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
@@ -61,7 +63,11 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
                 ...minutes(type),
               ].join(" · ")}
               {...(may ? {} : { editButton: () => null })}
-              fields={
+              refusalField={placeRefusal(locale, {
+                role: ["role-unknown"],
+                durationMinutes: ["duration-invalid", "input"],
+              })}
+              fields={(_saved, errorOn) => (
                 <div className={styles.fields}>
                   <fieldset className={styles.roles}>
                     <legend className={styles.legend}>{say(CONFIGURATION_WORDS.field.roles, locale)}</legend>
@@ -74,6 +80,7 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
                         defaultChecked={type.roles.includes(role)}
                       />
                     ))}
+                    <FieldRefusal error={errorOn("role")} />
                   </fieldset>
                   <NumberField
                     name="durationMinutes"
@@ -87,9 +94,10 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
                     step={15}
                     suffix={say(CONFIGURATION_WORDS.field.minutes, locale)}
                     defaultValue={type.durationMinutes ?? null}
+                    error={errorOn("durationMinutes")}
                   />
                 </div>
-              }
+              )}
               onSave={async (form) => {
                 const duration = String(form.get("durationMinutes"));
                 const changed: TaskTypeConfiguration = {

@@ -125,3 +125,31 @@ test("none yet, or not for the account", async () => {
   await draw(null);
   expect(screen.getByRole("note")).toBeTruthy();
 });
+
+/**
+ * The refusal shown on its field only (once in the form, with the field, never under the form) and as a notification.
+ */
+const expectRefusedOn = (field: HTMLElement, words: string) => {
+  const form = field.closest("form")!;
+  const shown = within(form).getAllByText(words);
+  expect(shown).toHaveLength(1);
+  expect(shown[0]!.parentElement).not.toBe(form);
+  expect(field.compareDocumentPosition(shown[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const notifications = within(screen.getByRole("region", { name: "Notifications" }));
+  expect(notifications.getAllByText(words)).toHaveLength(1);
+};
+
+test("each refusal shows on its field, once, and as a notification", async () => {
+  const perform = vi.fn<Perform>(async () => ({ reason: "price-invalid" }));
+  await draw(testWorkConfiguration(), true, perform);
+  const curtain = card("Curtain");
+  fireEvent.click(within(curtain).getByRole("button", { name: "Edit" }));
+  await act(async () => fireEvent.click(within(curtain).getByRole("button", { name: "Save" })));
+  const price = within(curtain).getByLabelText("Base Price");
+  expect(price.getAttribute("aria-invalid")).toBe("true");
+  expectRefusedOn(price, "That price isn't valid: type an amount, like 12.50.");
+  perform.mockImplementation(async () => ({ reason: "tax-rate-unknown" }));
+  await act(async () => fireEvent.click(within(curtain).getByRole("button", { name: "Save" })));
+  expect(within(curtain).getByLabelText("Base Price").getAttribute("aria-invalid")).toBeNull();
+  expectRefusedOn(within(curtain).getAllByText("Tax Rate").at(-1)!, "That tax rate isn't one of the company's.");
+});
