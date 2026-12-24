@@ -37,6 +37,7 @@ export const PLATFORM_OBJECTS = [
   "work-type",
   "payment-schedule",
   "terms-version",
+  "tax-rate",
   "item-type",
   "party-choice",
   "account",

@@ -1,5 +1,4 @@
 import { sql, type Kysely } from "kysely";
-import { writeNumberingStart } from "@sharadox/platform-web-library/numbering-start-write";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { removeFiles } from "@sharadox/file-web-library/file-delete";
 import { uploadKey } from "@sharadox/file-web-library/file-key";
@@ -8,14 +7,16 @@ import { deleteUnusedAddresses } from "@sharadox/party-web-library/address-unuse
 import { PLATFORM_LIBRARIES } from "@sharadox/platform-web-library/platform-library";
 import { PLATFORM_FILE_AREA } from "@sharadox/platform-web-library/platform-options";
 import { seedPlatform } from "@sharadox/platform-web-library/platform-seed";
+import { writePlatformConfiguration } from "@sharadox/platform-web-library/platform-configuration-write";
 import { deleteUnusedRows } from "@sharadox/platform-web-library/unused-row-delete";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
 import type { PlatformReset } from "@sharadox/platform-web-library/platform-reset/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
 
 /**
- * The tables a reset keeps: what `preparePlatform` writes from the configuration (and staff edit in the
- * Configuration area), the terms' versions, and the addresses (deleted after, when nothing uses them).
+ * The tables a reset doesn't empty: what `preparePlatform` writes from the configuration (written again from it once
+ * the data is gone, staff's edits forgotten), the terms' versions, and the addresses (deleted after, when nothing
+ * uses them).
  */
 export const PLATFORM_CONFIGURATION_TABLES: ReadonlySet<string> = new Set([
   "tax_rate",
@@ -113,13 +114,30 @@ async function deleteData(database: Kysely<PlatformDatabase>): Promise<void> {
 }
 
 /**
+ * Puts the configuration back to the company's, in one transaction: forgets what staff edited and retired in the
+ * Configuration area (`configuration_edited`, `configuration_retired`), then writes the configuration again
+ * (`writePlatformConfiguration`, the Roles' ids from `role_link`), which deletes every row it doesn't declare (the
+ * data that used them is gone) and sets every declared one back to its values.
+ */
+async function writeCompanyConfiguration(server: PlatformServer): Promise<void> {
+  await inTransaction(server.database, async (transaction) => {
+    await transaction.deleteFrom("configuration_edited").execute();
+    await transaction.deleteFrom("configuration_retired").execute();
+    const links = await transaction.selectFrom("role_link").select(["identifier", "role_id"]).execute();
+    const roleIds = Object.fromEntries(links.map((link) => [link.identifier, link.role_id]));
+    await writePlatformConfiguration(transaction, server.configuration, roleIds);
+  });
+}
+
+/**
  * Starts the platform's test data again from the seed, for testers on development (the platform's
  * `POST /api/test-data/reset`, after the account system's `resetAccountSystem`): refuses on production (either branch
  * `index`). It deletes every row but the configuration (`PLATFORM_CONFIGURATION_TABLES`) and the migration records,
  * then every file the configuration doesn't keep (`removeFiles`: each object deleted and confirmed gone before its row
  * goes, so a storage that fails leaves the files' rows to try again) and every unfinished upload (its object first),
- * then the addresses nothing uses, then starts the running counts where the company's stood
- * (`writeNumberingStart`) and seeds again (`seedPlatform`).
+ * then puts the configuration back to the company's (what staff added, changed or retired in the Configuration area
+ * forgotten: `writePlatformConfiguration` again, the running counts starting where the company's stood), then
+ * deletes the addresses nothing uses and seeds again (`seedPlatform`).
  *
  * @example
  * const reset = await resetPlatform(server); // { reset: true, files: 12 }
@@ -155,8 +173,8 @@ export async function resetPlatform(server: PlatformServer): Promise<PlatformRes
     if (!(await deleteFileObjects(server.files.fileStorage, [key]))) return { reset: false, reason: "file-storage" };
     await database.deleteFrom("upload").where("id", "=", upload.id).execute();
   }
+  await writeCompanyConfiguration(server);
   await deleteUnusedAddresses(database);
-  await writeNumberingStart(database, server.configuration);
   await seedPlatform(server);
   return { reset: true, files: removed.count };
 }

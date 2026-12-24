@@ -10,7 +10,8 @@ import { redactPrices } from "@sharadox/platform-web-library/price-redact";
 import { createJobScreen, ITEMS, JOB, JOB_DETAIL, jobResults } from "../test-fixture/job-fixture";
 import type { JobScreenOptions } from "../test-fixture/job-fixture";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push() {} }) }));
 afterEach(cleanup);
 
 const open = (options: JobScreenOptions = {}) =>
@@ -229,4 +230,11 @@ test("Payments offers Add Request to an account that may request a payment, due 
   cleanup();
   await open({ denied: ["payment-request:create"] });
   expect(within(region("Payments")!).queryByRole("button", { name: "Add Request" })).toBeNull();
+});
+
+test("follows what others change: the page is read again once the window has the focus back", async () => {
+  await open();
+  refresh.mockClear();
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(refresh).toHaveBeenCalledTimes(1);
 });
