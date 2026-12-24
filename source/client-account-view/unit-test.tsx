@@ -54,11 +54,11 @@ test("an ID that isn't one, or a refusal, is said in the form", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Link Account" }));
   fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: "rita" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Link" })));
-  expect(screen.getByText("That isn't an Account ID.")).toBeTruthy();
+  expect(screen.getAllByText("That isn't an Account ID.")).toHaveLength(2);
   expect(perform).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("Account ID"), { target: { value: ACCOUNT } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Link" })));
-  expect(screen.getByText("That Account is linked to another party.")).toBeTruthy();
+  expect(screen.getAllByText("That Account is linked to another party.")).toHaveLength(2);
   expect(refresh).not.toHaveBeenCalled();
 });
 

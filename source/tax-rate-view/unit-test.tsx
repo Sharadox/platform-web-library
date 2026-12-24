@@ -69,10 +69,19 @@ test("Add Tax Rate checks the identifier, then adds it", async () => {
   const save = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
   fireEvent.change(identifier, { target: { value: "Intermediate 13" } });
   await save();
-  expect(screen.getByRole("alert").textContent).toBe("Use lowercase letters, digits and hyphens.");
+  // Under the form and as a notification.
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
+    "Use lowercase letters, digits and hyphens.",
+    "Use lowercase letters, digits and hyphens.",
+  ]);
   fireEvent.change(identifier, { target: { value: "standard-23" } });
   await save();
-  expect(screen.getByRole("alert").textContent).toBe("That identifier is taken.");
+  // Under the form, and as a notification after the first one's.
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
+    "That identifier is taken.",
+    "Use lowercase letters, digits and hyphens.",
+    "That identifier is taken.",
+  ]);
   fireEvent.change(identifier, { target: { value: "intermediate-13" } });
   await save();
   expect(perform).toHaveBeenCalledTimes(1);
@@ -99,6 +108,7 @@ test("read-only without the way; none yet; not for the account; a refusal said",
   );
   fireEvent.click(within(card("Standard")).getByRole("button", { name: "Edit" }));
   await act(async () => fireEvent.click(within(card("Standard")).getByRole("button", { name: "Save" })));
-  expect(screen.getByRole("alert")).toBeTruthy();
+  // Under the form and as a notification.
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
   expect(refresh).not.toHaveBeenCalled();
 });
