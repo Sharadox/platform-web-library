@@ -7,6 +7,7 @@ import { TextField } from "@sharadox/interface-web-library/text-field";
 import { PartyAccountCard } from "@sharadox/party-web-library/party-account-card";
 import { CLIENT_WORDS } from "@sharadox/platform-web-library/client-words";
 import { toScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer";
+import { placeRefusal } from "@sharadox/platform-web-library/refusal-place";
 import { explainPlatformRefusal, say } from "@sharadox/platform-web-library/platform-words";
 import { PARTY_WORDS } from "@sharadox/party-web-library/party-words";
 import styles from "./index.module.scss";
@@ -43,15 +44,19 @@ function AccountLink({
         label={say(CLIENT_WORDS.link.title, locale)}
         view={say(CLIENT_WORDS.link.view, locale)}
         editLabel={say(CLIENT_WORDS.link.open, locale)}
-        fields={
+        refusalField={placeRefusal(locale, {
+          accountId: [CLIENT_WORDS.link.invalid, "account-taken", "party-linked", "input"],
+        })}
+        fields={(_saved, errorOn) => (
           <TextField
             name="accountId"
             label={say(CLIENT_WORDS.link.account, locale)}
             hint={say(CLIENT_WORDS.link.hint, locale)}
             autoComplete="off"
             required
+            error={errorOn("accountId")}
           />
-        }
+        )}
         onSave={async (form) => {
           const accountId = String(form.get("accountId")).trim();
           if (!ACCOUNT_ID.test(accountId)) return say(CLIENT_WORDS.link.invalid, locale);

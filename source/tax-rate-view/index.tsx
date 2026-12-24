@@ -11,6 +11,7 @@ import { TextField } from "@sharadox/interface-web-library/text-field";
 import { localeTag, writeRate } from "@sharadox/work-web-library/work-words";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
+import { placeRefusal } from "@sharadox/platform-web-library/refusal-place";
 import { CONFIGURATION_WORDS } from "@sharadox/platform-web-library/configuration-words";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
@@ -20,8 +21,11 @@ import type { TaxRateViewProperties } from "@sharadox/platform-web-library/tax-r
 /** A configuration identifier: lowercase words and digits joined by hyphens. */
 const IDENTIFIER = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** The rate field, as a percentage (two decimals), read back in basis points. */
-const rateField = (locale: PlatformLocale, basisPoints?: number) => (
+/** The refusals each field of a rate takes: a percentage the work refuses, or a form it can't read. */
+const RATE_REFUSALS = { percentage: ["tax-rate-invalid", "input"] } as const;
+
+/** The rate field, as a percentage (two decimals), read back in basis points, with the refusal about it. */
+const rateField = (locale: PlatformLocale, error: string | null, basisPoints?: number) => (
   <NumberField
     name="percentage"
     label={say(CONFIGURATION_WORDS.field.rate, locale)}
@@ -36,6 +40,7 @@ const rateField = (locale: PlatformLocale, basisPoints?: number) => (
     stepper={false}
     suffix="%"
     defaultValue={basisPoints === undefined ? null : basisPoints / 100}
+    error={error}
   />
 );
 const basisPointsOf = (form: FormData) => Math.round(Number(form.get("percentage") || 0) * 100);
@@ -66,7 +71,16 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
             label={say(CONFIGURATION_WORDS.action.addTaxRate, locale)}
             view={say(CONFIGURATION_WORDS.notice.addTaxRate, locale)}
             editLabel={say(CONFIGURATION_WORDS.action.addTaxRate, locale)}
-            fields={
+            refusalField={placeRefusal(locale, {
+              identifier: [
+                CONFIGURATION_WORDS.notice.identifierInvalid,
+                CONFIGURATION_WORDS.notice.taken,
+                "identifier-invalid",
+                "identifier-duplicate",
+              ],
+              ...RATE_REFUSALS,
+            })}
+            fields={(_saved, errorOn) => (
               <div className={styles.fields}>
                 <TextField
                   name="identifier"
@@ -74,10 +88,11 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
                   hint={say(CONFIGURATION_WORDS.field.identifierHint, locale)}
                   autoComplete="off"
                   required
+                  error={errorOn("identifier")}
                 />
-                {rateField(locale)}
+                {rateField(locale, errorOn("percentage"))}
               </div>
-            }
+            )}
             onSave={async (form) => {
               const identifier = String(form.get("identifier")).trim();
               if (!IDENTIFIER.test(identifier)) return say(CONFIGURATION_WORDS.notice.identifierInvalid, locale);
@@ -109,7 +124,8 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
                   label={say(CONFIGURATION_WORDS.field.rate, locale)}
                   view={writeRate(rate.basisPoints, locale)}
                   {...(may ? {} : { editButton: () => null })}
-                  fields={rateField(locale, rate.basisPoints)}
+                  refusalField={placeRefusal(locale, RATE_REFUSALS)}
+                  fields={(_saved, errorOn) => rateField(locale, errorOn("percentage"), rate.basisPoints)}
                   onSave={(form) =>
                     save(taxRates.map((one) => (one === rate ? { ...rate, basisPoints: basisPointsOf(form) } : one)))
                   }

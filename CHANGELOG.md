@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.52
+
+Configuration panels (tax rates, item types, task types) and Link an Account show each refusal on its field, once, with the notification. Pins party-web-library (notes known by their id, Delete never cut off on a phone), lead-web-library (lead buttons after the details) and account-web-library (Identifier refusal cleared once changed).
+
 ## 0.3.51
 
 Built with interface-web-library 0.5.8 and the newest lower builds: an editable panel's refusal also comes as a notification, and on phones a card's action (Add …) comes before its list (60 phone and 320 px screenshots updated).

@@ -576,6 +576,10 @@ does, so the screens follow whatever the configuration's Roles allow.
   **`refusal-words`** `REFUSAL_WORDS`: every code the libraries throw that their own words lack; a test lists them from
   the libraries' code), `isPlatformLocale`;
   type `PlatformLocale` (`en`, `pt`).
+- **`refusal-place`** `placeRefusal(locale, { field: [reason or words…] })`: an editing panel's `refusalField`, so a
+  refusal shows on the field it is about (once, with the notification), anything else under the form.
+- **`field-refusal`** `<FieldRefusal error id? />`: a refusal said under a field without an error of its own (a select,
+  a group of checkboxes).
 - **`platform-area`** `PLATFORM_AREAS` (each area's segment and the ways that let an account read it, any one
   enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
 sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
