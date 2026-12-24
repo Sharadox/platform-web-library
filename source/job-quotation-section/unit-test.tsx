@@ -30,6 +30,7 @@ const open = async ({
   write = true,
   versions = [sent, draft, ...QUOTATIONS],
   answers = {} as Record<string, Answer>,
+  numberingStyle = undefined as "name" | "code" | undefined,
 } = {}) => {
   const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(
     async (name) => answers[name] ?? { result: null },
@@ -46,6 +47,7 @@ const open = async ({
       totals={Promise.resolve(TOTALS as never)}
       itemTypes={Promise.resolve([{ identifier: "sofa", name: "Sofa" }])}
       mayWrite={Promise.resolve(write)}
+      {...(numberingStyle ? { numberingStyle } : {})}
     />,
   );
   return perform;
@@ -54,7 +56,7 @@ const open = async ({
 test("each version with its state, validity and total; Send a draft, Withdraw a draft or a sent one", async () => {
   const perform = await open();
   const cards = within(screen.getByRole("list", { name: "Versions" })).getAllByRole("listitem");
-  expect(cards[0]!.textContent).toContain("Q2027-0014 · Version 4");
+  expect(cards[0]!.textContent).toContain("Quotation Q2027-0014 · Version 4");
   expect(cards[0]!.textContent).not.toContain("Total");
   expect(cards[2]!.textContent).toContain("Accepted");
   expect(cards[2]!.textContent).toContain("Total €");
@@ -119,4 +121,10 @@ test("accepted, or without quotation:write, everything is read-only; no version 
   await open({ versions: [] });
   expect(screen.getByRole("heading", { name: "No Quotations Yet" })).toBeTruthy();
   await waitFor(() => expect(editor).toBeDefined());
+});
+
+test("each version's number with its code when the numbering style says so", async () => {
+  await open({ numberingStyle: "code" });
+  const cards = within(screen.getByRole("list", { name: "Versions" })).getAllByRole("listitem");
+  expect(cards[0]!.textContent).toContain("OR Q2027-0014 · Version 4");
 });

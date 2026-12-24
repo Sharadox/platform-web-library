@@ -395,6 +395,16 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 - **`numbering-start-write`** `writeNumberingStart(database, configuration)`: a running count (`yearly: false`)
   carries on from the company's own (`quotation.continueFrom`: `{ quotation: 53 }` makes the next quotation 54),
   written once before the count starts, never moving it; `preparePlatform` and the reset run it.
+- **`document-number-write`** `writeDocumentNumber(type, number, locale, style?)` → `"Orçamento 2027/1"`,
+  `"Quotation 2027/1"` (`style` `name`, the default) or `"OR 2027/1"` (`code`, the same in every language), for
+  `quotation` and `payment-request` (`DOCUMENT_NUMBER_TYPES`: each type's code and names);
+  `writeDocumentFileName(…)` → `"Orçamento 2027-1.pdf"` (no slash in a file name). Numbers are stored bare
+  (`2027/1`: `quotation.numbering.quotation` and `quotation.numbering.paymentRequest`, each work-web-library's
+  `NumberFormat` `{ prefix: "", yearly: true, digits: 1, separator: "/" }`, one counter per type and year in the
+  `sequence` table, restarting at 1 each year in the company's time zone, and emptied by the test-data reset), and
+  every screen, PDF and attachment writes them through it in `quotation.numbering.style` (`PlatformScreen`'s
+  `numberingStyle`). An invoice's number is its invoicing provider's (`FT 2027/1`, the code and series being the
+  provider's, as SAF-T requires), or the one typed for a document recorded from elsewhere, shown as it is.
 - **`work-type-configuration-write`** `writeWorkTypes(database, workTypes)`: the work types exactly the
   configuration's, each grouping exactly its task types; one left out goes with its staff members' links.
   **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.
@@ -604,7 +614,8 @@ sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/jo
 - **`platform-screen`** `createPlatformScreen({ server, registry, access, locale, perform, memory? })` → `PlatformScreen`
   (`memory`: the request's, when its menu shares it; else its own)
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
-  site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `may(action,
+  site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `numberingStyle`,
+  the configuration's `quotation.numbering.style` (`name` unless told); `may(action,
 way)`), and
   `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens

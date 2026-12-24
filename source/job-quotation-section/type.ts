@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type { QuotationEditorItemType } from "@sharadox/work-web-library/quotation-editor/type";
 import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
 import type { Item } from "@sharadox/work-web-library/item-select/type";
@@ -22,4 +23,6 @@ export interface JobQuotationSectionProperties {
   itemTypes: Promise<readonly QuotationEditorItemType[]>;
   /** Whether the account may change quotations (`quotation:write`: send, withdraw, edit the lines). */
   mayWrite: Promise<boolean>;
+  /** How document numbers are written (`PlatformScreen`'s `numberingStyle`): their full names unless told. */
+  numberingStyle?: NumberingStyle;
 }

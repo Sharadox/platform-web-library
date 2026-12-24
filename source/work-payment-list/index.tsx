@@ -1,9 +1,9 @@
 "use client";
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { Suspense, use } from "react";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
-import { fillText } from "@sharadox/platform-web-library/feed-words";
 import { PaymentRequestCard } from "@sharadox/platform-web-library/payment-request-card";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words";
@@ -11,7 +11,7 @@ import styles from "./index.module.scss";
 import type { WorkPaymentListProperties } from "@sharadox/platform-web-library/work-payment-list/type";
 
 /** The list once the requests are in. */
-function LoadedList({ locale, perform, requests, methods }: WorkPaymentListProperties) {
+function LoadedList({ locale, perform, requests, methods, numberingStyle }: WorkPaymentListProperties) {
   const shown = use(requests).filter((request) => request.state !== "draft" && request.state !== "canceled");
   if (shown.length === 0)
     return (
@@ -34,7 +34,7 @@ function LoadedList({ locale, perform, requests, methods }: WorkPaymentListPrope
             mode="client"
             perform={perform}
             request={request}
-            title={fillText(WORK_AREA_WORDS.entry.payment, locale, { number: request.number })}
+            title={writeDocumentNumber("payment-request", request.number, locale, numberingStyle)}
             methods={methods ?? ["card"]}
           />
         </li>

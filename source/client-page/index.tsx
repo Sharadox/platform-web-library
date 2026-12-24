@@ -72,6 +72,7 @@ export function ClientPage({ screen, partyId, timeZone, currency, now = new Date
         requests={requests.data}
         paymentsAllowed={payments.allowed}
         payments={payments.data}
+        {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
       />
     ),
     notes: <ClientNoteView locale={locale} party={party} partyId={partyId} timeZone={timeZone} perform={perform} />,

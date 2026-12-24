@@ -34,7 +34,7 @@ export async function performPlatformOperation(call: PlatformCall): Promise<Plat
 /**
  * A page body's `PlatformScreen`, on the server: reads through the registry with the session's Access (rejecting
  * with `PlatformScreenRefusal` when refused, so a section's boundary shows it couldn't load), the site's action,
- * the configuration's words in the locale and `may`.
+ * the configuration's words in the locale, its numbering style and `may`.
  *
  * @example
  * const screen = createPlatformScreen({ server, registry, access, locale, perform });
@@ -54,6 +54,7 @@ export function createPlatformScreen({
     perform,
     words: server.configuration.words[locale] ?? {},
     allWords: server.configuration.words,
+    numberingStyle: server.configuration.quotation.numbering.style ?? "name",
     read: async <Result>(name: string, input: unknown = {}) => {
       const answer = await runPlatformOperation({ server, registry, access, name, input, memory });
       if (answer.status !== 200) throw new PlatformScreenRefusal(name, answer.refused);

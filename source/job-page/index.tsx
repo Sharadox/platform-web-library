@@ -329,6 +329,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
         <Section screen={screen} id="quotations">
           <JobQuotationSection
             locale={locale}
+            {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
             perform={perform}
             currency={currency}
             validityDays={validityDays}

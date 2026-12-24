@@ -17,7 +17,7 @@ const input = {
 
 test("writes a payment request: what it is for, what is paid and owed, by when, and how to pay", () => {
   const document = writePaymentRequestDocument(input);
-  expect(document.title).toBe("Pedido de Pagamento · 2026-0007");
+  expect(document.title).toBe("Pedido de Pagamento 2026/7");
   expect(document.language).toBe("pt-PT");
   expect(document.client.right).toEqual([
     { label: "Data", value: "21/12/2026" },
@@ -38,7 +38,7 @@ test("writes a payment request: what it is for, what is paid and owed, by when, 
     lines: [
       "Transferências bancárias para o IBAN PT50 0002 0123 1234 5678 9015 4.",
       "Banco · Example Bank",
-      "Referência · 2026-0007",
+      "Referência · 2026/7",
     ],
   });
   expect(document.online).toEqual({
@@ -65,8 +65,8 @@ test("writes a fixed request outside any job and schedule, never paid, for a com
       sentAt: null,
     },
   });
-  expect(document.rows[0]!.values.item).toBe("Payment Request 2026-0007");
+  expect(document.rows[0]!.values.item).toBe("Payment Request 2026/7");
   expect(document.totals.map((row) => row.label)).toEqual(["Amount", "To Pay"]);
-  expect(document.payment.lines).toEqual(["Reference · 2026-0007"]);
+  expect(document.payment.lines).toEqual(["Reference · 2026/7"]);
   expect(document.client.right[0]).toEqual({ label: "Date", value: "21/12/2026" });
 });

@@ -1,4 +1,5 @@
 "use client";
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { use, useMemo, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
@@ -39,6 +40,7 @@ export function JobQuotationSection({
   totals,
   itemTypes,
   mayWrite,
+  numberingStyle,
 }: JobQuotationSectionProperties) {
   const job = use(jobPromise);
   const versions = use(quotations);
@@ -105,7 +107,8 @@ export function JobQuotationSection({
               >
                 <div className={styles.version}>
                   <h3 className={styles.number}>
-                    {quotation.number} · {say(JOB_WORDS.quotation.version, locale)} {quotation.version}
+                    {writeDocumentNumber("quotation", quotation.number, locale, numberingStyle)} ·{" "}
+                    {say(JOB_WORDS.quotation.version, locale)} {quotation.version}
                   </h3>
                   <div className={styles.meta}>
                     <StatusBadge tone={STATE_TONES.quotation[quotation.state]}>

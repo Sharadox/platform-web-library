@@ -31,7 +31,7 @@ const repeated = (identifiers: readonly string[]) => [
 /**
  * What can't work in a company's configuration, each in a sentence naming where it is: identifiers that aren't
  * kebab-case or are declared twice, Roles, tax rates, work types and Actions used but never declared, vehicles that can't be kept or share a plate, a payment schedule that
- * doesn't add up to 100%, a count to carry on that is yearly, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
+ * doesn't add up to 100%, a count to carry on that is yearly, a numbering style or a payment request format that can't be, unreadable clocks and empty lists, terms missing in a language, a font never given. `[]` when it is sound.
  *
  * @example
  * readPlatformConfigurationProblems(configuration); // ['taskTypes."sewing" names "seamstres", which is not a declared Role']
@@ -122,6 +122,18 @@ export function readPlatformConfigurationProblems(configuration: PlatformConfigu
         `quotation.continueFrom.${kind} carries on a yearly count (quotation.numbering.${kind}), which starts again each year`,
       );
   }
+  const { style, paymentRequest } = configuration.quotation.numbering;
+  if (style !== undefined && style !== "name" && style !== "code")
+    problems.push(`quotation.numbering.style "${style}" is neither "name" nor "code"`);
+  if (
+    paymentRequest &&
+    (!Number.isSafeInteger(paymentRequest.digits) ||
+      paymentRequest.digits < 1 ||
+      !/^[A-Za-z0-9/.-]*$/.test(`${paymentRequest.prefix}${paymentRequest.separator ?? "-"}`))
+  )
+    problems.push(
+      'quotation.numbering.paymentRequest writes numbers a payment request can\'t hold (letters, digits, "/", "." and "-", digits from 1)',
+    );
   const share = configuration.paymentSchedule.reduce((total, step) => total + step.basisPoints, 0);
   if (share !== 10_000) problems.push(`paymentSchedule adds up to ${share} basis points, not 10000`);
   const clock = (where: string, times: readonly string[]) => {

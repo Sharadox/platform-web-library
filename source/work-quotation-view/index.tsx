@@ -1,4 +1,5 @@
 "use client";
+import { DOCUMENT_NUMBER_TYPES } from "@sharadox/platform-web-library/document-number-write";
 import { Suspense, use, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { useToast } from "@sharadox/interface-web-library/toast";
@@ -134,7 +135,14 @@ function Coupon({
 }
 
 /** The view once the quotation is in, so its PDF and terms are known; a sent one takes a coupon. */
-function LoadedView({ locale, perform, quotation, termsHref, referral = NO_CODE }: WorkQuotationViewProperties) {
+function LoadedView({
+  locale,
+  perform,
+  quotation,
+  termsHref,
+  referral = NO_CODE,
+  numberingStyle,
+}: WorkQuotationViewProperties) {
   const found = use(quotation);
   return (
     <>
@@ -143,6 +151,7 @@ function LoadedView({ locale, perform, quotation, termsHref, referral = NO_CODE 
         quotation={quotation}
         {...(found.terms ? { termsHref: documentFilePath(found.terms.fileId) } : termsHref ? { termsHref } : {})}
         {...(found.file ? { pdfHref: documentFilePath(found.file.fileId) } : {})}
+        {...(numberingStyle === "code" ? { documentName: DOCUMENT_NUMBER_TYPES.quotation.code } : {})}
         {...answersTo({ locale, perform }, found.id)}
       />
       {found.state === "sent" && (

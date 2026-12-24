@@ -95,7 +95,9 @@ export const EXAMPLE_PLATFORM_CONFIGURATION: PlatformConfiguration = {
     expiringDaysBefore: 3,
     numbering: {
       job: { prefix: "EX-", yearly: true, digits: 4 },
-      quotation: { prefix: "Q-", yearly: true, digits: 4 },
+      quotation: { prefix: "", yearly: true, digits: 1, separator: "/" },
+      paymentRequest: { prefix: "", yearly: true, digits: 1, separator: "/" },
+      style: "name",
     },
   },
   feed: { deadlineWindowDays: 7, showUpcomingDays: 14 },

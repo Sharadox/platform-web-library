@@ -24,12 +24,12 @@ const results = {
   "payment-list": vi.fn(() => ({ items: [testPayment()], nextCursor: null })),
 };
 
-const draw = (denied: string[] = []) =>
+const draw = (denied: string[] = [], numberingStyle?: "name" | "code") =>
   act(async () =>
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
         <ClientPage
-          screen={createFixtureScreen({ results, denied })}
+          screen={{ ...createFixtureScreen({ results, denied }), ...(numberingStyle ? { numberingStyle } : {}) }}
           partyId={party.id}
           timeZone="Europe/Lisbon"
           currency="EUR"
@@ -72,4 +72,9 @@ test("follows what others change: the page is read again once the window has the
 
 test("reading the page again keeps what is being typed in Add Note's form", async () => {
   await expectTypingKept(<PageFixture />, "Add Note");
+});
+
+test("the payments name their requests by code when the screen's numbering style says so", async () => {
+  await draw([], "code");
+  expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(`PP ${testPaymentRequest().number}`);
 });

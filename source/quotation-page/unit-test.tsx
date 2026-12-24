@@ -81,3 +81,15 @@ test("follows what others change: the page is read again once the window has the
 test("reading the page again keeps what is being typed in its fields", async () => {
   await expectTypingKept(<PageFixture />);
 });
+
+test("the screen's numbering style names the quotation by its code when it says so", async () => {
+  await act(async () =>
+    render(
+      <QuotationPage
+        screen={{ ...createFixtureScreen({ results: { "quotation-read": WORK_QUOTATION } }), numberingStyle: "code" }}
+        quotationId={WORK_QUOTATION.id}
+      />,
+    ),
+  );
+  expect(screen.getByRole("heading", { name: `OR ${WORK_QUOTATION.number}` })).toBeTruthy();
+});

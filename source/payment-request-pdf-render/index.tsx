@@ -1,8 +1,8 @@
+import { writeDocumentFileName } from "@sharadox/platform-web-library/document-number-write";
 import type { Kysely } from "kysely";
 import { readParty } from "@sharadox/party-web-library/party-read";
 import { readPaymentRequest } from "@sharadox/payment-web-library/payment-request-read";
 import { renderPdf } from "@sharadox/pdf-web-library/pdf-render";
-import { readDocumentWords } from "@sharadox/platform-web-library/document-words";
 import { readPartyLanguage } from "@sharadox/platform-web-library/party-language-read";
 import { PaymentRequestDocument } from "@sharadox/platform-web-library/payment-request-document";
 import { writePaymentRequestDocument } from "@sharadox/platform-web-library/payment-request-document-write";
@@ -51,6 +51,6 @@ export async function renderPaymentRequestPdf(
   return {
     bytes: await renderPdf(<PaymentRequestDocument {...properties} />),
     locale,
-    name: `${readDocumentWords(locale).paymentRequest} ${request.number}.pdf`,
+    name: writeDocumentFileName("payment-request", request.number, locale, configuration.quotation.numbering.style),
   };
 }

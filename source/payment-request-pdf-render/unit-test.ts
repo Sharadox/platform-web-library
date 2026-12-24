@@ -26,7 +26,7 @@ test("renders a job's scheduled request in its payer's language", async () => {
     .executeTakeFirstOrThrow();
   const rendered = (await renderPaymentRequestPdf(platform.server, payment_request_id))!;
   expect(rendered.locale).toBe("pt");
-  expect(rendered.name).toMatch(/^Pedido de Pagamento .+\.pdf$/);
+  expect(rendered.name).toMatch(/^Pedido de Pagamento 2026-\d+\.pdf$/);
   const [page] = (await readPdfText(rendered.bytes)).map((text) => text.replaceAll("\u00a0", " "));
   expect(page).toContain(`Trabalho ${number} · Sala · 50% · Na Aceitação 100,00 €`);
   expect(page).toContain("A Pagar 100,00 €");

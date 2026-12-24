@@ -242,3 +242,20 @@ test("a job with a code applied shows the code and what it gives, with Remove Co
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove Code" })));
   expect(screen.getByRole("alert").textContent).toContain("There is no such code.");
 });
+
+test("its heading names the quotation in full, or by its code when the numbering style says so", async () => {
+  await draw(WORK_QUOTATION);
+  expect(screen.getByRole("heading", { name: `Quotation ${WORK_QUOTATION.number}` })).toBeTruthy();
+  cleanup();
+  await act(async () =>
+    render(
+      <WorkQuotationView
+        locale="pt"
+        perform={vi.fn(async () => ({ result: null }))}
+        quotation={Promise.resolve(WORK_QUOTATION)}
+        numberingStyle="code"
+      />,
+    ),
+  );
+  expect(screen.getByRole("heading", { name: `OR ${WORK_QUOTATION.number}` })).toBeTruthy();
+});

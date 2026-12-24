@@ -1,4 +1,5 @@
 "use client";
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { Suspense, use } from "react";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
 import { FINANCE_WORDS } from "@sharadox/platform-web-library/finance-words";
@@ -8,7 +9,7 @@ import styles from "./index.module.scss";
 import type { OwedRequestListProperties } from "@sharadox/platform-web-library/owed-request-list/type";
 
 /** The cards once the requests and the payers' names are there. */
-function LoadedList({ locale, perform, requests, names, allowed }: OwedRequestListProperties) {
+function LoadedList({ locale, perform, requests, names, allowed, numberingStyle }: OwedRequestListProperties) {
   const shown = use(requests);
   const named = use(names);
   if (shown.length === 0)
@@ -25,6 +26,7 @@ function LoadedList({ locale, perform, requests, names, allowed }: OwedRequestLi
     <div className={styles.list}>
       {shown.map((request) => {
         const name = named[request.payerPartyId];
+        const number = writeDocumentNumber("payment-request", request.number, locale, numberingStyle);
         return (
           <PaymentRequestCard
             key={request.id}
@@ -33,7 +35,7 @@ function LoadedList({ locale, perform, requests, names, allowed }: OwedRequestLi
             request={request}
             perform={perform}
             allowed={allowed}
-            title={name ? `${request.number} · ${name}` : request.number}
+            title={name ? `${number} · ${name}` : number}
           />
         );
       })}

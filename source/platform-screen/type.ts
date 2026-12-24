@@ -1,3 +1,4 @@
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import type { PlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory/type";
 import type { Access } from "@sharadox/account-web-library/access-read/type";
 import type { Way } from "@sharadox/account-web-library/way/type";
@@ -25,6 +26,8 @@ export interface PlatformScreen {
   /** The configuration's identifier words in every locale, by locale (a lead's requests named whatever language wrote them). */
   allWords?: Readonly<Record<string, IdentifierWords>>;
   may: (action: string, way: Way) => Promise<boolean>;
+  /** How document numbers are written (`writeDocumentNumber`): the configuration's `quotation.numbering.style`, `name` unless told. */
+  numberingStyle?: NumberingStyle;
 }
 
 /** What a screen is made from: the server, the registry, the session's Access and the site's server action. */

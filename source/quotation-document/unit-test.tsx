@@ -32,7 +32,7 @@ test("prints the quotation on its first page and the terms with their version on
   const [first, second, ...rest] = (await readPdfText(bytes)).map((page) => page.replaceAll("\u00a0", " "));
   expect(rest).toEqual([]);
   for (const text of [
-    "Orçamento · Q-2026-0001",
+    "Orçamento 2026/1",
     "Nome · Ana Silva",
     "Sofa, three seats 1 800,00 € 800,00 €",
     "Desconto · Opening offer -50,00 €",

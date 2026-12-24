@@ -1,3 +1,4 @@
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
 import { formatMoney } from "@sharadox/money-web-library/money-format";
 import { negateMoney } from "@sharadox/money-web-library/money-negate";
 import { planPaymentSchedule } from "@sharadox/payment-web-library/payment-schedule-plan";
@@ -17,7 +18,7 @@ const UNIT_SYMBOLS: Readonly<Record<QuotationUnit, string>> = { piece: "", meter
 
 /**
  * Everything a quotation's PDF prints (`QuotationDocument`), written in the client's language from the quotation as
- * frozen: the company block and legal footer, "Quotation · <number>", the client block (its main email, its billing
+ * frozen: the company block and legal footer, "Orçamento 2027/1" (`writeDocumentNumber`, in the configuration's numbering style), the client block (its main email, its billing
  * address or else its first, the date it was sent or else made, its validity, phone and tax number), a row per line
  * (quantity with its unit, unit price, amount) with notes for its type and materials and its own discounts, the
  * quotation's discounts and totals with tax per rate, the payment schedule's shares with their amounts and where
@@ -56,7 +57,7 @@ export function writeQuotationDocument(input: QuotationDocumentInput): Quotation
   const shares = quotation.total.amount > 0 ? planPaymentSchedule(quotation.total, steps) : [];
   return {
     language: words.locale,
-    title: `${words.quotation} · ${quotation.number}`,
+    title: writeDocumentNumber("quotation", quotation.number, locale, configuration.quotation.numbering.style),
     look: readDocumentLook(documents.branding),
     company: writeDocumentCompany(configuration, words),
     client: writeDocumentClient(client, words, country, [

@@ -1,7 +1,7 @@
+import { writeDocumentFileName } from "@sharadox/platform-web-library/document-number-write";
 import { readPaymentRequest } from "@sharadox/payment-web-library/payment-request-read";
 import { readDocumentFile } from "@sharadox/platform-web-library/document-file-read";
 import { storeDocumentFile } from "@sharadox/platform-web-library/document-file-store";
-import { readDocumentWords } from "@sharadox/platform-web-library/document-words";
 import { createEmailFormat } from "@sharadox/platform-web-library/email-format";
 import { readPartyLanguage } from "@sharadox/platform-web-library/party-language-read";
 import { renderPaymentRequestPdf } from "@sharadox/platform-web-library/payment-request-pdf-render";
@@ -38,7 +38,12 @@ export const readPaymentRequestEmail: ClientEmailRead = async (server, database,
         .execute();
     }
     const content = (await readDocumentFile(server, fileId, database))!;
-    const filename = `${readDocumentWords(locale).paymentRequest} ${request.number}.pdf`;
+    const filename = writeDocumentFileName(
+      "payment-request",
+      request.number,
+      locale,
+      server.configuration.quotation.numbering.style,
+    );
     attachments.push({ filename, contentType: "application/pdf", content });
   }
   return {

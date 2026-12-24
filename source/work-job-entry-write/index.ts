@@ -1,3 +1,5 @@
+import { writeDocumentNumber } from "@sharadox/platform-web-library/document-number-write";
+import type { NumberingStyle } from "@sharadox/platform-web-library/document-number-write/type";
 import { STATE_TONES, WORK_WORDS, writeMoney } from "@sharadox/work-web-library/work-words";
 import { documentFilePath } from "@sharadox/platform-web-library/document-file-path";
 import { fillText } from "@sharadox/platform-web-library/feed-words";
@@ -43,16 +45,20 @@ export function writeApprovalEntries(approvals: readonly ApprovalSummary[], loca
  * of the quotation given (the accepted one, else the newest), as a PDF.
  *
  * @example
- * writeDocumentEntries(quotations, acceptedQuotation, "pt");
+ * writeDocumentEntries(quotations, acceptedQuotation, "pt", screen.numberingStyle);
  */
 export function writeDocumentEntries(
   quotations: readonly QuotationSummary[],
   withTerms: Quotation | null,
   locale: PlatformLocale,
+  numberingStyle?: NumberingStyle,
 ): WorkEntry[] {
   const entries: WorkEntry[] = quotations.map((quotation) => ({
     key: `quotation-${quotation.id}`,
-    title: fillText(words.quotationVersion, locale, { number: quotation.number, version: String(quotation.version) }),
+    title: fillText(words.quotationVersion, locale, {
+      document: writeDocumentNumber("quotation", quotation.number, locale, numberingStyle),
+      version: String(quotation.version),
+    }),
     href: `/${locale}/quotation/${quotation.id}`,
     state: {
       text: say(WORK_WORDS.quotationState[quotation.state], locale),

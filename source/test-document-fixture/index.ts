@@ -18,7 +18,7 @@ export const TEST_QUOTATION: Quotation = {
   jobId: "01940000-0000-7000-8000-000000000002",
   clientPartyId: "01940000-0000-7000-8000-000000000003",
   version: 1,
-  number: "Q-2026-0001",
+  number: "2026/1",
   validUntil: "2027-01-20",
   state: "draft",
   createdAt: new Date("2026-12-21T10:00:00Z"),
@@ -116,7 +116,7 @@ export const TEST_CLIENT: Party = {
 export const TEST_PAYMENT_REQUEST: PaymentRequest = {
   id: "01940000-0000-7000-8000-000000000010",
   payerPartyId: TEST_CLIENT.id,
-  number: "2026-0007",
+  number: "2026/7",
   amount: euro(45_125),
   dueDate: "2026-12-28",
   kind: { type: "percentage", basisPoints: 5000, baseAmount: euro(90_250) },

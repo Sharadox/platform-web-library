@@ -57,7 +57,7 @@ test("sends the quotation's PDF with a link to accept it online, in the client's
   const { quotationId, clientPartyId } = await createQuotation();
   const email = (await readQuotationEmail(server, server.database, message("quotation-sent", quotationId)))!;
   const number = email.values.number!;
-  expect(number).toMatch(/^Q-2026-\d{4}$/);
+  expect(number).toMatch(/^2026\/\d+$/);
   expect(email).toMatchObject({
     identifier: "quotation-sent",
     partyId: clientPartyId,
@@ -67,7 +67,7 @@ test("sends the quotation's PDF with a link to accept it online, in the client's
     optional: false,
   });
   expect(email.attachments!.map((file) => [file.filename, file.contentType])).toEqual([
-    [`Orçamento ${number}.pdf`, "application/pdf"],
+    [`Orçamento ${number.replace("/", "-")}.pdf`, "application/pdf"],
   ]);
   expect(new TextDecoder().decode(email.attachments![0]!.content.slice(0, 5))).toBe("%PDF-");
   const expiring = (await readQuotationEmail(server, server.database, message("quotation-expiring", quotationId)))!;
@@ -87,7 +87,7 @@ test("sends the accepted quotation and its terms to keep, leading to the client'
     .executeTakeFirstOrThrow();
   expect(email.page).toEqual({ path: `work/${job_number}` });
   expect(email.attachments!.map((file) => file.filename)).toEqual([
-    `Orçamento ${number}.pdf`,
+    `Orçamento ${number.replace("/", "-")}.pdf`,
     "Termos e Condições 2026-12-placeholder.pdf",
   ]);
 });
