@@ -117,6 +117,7 @@ const OBJECT_ACTIONS: Record<PlatformObject, string> = {
   "work-type": "configuration",
   "payment-schedule": "configuration",
   "terms-version": "configuration",
+  "tax-rate": "configuration",
   "item-type": "configuration",
   "party-choice": "client",
   file: "job",

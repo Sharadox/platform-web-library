@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.53
+
+Reset Test Data puts the configuration back to the company's (tax rates, item types, task types, warehouses… added or changed since are gone or set back: writePlatformConfiguration). Tax Rates have Delete (tax-rate-delete, refused while the rate is the default or in use, the refusal said). The job's page follows what others change (usePageFollow, PageFollower: on coming back to it and every 30 seconds while seen). New builds: interface 0.5.9 (notifications above dialogs), party 0.3.11, invoice 0.2.12 (No Number Yet) and the libraries using them.
+
 ## 0.3.52
 
 Configuration panels (tax rates, item types, task types) and Link an Account show each refusal on its field, once, with the notification. Pins party-web-library (notes known by their id, Delete never cut off on a phone), lead-web-library (lead buttons after the details) and account-web-library (Identifier refusal cleared once changed).

@@ -15,6 +15,7 @@ import { writeVisitEntries } from "@sharadox/platform-web-library/visit-entry-wr
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
 import { configurationName, JOB_SECTIONS, JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
+import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 import { readPartyNames } from "@sharadox/platform-web-library/party-name-read";
 import { readShownMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
@@ -143,7 +144,9 @@ function Gated({ allowed, loading, children }: { allowed: Promise<boolean>; load
  * the payments made to them), Invoices (the job's own), Visits (its appointments, on the company's clock), Referral
  * (the code that brought it, how it arrived, and the commission it earns, with Set Code or Remove Code before
  * acceptance: `job-referral-set`, `job-referral-delete`) and Time; the last seven only for an
- * account with their way. Each section reads in its own `Suspense`, its real card meanwhile. History, Files, and Time
+ * account with their way. Each section reads in its own `Suspense`, its real card meanwhile. It follows what others
+ * change (`PageFollower`: read again on coming back to it, and every 30 seconds while seen), so a client's acceptance
+ * shows without a reload. History, Files, and Time
  * and Profit aren't drawn here.
  *
  * Reads `job-read`, `party-read`, `item-list`, `task-list`, `feed-read` (the
@@ -273,6 +276,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
   const may = (action: string, way: "create" | "read" | "write" | "delete") => quiet(screen.may(action, way));
   return (
     <>
+      <PageFollower />
       <Section
         screen={screen}
         id="summary"

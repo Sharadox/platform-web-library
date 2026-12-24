@@ -140,3 +140,35 @@ test("each refusal shows on its field, once, and as a notification", async () =>
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
   expectRefusedOn(screen.getByLabelText("Identifier"), "That identifier is taken.");
 });
+
+test("Delete takes a rate away at once, with a loader, and puts it back with the refusal in words when refused", async () => {
+  let answer: Answer = { reason: "tax-rate-in-use" };
+  let finish: () => void = () => {};
+  const perform = vi.fn<Perform>(
+    (name) =>
+      new Promise((resolve) => (finish = () => resolve(name === "tax-rate-delete" ? answer : { result: null }))),
+  );
+  await draw(testWorkConfiguration(), true, perform);
+  // The default rate is never offered for deletion.
+  expect(within(card("Standard")).queryByRole("button", { name: "Delete" })).toBeNull();
+  await act(async () => fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Delete" })));
+  expect(perform).toHaveBeenCalledWith("tax-rate-delete", { identifier: "reduced-6" });
+  expect(card("Reduced").getAttribute("aria-busy")).toBe("true");
+  await act(async () => finish());
+  const words =
+    "This tax rate is in use (it is the default, or an item type or an item has it), so it can't be deleted.";
+  expect(within(screen.getByRole("region", { name: "Notifications" })).getByText(words)).toBeTruthy();
+  expect(card("Reduced").getAttribute("aria-busy")).toBeNull();
+  expect(refresh).not.toHaveBeenCalled();
+  answer = { result: null };
+  await act(async () => fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Delete" })));
+  await act(async () => finish());
+  expect(screen.queryByText("Reduced")).toBeNull();
+  expect(within(screen.getByRole("region", { name: "Notifications" })).getByText("Deleted.")).toBeTruthy();
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+test("without the way, no Delete", async () => {
+  await draw(testWorkConfiguration(), false);
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+});

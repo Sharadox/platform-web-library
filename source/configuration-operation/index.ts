@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { z } from "zod";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { listTermsVersions } from "@sharadox/work-web-library/terms-version-list";
@@ -63,11 +63,53 @@ function updateSchedule(database: Kysely<PlatformDatabase>, steps: PaymentSchedu
   });
 }
 
+/** The tables and columns that name a tax rate (a foreign key to `tax_rate`: item types, items' prices…). */
+async function readTaxRateUses(database: Kysely<PlatformDatabase>) {
+  const { rows } = await sql<{ table: string; column: string }>`
+    select source.relname as table, attribute.attname as column
+    from pg_constraint constraint_row
+    join pg_class source on source.oid = constraint_row.conrelid
+    join pg_attribute attribute on attribute.attrelid = constraint_row.conrelid and attribute.attnum = any(constraint_row.conkey)
+    where constraint_row.contype = 'f' and constraint_row.confrelid = to_regclass('tax_rate')
+    order by 1, 2`.execute(database);
+  return rows;
+}
+
+/**
+ * Deletes a tax rate by its identifier (without regard to case), with what marked it edited or retired; refused
+ * (`tax-rate-unknown`) when there is none, and (`tax-rate-in-use`) while it is the company's default or any row names
+ * it (an item type, an item's price, and through them every quotation and document line).
+ */
+function deleteTaxRate(database: Kysely<PlatformDatabase>, defaultTaxRate: string, identifier: string) {
+  return inTransaction(database, async (transaction) => {
+    const rate = await transaction
+      .selectFrom("tax_rate")
+      .select(["id", "identifier"])
+      .where(sql<string>`lower(identifier)`, "=", identifier.toLowerCase())
+      .executeTakeFirst();
+    if (rate === undefined) throw new WorkRefusal("tax-rate-unknown", { identifier });
+    const refusal = new WorkRefusal("tax-rate-in-use", { identifier: rate.identifier });
+    if (rate.identifier.toLowerCase() === defaultTaxRate.toLowerCase()) throw refusal;
+    for (const use of await readTaxRateUses(transaction)) {
+      const { rows } =
+        await sql`select 1 from ${sql.table(use.table)} where ${sql.ref(use.column)} = ${rate.id} limit 1`.execute(
+          transaction,
+        );
+      if (rows.length > 0) throw refusal;
+    }
+    for (const table of ["configuration_edited", "configuration_retired"] as const)
+      await transaction.deleteFrom(table).where("table_name", "=", "tax_rate").where("row_id", "=", rate.id).execute();
+    await transaction.deleteFrom("tax_rate").where("id", "=", rate.id).execute();
+    return null;
+  });
+}
+
 /**
  * The platform's own configuration operations beside the work's (`configuration-read`, `configuration-update`):
  * `payment-schedule-read` (the steps in order, each with its row's id; `configuration:read`),
  * `payment-schedule-update` (replaces them, adding up to 100%, each key and gate once; `configuration:write`, which
- * asks for a fresh Authentication; kept by later preparing) and `terms-version-list` (every recorded terms version,
+ * asks for a fresh Authentication; kept by later preparing), `tax-rate-delete` (a rate nothing uses, never the
+ * default; `configuration:write`, fresh) and `terms-version-list` (every recorded terms version,
  * oldest first, or one language's, with its PDF's file and SHA-256; `configuration:read`). Each is
  * `{ name, way, description, input, output, run }`, for the registry.
  *
@@ -77,6 +119,16 @@ function updateSchedule(database: Kysely<PlatformDatabase>, steps: PaymentSchedu
  */
 export function createConfigurationOperations(server: Pick<PlatformServer, "configuration">) {
   return {
+    "tax-rate-delete": {
+      name: "tax-rate-delete",
+      way: "write" as const,
+      description:
+        "Deletes a tax rate by its identifier. Refused (`tax-rate-in-use`) while it is the company's default or anything names it (an item type, an item's price, and so every quotation and document line made from them); refused (`tax-rate-unknown`) when there is no such rate. A rate the company's configuration in code still declares comes back the next time the platform is prepared.",
+      input: z.object({ identifier: key }),
+      output: z.null(),
+      run: (database: Kysely<PlatformDatabase>, { identifier }: { identifier: string }) =>
+        deleteTaxRate(database, server.configuration.company.defaultTaxRate, identifier),
+    },
     "payment-schedule-read": {
       name: "payment-schedule-read",
       way: "read" as const,

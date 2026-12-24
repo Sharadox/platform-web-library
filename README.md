@@ -192,7 +192,10 @@ all read it.
   operations: `payment-schedule-read` (the steps in order with their row ids, `configuration:read`),
   `payment-schedule-update` (replaces them: shares adding up to 10000 basis points, each key and gate once, refused as
   `payment-schedule-share`, `-key-repeated`, `-gate-repeated`; a kept key keeps its row; marked edited, so preparing
-  never overwrites them; `configuration:write`, with a fresh Authentication) and `terms-version-list` (the recorded
+  never overwrites them; `configuration:write`, with a fresh Authentication), `tax-rate-delete` (`{ identifier }`:
+  deletes a tax rate, refused as `tax-rate-in-use` while it is the company's default or any row names it, an item
+  type or an item's price, and as `tax-rate-unknown`; `configuration:write`, fresh; a rate the configuration in code
+  still declares comes back at the next preparing) and `terms-version-list` (the recorded
   terms PDFs, oldest first, or one language's, `configuration:read`). `configuration-read` also answers `ids`
   (`readConfigurationIds` in **`configuration-id-read`**: each tax rate's, task type's and item type's id by
   identifier). **`test-owner-role-configuration`** `OWNER_ROLE_CONFIGURATION`: the example with the owner's
@@ -397,6 +400,9 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
   **`work-type-operation`** `createWorkTypeOperations()`: `work-type-list` and `staff-work-type-set`.
   **`staff-work-type-read`** `readAccountWorkTypes(database, accountId)`: the work types of the account's staff
   member.
+- **`platform-configuration-write`** `writePlatformConfiguration(database, configuration, roleIds)`: every row the
+  configuration declares (the work's configuration with the item types' materials, the work types, the warehouses,
+  the vehicles, the payment schedule, the running counts), as `preparePlatform` and `resetPlatform` write it.
 - **`role-link-write`** `writeRoleLinks(database, roleIds)`; **`platform-work-configuration-write`**
   `writePlatformWorkConfiguration(database, configuration, roleIds)` (work-web-library's `writeWorkConfiguration`
   with staff's edits kept); **`warehouse-configuration-write`** `writeWarehouses(database, warehouses)`;
@@ -418,7 +424,9 @@ const document = createPlatformOpenApi(registry, { title: "Luis Pires Decor Plat
 "branch-protected" | "file-storage" | "file-kept" }`: for testers on development, after `resetAccountSystem`. It
   refuses on `index`; deletes every row but `PLATFORM_CONFIGURATION_TABLES` and the migration records (the tables'
   own triggers off meanwhile), then every file the configuration doesn't keep (`removeFiles`: objects confirmed gone
-  before their rows) and unfinished upload (object first), then unused addresses, then seeds again.
+  before their rows) and unfinished upload (object first), then puts the configuration back to the company's (staff's
+  edits and retirements forgotten, `writePlatformConfiguration` again: a tax rate, item type, task type, warehouse…
+  added since is gone, one changed has its configured values), then unused addresses, then seeds again.
 - **`platform-maintenance`** `runPlatformMaintenance(server)` → `{ addresses, providerEvents, uploads, orphanFiles,
 documentLinks }`: the daily run (`deleteUnusedAddresses`, `sweepProviderEvents`, `sweepUploads`,
   `sweepOrphanFiles`, expired `document_link` rows).
@@ -928,7 +936,10 @@ requests?)` (with a locale, each text's booking form labels in that language: **
   `platform.lead_request.<key>` words in every locale; the visitor's message after the first empty line stays as it
   is). Every change's notification shows once the page, read again, is drawn (**`page-refresh`** `usePageRefresh()`:
   `router.refresh()` in a transition, answering once the new data is drawn; also the feed's and the referral
-  codes' changes).
+  codes' changes). A page follows what others change without a reload (**`page-follow`** `usePageFollow(everySeconds
+= 30)`: read again on coming back to the tab or the window, and every 30 seconds while seen, never while hidden or
+  while a refresh is on its way; **`page-follower`** `PageFollower({ everySeconds? })`, drawing nothing, for a server
+  page: the job's page has it).
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's

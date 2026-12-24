@@ -136,3 +136,47 @@ test("lists the terms versions, oldest first, or one language's", async () => {
   const portuguese = (await call(manager, "/api/terms-version/list", { localeIdentifier: "pt" })).body.result.items;
   expect(portuguese.every((version: { localeIdentifier: string }) => version.localeIdentifier === "pt")).toBe(true);
 });
+
+test("deletes a tax rate nothing uses, with a fresh Authentication, and refuses one in use, the default or an unknown one", async () => {
+  const { database } = test_.platform;
+  const remove = (caller: TestPlatformCaller, identifier: string) =>
+    call(caller, "/api/tax-rate/delete", { identifier });
+  const rate = await database
+    .insertInto("tax_rate")
+    .values({ identifier: "zero-0", basis_points: 0 })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await database.insertInto("configuration_edited").values({ table_name: "tax_rate", row_id: rate.id }).execute();
+  // An item type naming it (as an item priced at it would): in use.
+  const cushion = await database
+    .updateTable("item_type")
+    .set({ tax_rate_id: rate.id })
+    .where("identifier", "=", "cushion")
+    .returning(["id"])
+    .executeTakeFirstOrThrow();
+  expect(await remove(manager, "zero-0")).toEqual({
+    status: 409,
+    body: { refused: "tax-rate-in-use", detail: { identifier: "zero-0" } },
+  });
+  const standard = await database
+    .selectFrom("tax_rate")
+    .select("id")
+    .where("identifier", "=", "standard-23")
+    .executeTakeFirstOrThrow();
+  await database.updateTable("item_type").set({ tax_rate_id: standard.id }).where("id", "=", cushion.id).execute();
+  expect((await remove(manager, "standard-23")).body).toEqual({
+    refused: "tax-rate-in-use",
+    detail: { identifier: "standard-23" },
+  });
+  expect((await remove(manager, "nothing-9")).body).toEqual({
+    refused: "tax-rate-unknown",
+    detail: { identifier: "nothing-9" },
+  });
+  expect((await remove(staleManager, "zero-0")).body).toEqual({ refused: "authentication" });
+  expect((await remove(manufacturer, "zero-0")).status).toBe(403);
+  expect(await remove(manager, "zero-0")).toEqual({ status: 200, body: { result: null } });
+  expect(await database.selectFrom("tax_rate").select("id").where("id", "=", rate.id).execute()).toEqual([]);
+  expect(
+    await database.selectFrom("configuration_edited").select("id").where("row_id", "=", rate.id).execute(),
+  ).toEqual([]);
+});

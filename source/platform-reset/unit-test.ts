@@ -115,7 +115,8 @@ test("deletes every file but the configuration's, objects first, then every row 
     await count("vehicle"),
   ]).toEqual(configuration);
   expect(configuration[3]).toBe(1);
-  expect(await count("configuration_retired")).toBe(1);
+  // The configuration written again: nothing the data used is left to retire.
+  expect(await count("configuration_retired")).toBe(0);
   expect(await count("party")).toBe(3);
   expect(await database.selectFrom("job").select("id").where("id", "=", job!.id).execute()).toEqual([]);
   expect(await count("job")).toBe(1);
@@ -184,4 +185,47 @@ test("says which tables keep each other's rows, and deletes nothing", async () =
   );
   expect(await count("party")).toBe(3);
   await sql`drop table cycle_first, cycle_second cascade`.execute(database);
+});
+
+test("puts the configuration back to the company's: a row staff added since is gone, a row staff changed is the configuration's again", async () => {
+  const { database } = subject.platform;
+  const added = await database
+    .insertInto("tax_rate")
+    .values({ identifier: "standard", basis_points: 2300 })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const reduced = await database
+    .updateTable("tax_rate")
+    .set({ basis_points: 1300 })
+    .where("identifier", "=", "reduced-6")
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const warehouse = await database
+    .insertInto("warehouse")
+    .values({ identifier: "garage" })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await database
+    .insertInto("configuration_edited")
+    .values([
+      { table_name: "tax_rate", row_id: added.id },
+      { table_name: "tax_rate", row_id: reduced.id },
+      { table_name: "warehouse", row_id: warehouse.id },
+    ])
+    .execute();
+
+  expect(await resetPlatform(subject.server)).toMatchObject({ reset: true });
+  const rates = await database
+    .selectFrom("tax_rate")
+    .select(["identifier", "basis_points"])
+    .orderBy("identifier")
+    .execute();
+  expect(rates).toEqual([
+    { identifier: "reduced-6", basis_points: 600 },
+    { identifier: "standard-23", basis_points: 2300 },
+  ]);
+  expect((await database.selectFrom("warehouse").select("identifier").execute()).map((row) => row.identifier)).toEqual([
+    "workshop",
+  ]);
+  expect(await database.selectFrom("configuration_edited").select("id").execute()).toEqual([]);
 });

@@ -61,6 +61,10 @@ export const REFUSAL_WORDS = {
     en: "That tax rate isn't one of the company's.",
     pt: "Essa taxa de imposto não é uma das da empresa.",
   },
+  "tax-rate-in-use": {
+    en: "This tax rate is in use (it is the default, or an item type or an item has it), so it can't be deleted.",
+    pt: "Esta taxa de imposto está em uso (é a predefinida, ou um tipo de artigo ou um artigo tem-na), por isso não pode ser eliminada.",
+  },
   "price-invalid": {
     en: "That price isn't valid: type an amount, like 12.50.",
     pt: "Esse preço não é válido: escreva um valor, como 12,50.",
