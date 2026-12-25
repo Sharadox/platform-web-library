@@ -217,9 +217,36 @@ test("compact (a home): the person's own tasks without the filters, and nothing 
   expect(feed.now.length).toBeGreaterThan(0);
 });
 
-test("work types: chosen ones, or every one, kept in the address; clearing goes back to the person's own", async () => {
+test("the work types the feed shows are the chips on: the person's own by default, every one, or the chosen ones", async () => {
+  const on = () =>
+    within(screen.getByRole("group", { name: "Work Types" }))
+      .getAllByRole("button", { pressed: true })
+      .map((button) => button.textContent);
+  // By default the person's own (Carpentry, Upholstery) are on, as the line says, with no Clear that changes nothing.
   await draw();
+  expect(on()).toEqual(["Carpentry", "Upholstery"]);
+  expect(pressed("Every Work Type")).toBe("false");
+  expect(screen.queryByRole("button", { name: "Your Work Types" })).toBeNull();
+  // Turning on another adds it to those shown; turning one off takes it from them.
   await clickWorkType("Sewing");
+  expect(navigation.replace).toHaveBeenLastCalledWith(
+    `/en/feed?work-type=${WORK.upholstery},${WORK.carpentry},${WORK.sewing}`,
+    { scroll: false },
+  );
+  cleanup();
+  await draw();
+  await clickWorkType("Carpentry");
+  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.upholstery}`, { scroll: false });
+  cleanup();
+  // feed-read showing every work type: Every Work Type is on.
+  await draw({ feed: Promise.resolve({ feed: FEED, names: NAMES, workTypeIds: null }) });
+  expect(on()).toEqual(["Every Work Type"]);
+});
+
+test("work types: chosen ones, or every one, kept in the address; clearing goes back to the person's own", async () => {
+  await draw({ filter: { ...EMPTY_FEED_FILTER, workTypeIds: [WORK.carpentry] } });
+  await clickWorkType("Sewing");
+  await clickWorkType("Carpentry");
   expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.sewing}`, { scroll: false });
   await click("Every Work Type");
   expect(pressed("Every Work Type")).toBe("true");
@@ -265,7 +292,7 @@ test("task types, jobs, clients, people, urgency and priority go to the address 
   await click("Urgent");
   await click("Higher Priority");
   expect(navigation.replace).toHaveBeenLastCalledWith(
-    `/en/feed?work-type=${WORK.sewing}&task-type=${SEWING}&job=${JOB}&client=${CLIENT}&person=${NILSON}&urgent=true&priority=higher`,
+    `/en/feed?work-type=${WORK.upholstery},${WORK.carpentry},${WORK.sewing}&task-type=${SEWING}&job=${JOB}&client=${CLIENT}&person=${NILSON}&urgent=true&priority=higher`,
     { scroll: false },
   );
   expect(shown()).toHaveLength(5);
@@ -273,7 +300,12 @@ test("task types, jobs, clients, people, urgency and priority go to the address 
   expect(pressed("Higher Priority")).toBe("false");
   expect(shown()).toEqual(["lowered-task"]);
   await click("Clear Filters");
-  expect(navigation.replace).toHaveBeenLastCalledWith(`/en/feed?work-type=${WORK.sewing}`, { scroll: false });
+  expect(navigation.replace).toHaveBeenLastCalledWith(
+    `/en/feed?work-type=${WORK.upholstery},${WORK.carpentry},${WORK.sewing}`,
+    {
+      scroll: false,
+    },
+  );
 });
 
 test("by deadline, in the page; nothing matching says so", async () => {

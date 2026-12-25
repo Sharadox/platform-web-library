@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { findCutInside } from "./cut-find";
+import { findCutProblems } from "@sharadox/test-web-library/cut-check";
 import { openScreen, type ScreenOpening } from "./look-check";
 
 /**
@@ -42,7 +42,7 @@ export function checkDialogsFit(
           expect(scroll, `the ${button} dialog's content is ${scroll} px wide in ${client} px`).toBeLessThanOrEqual(
             client,
           );
-          const cut = await dialog.evaluate(findCutInside);
+          const cut = await dialog.evaluate(findCutProblems);
           expect(cut, `inside the ${button} dialog, ${cut.join("; ")}`).toEqual([]);
         });
       }

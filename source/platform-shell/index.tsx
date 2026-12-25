@@ -1,9 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CommandSearch } from "@sharadox/interface-web-library/command-search";
 import { SideMenu } from "@sharadox/interface-web-library/side-menu";
+import { useScrollFade } from "@sharadox/interface-web-library/scroll-fade";
 import { WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { glideTo } from "@sharadox/scroll-web-library/glide";
 import { platformAreaGroups, platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
@@ -39,6 +40,20 @@ const ownClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.
 /** Where the page must be for a section to sit at the top, under the site's bar (its scroll margin). */
 const topOf = (element: HTMLElement) =>
   element.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(element).scrollMarginTop) || 0);
+
+/**
+ * The area's sections to jump to: down the end side on wide screens; across, above the page, on narrower ones,
+ * scrolling sideways with the edge that has more past it faded (`useScrollFade`) instead of a hard cut.
+ */
+function SectionMenu({ label, children }: { label: string; children: ReactNode }) {
+  const menu = useRef<HTMLElement>(null);
+  useScrollFade(menu);
+  return (
+    <nav ref={menu} className={styles.sections} aria-label={label}>
+      <ul>{children}</ul>
+    </nav>
+  );
+}
 
 /**
  * The platform as an application: a side menu of the areas the account may read, in groups (Work, Clients, Company,
@@ -250,21 +265,19 @@ export function PlatformShell({ locale, areas, top, search, suggestions, childre
         )}
         <div className={styles.body} data-sections={sections.length > 0 || undefined}>
           {sections.length > 0 && (
-            <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>
-              <ul>
-                {sections.map((section) => (
-                  <li key={section.key}>
-                    <a
-                      href={section.href}
-                      aria-current={section.key === current ? "true" : undefined}
-                      onClick={(event) => jump(event, section.key)}
-                    >
-                      {section.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <SectionMenu label={say(PLATFORM_WORDS.area.sections, locale)}>
+              {sections.map((section) => (
+                <li key={section.key}>
+                  <a
+                    href={section.href}
+                    aria-current={section.key === current ? "true" : undefined}
+                    onClick={(event) => jump(event, section.key)}
+                  >
+                    {section.label}
+                  </a>
+                </li>
+              ))}
+            </SectionMenu>
           )}
           <div key={key} ref={content} className={styles.content}>
             {children}

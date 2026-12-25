@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.1
+
+Polish: the phone's section menu fades the edge with more past it; the feed's work types shown are the chips on (filled, aria-pressed), the person's own by default, with no Clear that changes nothing; download buttons and a warehouse's buttons never wrap their words (interface ButtonGroup); home tiles are cards drawn as links. The screens' browser checks use test-web-library's findCutProblems (scrolling rows and closed folds left out) and check that no button's words wrap at 1280, 390 and 320 px. Pins interface 0.6.1-development.103, stock 0.2.1-development.73, schedule 0.2.18-development.65.
+
 ## 0.4.0
 
 The platform as an application: a grouped, foldable side menu with the search (Ctrl+K) above it, a Home for each Role, the Jobs list as one table with a stage select and Compact Rows, and a job's page in tabs (Overview, Tasks, Materials, Money, Notes, History) with its main action in the header. Every card says what it is.

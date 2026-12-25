@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { findButtonTextWraps } from "@sharadox/test-web-library/button-text-wrap-check";
 
 /** How a screen's fixture opens: its look, and the address it pretends to be at (for the area menu). */
 export interface ScreenOpening {
@@ -28,10 +29,14 @@ const overflowOf = async (page: Page) => {
   return (await page.evaluate(() => document.documentElement.scrollWidth)) - width;
 };
 
+/** The widths no button's words may wrap at: a desktop's, a common phone's and the narrowest phone's. */
+const WRAP_WIDTHS = [1280, 390, 320] as const;
+
 /**
  * The visual tests of a screen: its fixture in both looks, on the project's screen (a desktop or a phone) and at
  * 320 px, each failing when anything reaches past the screen's width sideways, and compared with its kept
- * screenshot.
+ * screenshot; and (on the desktop project, setting each width itself) no button's words wrapping onto a second line
+ * at 1280, 390 and 320 px (test-web-library's `findButtonTextWraps`).
  *
  * @example
  * checkScreenLook("platform-shell", { path: "/en/feed" });
@@ -48,6 +53,16 @@ export function checkScreenLook(screen: string, opening: Omit<ScreenOpening, "th
       await openScreen(page, screen, { ...opening, theme });
       expect(await overflowOf(page)).toBeLessThanOrEqual(0);
       await expect(page).toHaveScreenshot(`${theme}-320.png`, { fullPage: true });
+    });
+    test(`${screen}: no button's words wrap at 1280, 390 or 320 px (${theme})`, async ({ page }, information) => {
+      test.skip(information.project.name !== "desktop", "the widths are set here");
+      for (const width of WRAP_WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        await openScreen(page, screen, { ...opening, theme });
+        await expect
+          .poll(() => page.locator("body").evaluate(findButtonTextWraps), { message: `at ${width} px` })
+          .toEqual([]);
+      }
     });
   }
 }

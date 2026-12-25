@@ -104,6 +104,19 @@ test("the areas in the side menu's groups, the area's heading, and its sections 
   ).toBeTruthy();
 });
 
+test("on a phone the sections to jump to scroll sideways, the edge with more past it faded rather than cut", () => {
+  path = "/en/feed";
+  render(security());
+  const sections = screen.getByRole("navigation", { name: "On This Page" });
+  Object.defineProperty(sections, "clientWidth", { value: 358, configurable: true });
+  Object.defineProperty(sections, "scrollWidth", { value: 493, configurable: true });
+  Object.defineProperty(sections, "scrollLeft", { value: 60, configurable: true });
+  fireEvent.scroll(sections);
+  expect(sections.style.maskImage).toBe(
+    "linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent)",
+  );
+});
+
 test("every area's heading says what the area is for, under it", () => {
   path = "/en/feed";
   render(security());
