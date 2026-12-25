@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.63
+
+interface-web-library 0.5.13 (a card's buttons share the row on phones even when drawn wide) and the libraries pinning it; screenshots kept.
+
 ## 0.3.62
 
 staffCommunicationRoles(configuration): the Roles each staff Communication reaches, for the account site's Communications page (a client never sees the team's); the newest builds of interface 0.5.12 and the libraries pinning it.
