@@ -12,6 +12,10 @@ export function findCutInside(container: Element): string[] {
   for (const element of Array.from(container.querySelectorAll("*"))) {
     const style = getComputedStyle(element);
     if (style.display === "none" || style.visibility === "hidden") continue;
+    // A row of tabs that scrolls sideways on purpose (its own styled scrollbar, under the finger on a phone): its tabs
+    // are all there to reach, none cut.
+    const tabs = element.closest('[role="tablist"]');
+    if (tabs && ["auto", "scroll"].includes(getComputedStyle(tabs).overflowX)) continue;
     const rect = element.getBoundingClientRect();
     // Hidden to the eye (a visually hidden label or input): nothing to cut.
     if (rect.width <= 1 || rect.height <= 1) continue;

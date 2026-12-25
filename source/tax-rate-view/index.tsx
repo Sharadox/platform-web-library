@@ -12,6 +12,7 @@ import { Skeleton } from "@sharadox/interface-web-library/skeleton";
 import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { localeTag, writeRate } from "@sharadox/work-web-library/work-words";
+import { ConfigurationAdd } from "@sharadox/platform-web-library/configuration-add";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
 import { placeRefusal } from "@sharadox/platform-web-library/refusal-place";
@@ -83,43 +84,40 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
   return (
     <div className={styles.fields}>
       {may && (
-        <Card>
-          <EditablePanel
-            words={panelWords(locale)}
-            label={say(CONFIGURATION_WORDS.action.addTaxRate, locale)}
-            view={say(CONFIGURATION_WORDS.notice.addTaxRate, locale)}
-            editLabel={say(CONFIGURATION_WORDS.action.addTaxRate, locale)}
-            refusalField={placeRefusal(locale, {
-              identifier: [
-                CONFIGURATION_WORDS.notice.identifierInvalid,
-                CONFIGURATION_WORDS.notice.taken,
-                "identifier-invalid",
-                "identifier-duplicate",
-              ],
-              ...RATE_REFUSALS,
-            })}
-            fields={(_saved, errorOn) => (
-              <div className={styles.fields}>
-                <TextField
-                  name="identifier"
-                  label={say(CONFIGURATION_WORDS.field.identifier, locale)}
-                  hint={say(CONFIGURATION_WORDS.field.identifierHint, locale)}
-                  autoComplete="off"
-                  required
-                  error={errorOn("identifier")}
-                />
-                {rateField(locale, errorOn("percentage"))}
-              </div>
-            )}
-            onSave={async (form) => {
-              const identifier = String(form.get("identifier")).trim();
-              if (!IDENTIFIER.test(identifier)) return say(CONFIGURATION_WORDS.notice.identifierInvalid, locale);
-              if (taxRates.some((rate) => rate.identifier === identifier))
-                return say(CONFIGURATION_WORDS.notice.taken, locale);
-              return save([...taxRates, { identifier, basisPoints: basisPointsOf(form) }]);
-            }}
-          />
-        </Card>
+        <ConfigurationAdd
+          locale={locale}
+          label={say(CONFIGURATION_WORDS.action.addTaxRate, locale)}
+          note={say(CONFIGURATION_WORDS.notice.addTaxRate, locale)}
+          refusalField={placeRefusal(locale, {
+            identifier: [
+              CONFIGURATION_WORDS.notice.identifierInvalid,
+              CONFIGURATION_WORDS.notice.taken,
+              "identifier-invalid",
+              "identifier-duplicate",
+            ],
+            ...RATE_REFUSALS,
+          })}
+          fields={(errorOn) => (
+            <div className={styles.fields}>
+              <TextField
+                name="identifier"
+                label={say(CONFIGURATION_WORDS.field.identifier, locale)}
+                hint={say(CONFIGURATION_WORDS.field.identifierHint, locale)}
+                autoComplete="off"
+                required
+                error={errorOn("identifier")}
+              />
+              {rateField(locale, errorOn("percentage"))}
+            </div>
+          )}
+          onSave={async (form) => {
+            const identifier = String(form.get("identifier")).trim();
+            if (!IDENTIFIER.test(identifier)) return say(CONFIGURATION_WORDS.notice.identifierInvalid, locale);
+            if (taxRates.some((rate) => rate.identifier === identifier))
+              return say(CONFIGURATION_WORDS.notice.taken, locale);
+            return save([...taxRates, { identifier, basisPoints: basisPointsOf(form) }]);
+          }}
+        />
       )}
       {rates.items.length === 0 ? (
         <EmptyState compact title={say(CONFIGURATION_WORDS.notice.noTaxRates, locale)} />
@@ -174,7 +172,8 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
 }
 
 /**
- * The Configuration area's Tax Rates: Add Tax Rate first (an identifier, its name coming from the configuration's
+ * The Configuration area's Tax Rates: Add Tax Rate in the page section's heading row (`ConfigurationAdd`), its form
+ * under the heading (an identifier, its name coming from the configuration's
  * words, and a percentage), then one card per rate (the default one marked) with its percentage read-only, Edit,
  * then Save and Cancel, saved through `configuration-update`; every rate but the default has Delete
  * (`tax-rate-delete`: gone at once, back with the refusal in words while the rate is in use).

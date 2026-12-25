@@ -14,6 +14,13 @@ test("what the platform is, what a client does there, and Sign In", () => {
   expect(screen.getByRole("link", { name: /Sign In/ }).getAttribute("href")).toBe("/en/authentication?return=%2Fen");
 });
 
+test("an unknown locale (an address outside every route) falls back to the default, English, never crashing", () => {
+  render(<PlatformWelcomePage locale={"xx" as never} signInHref="/en/authentication" />);
+  expect(screen.getByRole("heading", { level: 1, name: "Follow Your Work With Us" })).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  expect(screen.getByRole("link", { name: /Sign In/ })).toBeTruthy();
+});
+
 test("in Portuguese", () => {
   render(<PlatformWelcomePage locale="pt" signInHref="/pt/authentication" />);
   expect(screen.getByRole("heading", { level: 1, name: "Acompanhe o Seu Trabalho Connosco" })).toBeTruthy();

@@ -12,6 +12,7 @@ import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { MoneyField } from "@sharadox/money-web-library/money-field";
 import { localeTag, writeDay, writeMoney } from "@sharadox/work-web-library/work-words";
+import { ConfigurationAdd } from "@sharadox/platform-web-library/configuration-add";
 import { configurationWord } from "@sharadox/platform-web-library/configuration-word";
 import { panelWords, saveConfiguration } from "@sharadox/platform-web-library/configuration-save";
 import { CONFIGURATION_WORDS } from "@sharadox/platform-web-library/configuration-words";
@@ -81,18 +82,15 @@ function StaffCards({
         <p className={styles.notice}>{say(CONFIGURATION_WORDS.notice.roles, locale)}</p>
       </Card>
       {may && (
-        <Card>
-          <EditablePanel
-            words={panelWords(locale)}
-            label={say(CONFIGURATION_WORDS.action.addStaff, locale)}
-            view={say(CONFIGURATION_WORDS.notice.addStaff, locale)}
-            editLabel={say(CONFIGURATION_WORDS.action.addStaff, locale)}
-            fields={
-              <TextField name="name" label={say(CONFIGURATION_WORDS.field.name, locale)} autoComplete="off" required />
-            }
-            onSave={(form) => saved("staff-create", { name: String(form.get("name")).trim() })}
-          />
-        </Card>
+        <ConfigurationAdd
+          locale={locale}
+          label={say(CONFIGURATION_WORDS.action.addStaff, locale)}
+          note={say(CONFIGURATION_WORDS.notice.addStaff, locale)}
+          fields={() => (
+            <TextField name="name" label={say(CONFIGURATION_WORDS.field.name, locale)} autoComplete="off" required />
+          )}
+          onSave={(form) => saved("staff-create", { name: String(form.get("name")).trim() })}
+        />
       )}
       {members.length === 0 ? (
         <EmptyState compact title={say(CONFIGURATION_WORDS.notice.noStaff, locale)} />
@@ -203,8 +201,8 @@ function StaffCards({
 }
 
 /**
- * The Configuration area's Staff: who has which Role is the account system's (said here), Add Staff Member
- * (`staff-create`), one card per staff member (linked to an Account or not) with the hourly cost in effect today
+ * The Configuration area's Staff: who has which Role is the account system's (said here), Add Staff Member in the
+ * page section's heading row (`ConfigurationAdd`, `staff-create`), one card per staff member (linked to an Account or not) with the hourly cost in effect today
  * read-only, Set Hourly Cost from today (`staff-hourly-cost-set`). The teams are the configuration page's
  * (`TeamView`). Changing the staff needs a fresh Authentication: a
  * refusal asks to confirm it's you.

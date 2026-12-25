@@ -997,6 +997,9 @@ requests?)` (with a locale, each text's booking form labels in that language: **
   Your Referrals, and the client's Your Work, job, quotation, approval, visit and payment request pages; a refresh
   keeps what someone is typing (each form's state lives in its client component, never keyed by the data). Reports,
   Configuration, Scan and the label sheets don't follow: they are read on demand or edited by one person.
+- **`configuration-add`** `ConfigurationAdd({ locale, label, note, fields, refusalField?, onSave })`: a Configuration
+  list's Add, like every area's: a button in its page section's heading row (`SectionAction`), its form in a card under
+  the heading once pressed, Save and Cancel, a refusal on its field or under the form (Add Tax Rate, Add Staff Member).
 - **`configuration-page`** `ConfigurationPage({ screen, currency, timeZone, now? })` (`/<locale>/configuration`): Item
   Types and Base Prices, Task Types and Roles, Task Templates (which task waits for which, per item type) and Tax
   Rates, read once (`configuration-read`) and changed through `configuration-update`; Warehouses (the Stock area's

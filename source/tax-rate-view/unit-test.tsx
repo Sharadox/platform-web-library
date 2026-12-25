@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { TaxRateView } from "@sharadox/platform-web-library/tax-rate-view";
 import {
@@ -25,13 +26,15 @@ const draw = async (
   await act(async () => {
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
-        <TaxRateView
-          locale="en"
-          words={CONFIGURATION_FIXTURE_WORDS}
-          configuration={Promise.resolve(configuration)}
-          writable={Promise.resolve(writable)}
-          perform={perform}
-        />
+        {inSection(
+          <TaxRateView
+            locale="en"
+            words={CONFIGURATION_FIXTURE_WORDS}
+            configuration={Promise.resolve(configuration)}
+            writable={Promise.resolve(writable)}
+            perform={perform}
+          />,
+        )}
       </ToastProvider>,
     );
   });
@@ -175,4 +178,17 @@ test("Delete takes a rate away at once, with a loader, and puts it back with the
 test("without the way, no Delete", async () => {
   await draw(testWorkConfiguration(), false);
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+});
+
+test("Add Tax Rate is a button in its page section's heading row; its form opens under the heading only once pressed", async () => {
+  await draw();
+  const add = screen.getByRole("button", { name: "Add Tax Rate" });
+  expect(sectionHead().contains(add)).toBe(true);
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  fireEvent.click(add);
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Save" }))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Add Tax Rate" })).toBeTruthy();
 });

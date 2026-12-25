@@ -1,5 +1,5 @@
 import { Button } from "@sharadox/interface-web-library/button";
-import { say } from "@sharadox/platform-web-library/platform-words";
+import { isPlatformLocale, say } from "@sharadox/platform-web-library/platform-words";
 import { WORK_AREA_WORDS } from "@sharadox/platform-web-library/work-area-words";
 import styles from "./index.module.scss";
 import type { PlatformWelcomePageProperties } from "@sharadox/platform-web-library/platform-welcome-page/type";
@@ -7,14 +7,16 @@ import type { PlatformWelcomePageProperties } from "@sharadox/platform-web-libra
 /**
  * The platform's signed-out home (`/<locale>` without a session): what the platform is for a client, what they do
  * there (accept quotations, pay, approve, choose visit times, follow each piece, download invoices), and Sign In,
- * centered in the whole width it is given (by flex, never by margins a site's reset takes away). No hooks and no data:
+ * in the default locale (English) when given one it doesn't know, centered in the whole width it is given (by flex, never by margins a site's reset takes away). No hooks and no data:
  * the site draws it at once.
  *
  * @example
  * // src/app/[locale]/page.tsx, signed out
  * <PlatformWelcomePage locale={locale} signInHref={signInAddress(`/${locale}`)} />
  */
-export function PlatformWelcomePage({ locale, signInHref }: PlatformWelcomePageProperties) {
+export function PlatformWelcomePage({ locale: given, signInHref }: PlatformWelcomePageProperties) {
+  // An address outside every route (a 404 drawn in this layout) may bring no known locale: the default, English.
+  const locale = isPlatformLocale(given) ? given : "en";
   const words = WORK_AREA_WORDS.welcome;
   return (
     <section className={styles.welcome} aria-labelledby="platform-welcome-title">
