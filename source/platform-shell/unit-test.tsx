@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -387,4 +388,13 @@ test("with the site's phone menu showing, the areas live in it, not across the p
   expect(row.hidden).toBe(false);
   expect(screen.getAllByRole("navigation", { name: "Platform" })).toHaveLength(1);
   toggle.remove();
+});
+
+test("the shell's plain links rule weighs nothing, so a link drawn as an interface Button (Sign In) keeps its colors", () => {
+  const stylesheet = readFileSync("source/platform-shell/index.module.scss", "utf8");
+  // The rule for every link inside the shell, at its top level: `.shell a` would outweigh a Button's `.primary`.
+  const start = stylesheet.indexOf(".shell {");
+  const shell = stylesheet.slice(start, stylesheet.indexOf("\n}\n", start));
+  expect(shell).not.toMatch(/^ {2}a \{/m);
+  expect(stylesheet).toMatch(/^:where\(\.shell a\) \{/m);
 });

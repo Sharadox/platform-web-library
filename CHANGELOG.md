@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.60
+
+The shell's rule for plain links weighs nothing, so a link drawn as an interface Button (Sign In) keeps its own colors.
+
 ## 0.3.59
 
 One copy of each library: account 0.31.12-development.314.
