@@ -19,6 +19,41 @@ export const CONFIGURATION_WORDS = {
     "terms-versions": { en: "Terms Versions", pt: "Versões dos Termos" },
     staff: { en: "Staff", pt: "Equipa" },
   },
+  /** What each section of the Configuration area is, under its title: plain words. */
+  sectionText: {
+    "item-types": {
+      en: "The kinds of pieces you work on, such as sofas or curtains, and their starting prices.",
+      pt: "Os tipos de peça com que trabalha, como sofás ou cortinados, e os seus preços base.",
+    },
+    "task-types": {
+      en: "The kinds of work done, such as cutting or sewing, and which Role does each one.",
+      pt: "Os tipos de trabalho feito, como cortar ou coser, e que Função faz cada um.",
+    },
+    "task-templates": {
+      en: "Lists of tasks added at once to every new piece of a given type.",
+      pt: "Listas de tarefas adicionadas de uma vez a cada nova peça de um certo tipo.",
+    },
+    "payment-schedule": {
+      en: "How a job's price is split into payments, such as part on acceptance and the rest on delivery.",
+      pt: "Como o preço de um trabalho é dividido em pagamentos, como uma parte na aceitação e o resto na entrega.",
+    },
+    warehouses: {
+      en: "The places where stock is kept.",
+      pt: "Os sítios onde o stock é guardado.",
+    },
+    "tax-rates": {
+      en: "The VAT rates used in quotations and invoices.",
+      pt: "As taxas de IVA usadas em orçamentos e faturas.",
+    },
+    "terms-versions": {
+      en: "The terms and conditions clients accept. Each version is kept exactly as it was.",
+      pt: "Os termos e condições que os clientes aceitam. Cada versão é guardada tal como era.",
+    },
+    staff: {
+      en: "The people on the team and their Roles.",
+      pt: "As pessoas da equipa e as suas Funções.",
+    },
+  },
   field: {
     basePrice: { en: "Base Price", pt: "Preço Base" },
     noBasePrice: { en: "Priced by Hand", pt: "Preço à Mão" },
@@ -149,4 +184,4 @@ export const CONFIGURATION_SECTIONS: readonly ScreenSection[] = (
     "terms-versions",
     "staff",
   ] as const
-).map((key) => ({ key, label: CONFIGURATION_WORDS.section[key] }));
+).map((key) => ({ key, label: CONFIGURATION_WORDS.section[key], text: CONFIGURATION_WORDS.sectionText[key] }));

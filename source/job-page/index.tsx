@@ -112,11 +112,12 @@ function Section({
   children: ReactNode;
 }) {
   const { locale } = screen;
-  const label = JOB_SECTIONS.find((section) => section.key === id)!.label;
+  const { label, text } = JOB_SECTIONS.find((section) => section.key === id)!;
   return (
     <PlatformSection
       id={id}
       title={say(label, locale)}
+      description={say(text, locale)}
       {...(id === "summary" ? { hideTitle: true } : {})}
       loading={say(PLATFORM_WORDS.common.loading, locale)}
       unavailable={unavailable ?? say(PLATFORM_WORDS.common.unavailable, locale)}

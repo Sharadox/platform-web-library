@@ -19,10 +19,15 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** An item's page's sections, in order, with the way each needs. */
 export const ITEM_SECTIONS: readonly JobPageSection[] = [
-  { key: "details", label: JOB_WORDS.section.details },
-  { key: "price", label: JOB_WORDS.section.price, requires: { action: "price", way: "read" } },
-  { key: "tasks", label: JOB_WORDS.section.tasks },
-  { key: "label", label: JOB_WORDS.section.label },
+  { key: "details", label: JOB_WORDS.section.details, text: JOB_WORDS.sectionText.details },
+  {
+    key: "price",
+    label: JOB_WORDS.section.price,
+    text: JOB_WORDS.sectionText.price,
+    requires: { action: "price", way: "read" },
+  },
+  { key: "tasks", label: JOB_WORDS.section.tasks, text: JOB_WORDS.sectionText.tasks },
+  { key: "label", label: JOB_WORDS.section.label, text: JOB_WORDS.sectionText.label },
 ];
 
 /** One section, its words from the item's words. */
@@ -43,6 +48,7 @@ function Section({
     <PlatformSection
       id={id}
       title={say(ITEM_SECTIONS.find((section) => section.key === id)!.label, locale)}
+      description={say(ITEM_SECTIONS.find((section) => section.key === id)!.text, locale)}
       {...(id === "details" ? { hideTitle: true } : {})}
       loading={say(PLATFORM_WORDS.common.loading, locale)}
       unavailable={unavailable ?? say(PLATFORM_WORDS.common.unavailable, locale)}

@@ -31,6 +31,61 @@ export const PLATFORM_WORDS = {
     work: { en: "Your Work", pt: "O Seu Trabalho" },
     yourReferral: { en: "Your Referrals", pt: "As Suas Recomendações" },
   },
+  /** What each area is, under its title: plain words, for someone new to applications. */
+  areaText: {
+    feed: {
+      en: "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
+      pt: "As suas tarefas de hoje e o que vem a seguir. Comece, pause ou termine cada uma enquanto trabalha.",
+    },
+    scan: {
+      en: "Point the camera at a label to open the piece, the shelf or the order it belongs to.",
+      pt: "Aponte a câmara para uma etiqueta para abrir a peça, a prateleira ou a encomenda a que pertence.",
+    },
+    job: {
+      en: "Every job, from the first draft to delivery: its pieces, quotation, payments and visits.",
+      pt: "Todos os trabalhos, do primeiro rascunho à entrega: as suas peças, orçamento, pagamentos e visitas.",
+    },
+    client: {
+      en: "The people and companies you work with: clients, suppliers and those who recommend you.",
+      pt: "As pessoas e empresas com quem trabalha: clientes, fornecedores e quem o recomenda.",
+    },
+    lead: {
+      en: "People who asked about your work. Answer them, follow them up, and turn them into jobs.",
+      pt: "Pessoas que perguntaram pelo seu trabalho. Responda-lhes, acompanhe-as e transforme-as em trabalhos.",
+    },
+    schedule: {
+      en: "When and where the team goes: collections, deliveries, installations and measuring visits.",
+      pt: "Quando e onde a equipa vai: recolhas, entregas, instalações e medições.",
+    },
+    stock: {
+      en: "The materials you keep and buy: how much you have, what to order, and where it is kept.",
+      pt: "Os materiais que guarda e compra: quanto tem, o que encomendar e onde está guardado.",
+    },
+    finance: {
+      en: "Money owed and received, invoices, refunds, and the files for the accountant.",
+      pt: "Dinheiro em dívida e recebido, faturas, reembolsos e os ficheiros para o contabilista.",
+    },
+    report: {
+      en: "How the business is doing: the profit of each job, and files to download.",
+      pt: "Como está o negócio: o lucro de cada trabalho, e ficheiros para descarregar.",
+    },
+    referral: {
+      en: "People who recommend you, their codes, and the commissions they earn.",
+      pt: "As pessoas que o recomendam, os seus códigos e as comissões que ganham.",
+    },
+    configuration: {
+      en: "The settings the platform works with: prices, tasks, payments, taxes, terms and the team.",
+      pt: "As definições com que a plataforma trabalha: preços, tarefas, pagamentos, impostos, termos e a equipa.",
+    },
+    work: {
+      en: "Your jobs with us: what needs your answer, how each job is going, and your documents.",
+      pt: "Os seus trabalhos connosco: o que precisa da sua resposta, como está cada trabalho e os seus documentos.",
+    },
+    yourReferral: {
+      en: "Recommend us to friends with your code, and see what you have earned.",
+      pt: "Recomende-nos a amigos com o seu código, e veja o que já ganhou.",
+    },
+  },
   common: {
     loading: { en: "Loading…", pt: "A carregar…" },
     done: { en: "Done.", pt: "Feito." },

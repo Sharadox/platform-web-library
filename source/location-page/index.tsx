@@ -36,6 +36,7 @@ export function LocationPage({ screen, labelCode }: LocationPageProperties) {
       <PlatformSection
         id="location"
         title={say(STOCK_AREA_WORDS.section.location, locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

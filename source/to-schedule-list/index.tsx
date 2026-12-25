@@ -65,7 +65,7 @@ function LoadedList({ locale, timeZone, tasks, names, mayWrite, ...card }: ToSch
               />
             </>
           ) : (
-            <Card title={task.title}>
+            <Card title={task.title} description={null}>
               <div className={styles.none}>
                 <StatusBadge tone="warning">{say(WORDS.noVisit, locale)}</StatusBadge>
                 {details(task)}

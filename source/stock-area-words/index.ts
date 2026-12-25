@@ -52,6 +52,10 @@ export const STOCK_AREA_WORDS = {
     },
   },
   arrival: {
+    recordText: {
+      en: "Each arrival adds to the stock and moves its order on.",
+      pt: "Cada chegada aumenta o stock e faz avançar a sua encomenda.",
+    },
     order: { en: "Order", pt: "Encomenda" },
     choose: { en: "Choose an Order", pt: "Escolha uma Encomenda" },
     nothing: { en: "Nothing on Its Way", pt: "Nada a Caminho" },
@@ -77,5 +81,5 @@ export const STOCK_AREA_WORDS = {
  * platformAreas({ locale, allowed, sections: { stock: STOCK_SECTIONS.map(({ key, label }) => ({ key, label: label[locale] })) } });
  */
 export const STOCK_SECTIONS: readonly AreaSection[] = (["item", "supplier-order", "arrival", "warehouse"] as const).map(
-  (key) => ({ key, label: STOCK_AREA_WORDS.section[key] }),
+  (key) => ({ key, label: STOCK_AREA_WORDS.section[key], text: STOCK_AREA_WORDS.description[key] }),
 );

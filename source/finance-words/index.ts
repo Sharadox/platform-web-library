@@ -15,6 +15,14 @@ export const FINANCE_WORDS = {
     export: { en: "Exports", pt: "Exportações" },
   },
   description: {
+    invoice: {
+      en: "Every invoice and receipt issued, the latest first.",
+      pt: "Todas as faturas e recibos emitidos, os mais recentes primeiro.",
+    },
+    refund: {
+      en: "Give money back for a payment, all or part of it, or record that a client disputed it.",
+      pt: "Devolva dinheiro de um pagamento, no todo ou em parte, ou registe que um cliente o contestou.",
+    },
     owed: {
       en: "Requests sent and not fully paid yet, overdue first.",
       pt: "Pedidos enviados e ainda não pagos por inteiro, os em atraso primeiro.",

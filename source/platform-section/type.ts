@@ -4,8 +4,11 @@ export interface PlatformSectionProperties {
   /** The element id its area's side menu glides to (`now`). */
   id: string;
   title: string;
-  /** A line under the title. */
-  description?: ReactNode;
+  /**
+   * What the section is and what it is for, under its title, in plain words for someone who has never used an
+   * application (the owner's rule): required; `null` only when the title is hidden or the content titles itself.
+   */
+  description: ReactNode;
   /** The title only for screen readers (a section whose content names itself). */
   hideTitle?: boolean;
   /**

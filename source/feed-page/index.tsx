@@ -66,6 +66,7 @@ export function FeedPage({ screen, filter, staffMemberId }: FeedPageProperties) 
       <PlatformSection
         id="feed"
         title={PLATFORM_WORDS.area.feed[locale]}
+        description={null}
         hideTitle
         loading={PLATFORM_WORDS.common.loading[locale]}
         unavailable={PLATFORM_WORDS.common.unavailable[locale]}

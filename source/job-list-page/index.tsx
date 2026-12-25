@@ -13,13 +13,49 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The job list's sections, in the order of a job's life. */
 export const JOB_LIST_GROUPS: readonly JobListGroup[] = [
-  { key: "draft", label: JOB_WORDS.section.draft, states: ["draft"], open: false },
-  { key: "quoted", label: JOB_WORDS.section.quoted, states: ["quoted"], open: false },
-  { key: "accepted-booked", label: JOB_WORDS.section.acceptedBooked, states: ["accepted", "booked"], open: true },
-  { key: "in-progress", label: JOB_WORDS.section.inProgress, states: ["in-progress"], open: true },
-  { key: "delivered", label: JOB_WORDS.section.delivered, states: ["delivered"], open: true },
-  { key: "closed", label: JOB_WORDS.section.closed, states: ["closed"], open: false },
-  { key: "canceled", label: JOB_WORDS.section.canceled, states: ["canceled"], open: false },
+  { key: "draft", label: JOB_WORDS.section.draft, text: JOB_WORDS.sectionText.draft, states: ["draft"], open: false },
+  {
+    key: "quoted",
+    label: JOB_WORDS.section.quoted,
+    text: JOB_WORDS.sectionText.quoted,
+    states: ["quoted"],
+    open: false,
+  },
+  {
+    key: "accepted-booked",
+    label: JOB_WORDS.section.acceptedBooked,
+    text: JOB_WORDS.sectionText.acceptedBooked,
+    states: ["accepted", "booked"],
+    open: true,
+  },
+  {
+    key: "in-progress",
+    label: JOB_WORDS.section.inProgress,
+    text: JOB_WORDS.sectionText.inProgress,
+    states: ["in-progress"],
+    open: true,
+  },
+  {
+    key: "delivered",
+    label: JOB_WORDS.section.delivered,
+    text: JOB_WORDS.sectionText.delivered,
+    states: ["delivered"],
+    open: true,
+  },
+  {
+    key: "closed",
+    label: JOB_WORDS.section.closed,
+    text: JOB_WORDS.sectionText.closed,
+    states: ["closed"],
+    open: false,
+  },
+  {
+    key: "canceled",
+    label: JOB_WORDS.section.canceled,
+    text: JOB_WORDS.sectionText.canceled,
+    states: ["canceled"],
+    open: false,
+  },
 ];
 
 /**
@@ -27,9 +63,10 @@ export const JOB_LIST_GROUPS: readonly JobListGroup[] = [
  * languages; the sections that aren't open jobs need `job:read` (an account with only `open-job:read`, the
  * workshop's, sees the open ones).
  */
-export const JOB_LIST_SECTIONS: readonly JobPageSection[] = JOB_LIST_GROUPS.map(({ key, label, open }) => ({
+export const JOB_LIST_SECTIONS: readonly JobPageSection[] = JOB_LIST_GROUPS.map(({ key, label, text, open }) => ({
   key,
   label,
+  text,
   ...(open ? {} : { requires: { action: "job", way: "read" as const } }),
 }));
 
@@ -83,6 +120,7 @@ export function JobListPage({ screen }: JobListPageProperties) {
               key={group.key}
               id={group.key}
               title={say(group.label, locale)}
+              description={say(group.text, locale)}
               loading={say(PLATFORM_WORDS.common.loading, locale)}
               unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
               fallback={<JobListSectionFallback locale={locale} showState={group.states.length > 1} />}

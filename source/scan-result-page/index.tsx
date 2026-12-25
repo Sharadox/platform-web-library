@@ -45,6 +45,7 @@ export function ScanResultPage({ screen, code }: { screen: PlatformScreen; code:
     <PlatformSection
       id="scanned"
       title={FEED_WORDS.section.scanned[locale]}
+      description={null}
       hideTitle
       loading={PLATFORM_WORDS.common.loading[locale]}
       unavailable={PLATFORM_WORDS.common.unavailable[locale]}

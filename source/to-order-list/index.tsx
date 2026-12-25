@@ -94,7 +94,7 @@ export function ToOrderList({ locale, lines, supplierName, perform }: ToOrderLis
         const currency = grouped.find((line) => line.unitCost)?.unitCost?.currency;
         return (
           <section key={supplierPartyId ?? "none"} aria-label={title} className={styles.group}>
-            <Card title={title} {...(supplierPartyId ? {} : { description: say(WORDS.noSupplierText, locale) })}>
+            <Card title={title} description={supplierPartyId ? null : say(WORDS.noSupplierText, locale)}>
               <ul className={styles.lines}>
                 {grouped.map((line) => (
                   <li key={line.stockItemId} className={styles.line}>

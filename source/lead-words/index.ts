@@ -55,6 +55,7 @@ const STATES = ["new", "following-up", "quoted", "lost"] as const;
 export const LEAD_SECTIONS: readonly ScreenSection[] = STATES.map((state) => ({
   key: state,
   label: { en: LEAD_WORDS.en.states[state], pt: LEAD_WORDS.pt.states[state] },
+  text: { en: LEAD_WORDS.en.stateTexts[state], pt: LEAD_WORDS.pt.stateTexts[state] },
 }));
 
 /** Every refusal table the lead screens may meet, in one locale. */

@@ -80,6 +80,10 @@ test("the areas across the top, the area's heading, and its sections to jump to"
   ).toEqual(["Feed", "Jobs", "Stock", "Your Work"]);
   expect(within(areas).getByRole("link", { name: "Feed" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Feed");
+  // Under the area's title, what the area is, in plain words.
+  expect(screen.getByRole("heading", { level: 1 }).nextElementSibling!.textContent).toBe(
+    "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
+  );
   expect(screen.getByText("Timer running")).toBeTruthy();
   const sections = screen.getByRole("navigation", { name: "On This Page" });
   const devices = within(sections).getByRole("link", { name: "Name" });

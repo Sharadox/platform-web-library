@@ -20,6 +20,7 @@ export function WarehouseLabelPage({ screen, warehouseId }: WarehouseLabelPagePr
     <PlatformSection
       id="label"
       title={say(STOCK_AREA_WORDS.section.label, locale)}
+      description={null}
       hideTitle
       loading={say(PLATFORM_WORDS.common.loading, locale)}
       unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

@@ -50,6 +50,7 @@ export function ApprovalPage({ screen, approvalId, signInHref }: ApprovalPagePro
       <PlatformSection
         id="approval"
         title={say(WORK_AREA_WORDS.section.oneApproval, locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

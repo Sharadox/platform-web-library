@@ -47,6 +47,8 @@ export interface PlatformAreaSection {
 export interface PlatformArea {
   key: PlatformAreaKey;
   label: string;
+  /** What the area is, under its title, in plain words. */
+  description: string;
   href: string;
   sections: PlatformAreaSection[];
 }

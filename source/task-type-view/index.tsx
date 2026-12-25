@@ -45,7 +45,7 @@ function TaskTypeCards({ locale, words, configuration, writable, perform }: Task
     <ul className={styles.list}>
       {taskTypes.map((type) => (
         <li key={type.identifier} className={styles.item}>
-          <Card title={configurationWord(words, "task_type")(type.identifier)}>
+          <Card title={configurationWord(words, "task_type")(type.identifier)} description={null}>
             {FLAGS.some((flag) => type[flag]) && (
               <div className={styles.badges}>
                 {FLAGS.filter((flag) => type[flag]).map((flag) => (

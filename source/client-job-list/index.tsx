@@ -38,6 +38,7 @@ function JobCards({ locale, clientPartyId, jobs, perform }: Omit<ClientJobListPr
         <li key={job.id} className={styles.item}>
           <Card
             title={job.number}
+            description={null}
             action={
               <Button href={`/${locale}/job/${job.id}`} look="secondary">
                 {say(CLIENT_WORDS.job.open, locale)}
