@@ -26,7 +26,7 @@ test("a section of an area's page: its heading names it, its id is where jumps l
 
 test("a section can go without a heading of its own", () => {
   render(
-    <PlatformSection id="summary" title="Summary" hideTitle {...WORDS}>
+    <PlatformSection id="summary" title="Summary" description={null} hideTitle {...WORDS}>
       <p>List</p>
     </PlatformSection>,
   );
@@ -36,7 +36,7 @@ test("a section can go without a heading of its own", () => {
 
 test("a section whose content is its own titled section is no second region around it, only where jumps land", () => {
   render(
-    <PlatformSection id="new" title="New" untitled {...WORDS}>
+    <PlatformSection id="new" title="New" description={null} untitled {...WORDS}>
       <section aria-label="New">List</section>
     </PlatformSection>,
   );
@@ -50,7 +50,7 @@ test("while the data is on its way the fallback shows, then the content", async 
   const data = new Promise<string>((resolve) => (give = resolve));
   await act(async () =>
     render(
-      <PlatformSection id="jobs" title="Jobs" fallback={<p>Empty card</p>} {...WORDS}>
+      <PlatformSection id="jobs" title="Jobs" description="Every job." fallback={<p>Empty card</p>} {...WORDS}>
         <Content data={data} />
       </PlatformSection>,
     ),
@@ -62,7 +62,7 @@ test("while the data is on its way the fallback shows, then the content", async 
 
 test("without a fallback a skeleton says it is loading", () => {
   render(
-    <PlatformSection id="jobs" title="Jobs" {...WORDS}>
+    <PlatformSection id="jobs" title="Jobs" description="Every job." {...WORDS}>
       <Content data={new Promise(() => {})} />
     </PlatformSection>,
   );
@@ -74,7 +74,7 @@ test("data that couldn't be read says so in the section, keeping its heading", a
   const data = Promise.reject(new Error("refused"));
   data.catch(() => {});
   render(
-    <PlatformSection id="jobs" title="Jobs" {...WORDS}>
+    <PlatformSection id="jobs" title="Jobs" description="Every job." {...WORDS}>
       <Content data={data} />
     </PlatformSection>,
   );
@@ -82,4 +82,12 @@ test("data that couldn't be read says so in the section, keeping its heading", a
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Jobs");
   expect(screen.getByRole("note").textContent).toBe("Couldn't load.");
   vi.restoreAllMocks();
+});
+
+test("every section says what it is: a description is required beside its title", () => {
+  const titled = { id: "roles", title: "Roles", children: <p>List</p>, ...WORDS };
+  // @ts-expect-error A section without a description doesn't compile.
+  const missing = <PlatformSection {...titled} />;
+  render(missing);
+  expect(screen.getByRole("region", { name: "Roles" })).toBeTruthy();
 });

@@ -8,6 +8,22 @@ The platform as an application: a grouped, foldable side menu with the search (C
 
 Then: every area's heading has a sentence saying what the area is for; jobs numbered as a running count everywhere (Job 1012) and documents as 2027/12; a job's header clamped to two lines, Overview with the whole title and Dates and Priority its own card; the Money tab without cards inside cards (Add Request and Record Payment on the heading's line, secondary Cancel Request and Refund, the amounts in one row); a task's Start, Hold and Finish in one row at the end of its card; More Actions' Add Note and Change Address in their own dialogs; History says who did each thing (job-history-read's byName); the search finds quotations by number; distinct tones for Accepted, Booked and In Progress; an item's task strip goes one task under another on a phone; small actions are secondary buttons, never bare words.
 
+## 0.3.61
+
+One copy of each library: account 0.31.13-development.317.
+
+## 0.3.60
+
+The shell's rule for plain links weighs nothing, so a link drawn as an interface Button (Sign In) keeps its own colors.
+
+## 0.3.59
+
+One copy of each library: account 0.31.12-development.314.
+
+## 0.3.58
+
+Every area, section and titled card of the platform says what it is under its title, in plain words (English and Portuguese): PlatformSection's description is required, every sections list carries its text, areas carry a description; a unit test checks none goes without. One copy of each library: interface 0.5.11, account 0.31.11, party 0.3.13, schedule 0.2.15, lead 0.1.12, stock 0.1.15, payment 0.1.15, invoice 0.2.14, referral 0.1.15, work 0.1.17.
+
 ## 0.3.57
 
 Document numbers "<full name> <year>/<number>" (Orçamento 2027/1, Pedido de Pagamento 2027/1) on every screen, PDF and attachment through writeDocumentNumber, one counter per type and year (payment requests too), and the one option quotation.numbering.style (name or code).

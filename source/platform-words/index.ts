@@ -32,60 +32,60 @@ export const PLATFORM_WORDS = {
     work: { en: "Your Work", pt: "O Seu Trabalho" },
     yourReferral: { en: "Your Referrals", pt: "As Suas Recomendações" },
   },
-  /** What each area is for, under its heading, for someone who has never used the platform. */
+  /** What each area is, under its title: plain words, for someone new to applications. */
   areaText: {
     home: { en: "What needs you today, at a glance.", pt: "O que precisa de si hoje, num relance." },
     feed: {
-      en: "The tasks given to you and your team, in the order to do them, with Start, Hold and Finish on each.",
-      pt: "As tarefas dadas a si e à sua equipa, pela ordem de as fazer, com Começar, Pausar e Terminar em cada uma.",
+      en: "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
+      pt: "As suas tarefas de hoje e o que vem a seguir. Comece, pause ou termine cada uma enquanto trabalha.",
     },
     scan: {
-      en: "Point the camera at a label to open the item or the shelf it belongs to.",
-      pt: "Aponte a câmara a uma etiqueta para abrir o artigo ou a prateleira a que pertence.",
+      en: "Point the camera at a label to open the piece, the shelf or the order it belongs to.",
+      pt: "Aponte a câmara para uma etiqueta para abrir a peça, a prateleira ou a encomenda a que pertence.",
     },
     job: {
-      en: "Every piece of work for a client, from the first quotation to the delivery.",
-      pt: "Cada trabalho para um cliente, do primeiro orçamento à entrega.",
+      en: "Every job, from the first draft to delivery: its pieces, quotation, payments and visits.",
+      pt: "Todos os trabalhos, do primeiro rascunho à entrega: as suas peças, orçamento, pagamentos e visitas.",
     },
     client: {
-      en: "The people and companies you work for, buy from, or who recommend you.",
-      pt: "As pessoas e empresas para quem trabalha, a quem compra, ou que o recomendam.",
+      en: "The people and companies you work with: clients, suppliers and those who recommend you.",
+      pt: "As pessoas e empresas com quem trabalha: clientes, fornecedores e quem o recomenda.",
     },
     lead: {
-      en: "People who asked for something and are waiting for an answer or a quotation.",
-      pt: "Pessoas que pediram algo e esperam uma resposta ou um orçamento.",
+      en: "People who asked about your work. Answer them, follow them up, and turn them into jobs.",
+      pt: "Pessoas que perguntaram pelo seu trabalho. Responda-lhes, acompanhe-as e transforme-as em trabalhos.",
     },
     schedule: {
-      en: "Visits to measure, deliver and install, by day, and who goes.",
-      pt: "Visitas para medir, entregar e instalar, por dia, e quem vai.",
+      en: "When and where the team goes: collections, deliveries, installations and measuring visits.",
+      pt: "Quando e onde a equipa vai: recolhas, entregas, instalações e medições.",
     },
     stock: {
-      en: "The materials you have, where they are, what to order and what is arriving.",
-      pt: "Os materiais que tem, onde estão, o que encomendar e o que está a chegar.",
+      en: "The materials you keep and buy: how much you have, what to order, and where it is kept.",
+      pt: "Os materiais que guarda e compra: quanto tem, o que encomendar e onde está guardado.",
     },
     finance: {
-      en: "What clients owe and paid, the invoices, and the commissions to pay.",
-      pt: "O que os clientes devem e pagaram, as faturas e as comissões a pagar.",
+      en: "Money owed and received, invoices, refunds, and the files for the accountant.",
+      pt: "Dinheiro em dívida e recebido, faturas, reembolsos e os ficheiros para o contabilista.",
     },
     report: {
-      en: "How the business is doing: sales, profit per job and time spent.",
-      pt: "Como corre o negócio: vendas, lucro por trabalho e tempo gasto.",
+      en: "How the business is doing: the profit of each job, and files to download.",
+      pt: "Como está o negócio: o lucro de cada trabalho, e ficheiros para descarregar.",
     },
     referral: {
-      en: "The codes people share to recommend you, and what each one earned.",
-      pt: "Os códigos que as pessoas partilham para o recomendar, e o que cada um ganhou.",
+      en: "People who recommend you, their codes, and the commissions they earn.",
+      pt: "As pessoas que o recomendam, os seus códigos e as comissões que ganham.",
     },
     configuration: {
-      en: "How the platform works for your company: prices, work types, taxes, people and documents.",
-      pt: "Como a plataforma funciona para a sua empresa: preços, tipos de trabalho, impostos, pessoas e documentos.",
+      en: "The settings the platform works with: prices, tasks, payments, taxes, terms and the team.",
+      pt: "As definições com que a plataforma trabalha: preços, tarefas, pagamentos, impostos, termos e a equipa.",
     },
     work: {
-      en: "The work we are doing for you: its progress, what we need from you, and your documents.",
-      pt: "O trabalho que fazemos para si: o progresso, o que precisamos de si e os seus documentos.",
+      en: "Your jobs with us: what needs your answer, how each job is going, and your documents.",
+      pt: "Os seus trabalhos connosco: o que precisa da sua resposta, como está cada trabalho e os seus documentos.",
     },
     yourReferral: {
-      en: "Your code to recommend us, who used it, and what you earned.",
-      pt: "O seu código para nos recomendar, quem o usou e o que ganhou.",
+      en: "Recommend us to friends with your code, and see what you have earned.",
+      pt: "Recomende-nos a amigos com o seu código, e veja o que já ganhou.",
     },
   },
   menu: {

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -87,6 +88,10 @@ test("the areas in the side menu's groups, the area's heading, and its sections 
   expect(screen.getByRole("button", { name: "Collapse the Menu" })).toBeTruthy();
   expect(within(areas).getByRole("link", { name: "Feed" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Feed");
+  // Under the area's title, what the area is, in plain words.
+  expect(screen.getByRole("heading", { level: 1 }).nextElementSibling!.textContent).toBe(
+    "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
+  );
   expect(screen.getByText("Timer running")).toBeTruthy();
   const sections = screen.getByRole("navigation", { name: "On This Page" });
   const devices = within(sections).getByRole("link", { name: "Name" });
@@ -104,7 +109,7 @@ test("every area's heading says what the area is for, under it", () => {
   render(security());
   const heading = screen.getByRole("heading", { level: 1 });
   expect(heading.nextElementSibling!.textContent).toBe(
-    "The tasks given to you and your team, in the order to do them, with Start, Hold and Finish on each.",
+    "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
   );
 });
 
@@ -466,4 +471,13 @@ test("the search without suggestions offers nothing before anything is typed", (
   );
   fireEvent.click(screen.getByRole("button", { name: /^Search/ }));
   expect(screen.queryAllByRole("option")).toHaveLength(0);
+});
+
+test("the shell's plain links rule weighs nothing, so a link drawn as an interface Button (Sign In) keeps its colors", () => {
+  const stylesheet = readFileSync("source/platform-shell/index.module.scss", "utf8");
+  // The rule for every link inside the shell, at its top level: `.shell a` would outweigh a Button's `.primary`.
+  const start = stylesheet.indexOf(".shell {");
+  const shell = stylesheet.slice(start, stylesheet.indexOf("\n}\n", start));
+  expect(shell).not.toMatch(/^ {2}a \{/m);
+  expect(stylesheet).toMatch(/^:where\(\.shell\) :where\(a\) \{/m);
 });

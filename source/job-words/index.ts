@@ -32,38 +32,89 @@ export const JOB_WORDS = {
     label: { en: "Label", pt: "Etiqueta" },
   },
   sectionText: {
+    draft: {
+      en: "Jobs still being prepared: nothing has been sent to the client yet.",
+      pt: "Trabalhos ainda em preparação: nada foi enviado ao cliente.",
+    },
+    quoted: {
+      en: "Jobs whose quotation was sent, waiting for the client's answer.",
+      pt: "Trabalhos com orçamento enviado, à espera da resposta do cliente.",
+    },
+    acceptedBooked: {
+      en: "Jobs the client accepted, waiting for the work to start.",
+      pt: "Trabalhos que o cliente aceitou, à espera de começar.",
+    },
+    inProgress: {
+      en: "Jobs being worked on now.",
+      pt: "Trabalhos em que se está a trabalhar agora.",
+    },
+    delivered: {
+      en: "Jobs finished and handed to the client, waiting to be closed.",
+      pt: "Trabalhos terminados e entregues ao cliente, à espera de serem fechados.",
+    },
+    closed: {
+      en: "Jobs finished and fully settled.",
+      pt: "Trabalhos terminados e totalmente acertados.",
+    },
+    canceled: {
+      en: "Jobs that won't go ahead.",
+      pt: "Trabalhos que não vão avançar.",
+    },
+    summary: {
+      en: "The job at a glance: the client, its state, its dates and its address.",
+      pt: "O trabalho num relance: o cliente, o estado, as datas e a morada.",
+    },
     items: {
-      en: "The pieces this job is about, each with its tasks and its price.",
-      pt: "As peças deste trabalho, cada uma com as suas tarefas e o seu preço.",
+      en: "Each piece of the job, such as a sofa or a curtain, with what will be done to it.",
+      pt: "Cada peça do trabalho, como um sofá ou um cortinado, com o que lhe vai ser feito.",
     },
     jobTasks: {
-      en: "The work to do, in order: start, hold and finish each task, and add what it needs.",
-      pt: "O trabalho a fazer, por ordem: comece, pause e termine cada tarefa, e acrescente o que precisa.",
+      en: "Work for the whole job rather than one piece, such as a visit to measure.",
+      pt: "Trabalho para todo o trabalho e não para uma peça, como uma visita para medir.",
     },
     quotations: {
-      en: "The prices sent to the client, each version with its lines. Send, withdraw or write a new one.",
-      pt: "Os preços enviados ao cliente, cada versão com as suas linhas. Envie, retire ou escreva uma nova.",
+      en: "The prices sent to the client for this job, and whether they accepted.",
+      pt: "Os preços enviados ao cliente para este trabalho, e se os aceitou.",
     },
     approvals: {
-      en: "Changes the client must agree to while the work goes on, and what they change in the price.",
-      pt: "Alterações que o cliente tem de aceitar durante o trabalho, e o que mudam no preço.",
+      en: "Choices the client must approve before the work goes on, such as a fabric, and changes to what was agreed.",
+      pt: "Escolhas que o cliente tem de aprovar antes de o trabalho continuar, como um tecido, e alterações ao que foi combinado.",
     },
     payments: {
-      en: "What the client was asked to pay and what they paid.",
-      pt: "O que foi pedido ao cliente e o que ele pagou.",
+      en: "What the client was asked to pay, what they paid, and what is still owed.",
+      pt: "O que foi pedido ao cliente, o que pagou e o que ainda está em dívida.",
     },
-    invoices: { en: "The invoices of this job.", pt: "As faturas deste trabalho." },
+    invoices: {
+      en: "The invoices and receipts of this job.",
+      pt: "As faturas e recibos deste trabalho.",
+    },
     visits: {
-      en: "Measuring, delivery and other visits, at the company's time.",
-      pt: "Medições, entregas e outras visitas, à hora da empresa.",
+      en: "Trips to the client for this job: to measure, collect, deliver or install.",
+      pt: "Deslocações ao cliente para este trabalho: para medir, recolher, entregar ou instalar.",
     },
     referral: {
-      en: "The referral code that brought this job, and the commission it earns.",
-      pt: "O código de recomendação que trouxe este trabalho, e a comissão que ganha.",
+      en: "The referral code used for this job, if any, and the commission it earns.",
+      pt: "O código de recomendação usado neste trabalho, se houver, e a comissão que dá.",
     },
     time: {
-      en: "The time each person spent on this job's tasks.",
-      pt: "O tempo que cada pessoa passou nas tarefas deste trabalho.",
+      en: "The hours each person spent on this job.",
+      pt: "As horas que cada pessoa passou neste trabalho.",
+    },
+    details: {
+      en: "What this piece is, with its notes.",
+      pt: "O que é esta peça, com as suas notas.",
+    },
+    price: {
+      en: "What this piece costs the client, and any discount on it.",
+      pt: "Quanto esta peça custa ao cliente, e qualquer desconto nela.",
+    },
+    tasks: {
+      en: "The steps to make this piece, in order, and who does each one.",
+      pt: "Os passos para fazer esta peça, por ordem, e quem faz cada um.",
+    },
+    label: {
+      en: "The label to stick on this piece, so anyone can scan it.",
+      pt: "A etiqueta para colar nesta peça, para que qualquer pessoa a possa ler.",
     },
   },
   tab: {
@@ -495,14 +546,49 @@ export function configurationName(words: IdentifierWords, kind: string, identifi
  * JOB_SECTIONS.map((section) => section.label.en); // ["Summary", "Items", "Job Tasks", …]
  */
 export const JOB_SECTIONS: readonly JobPageSection[] = [
-  { key: "summary", label: JOB_WORDS.section.summary },
-  { key: "items", label: JOB_WORDS.section.items },
-  { key: "job-tasks", label: JOB_WORDS.section.jobTasks },
-  { key: "quotations", label: JOB_WORDS.section.quotations, requires: { action: "quotation", way: "read" } },
-  { key: "approvals", label: JOB_WORDS.section.approvals, requires: { action: "approval", way: "read" } },
-  { key: "payments", label: JOB_WORDS.section.payments, requires: { action: "payment-request", way: "read" } },
-  { key: "invoices", label: JOB_WORDS.section.invoices, requires: { action: "invoice", way: "read" } },
-  { key: "visits", label: JOB_WORDS.section.visits, requires: { action: "appointment", way: "read" } },
-  { key: "referral", label: JOB_WORDS.section.referral, requires: { action: "referral", way: "read" } },
-  { key: "time", label: JOB_WORDS.section.time, requires: { action: "time-entry", way: "read" } },
+  { key: "summary", label: JOB_WORDS.section.summary, text: JOB_WORDS.sectionText.summary },
+  { key: "items", label: JOB_WORDS.section.items, text: JOB_WORDS.sectionText.items },
+  { key: "job-tasks", label: JOB_WORDS.section.jobTasks, text: JOB_WORDS.sectionText.jobTasks },
+  {
+    key: "quotations",
+    label: JOB_WORDS.section.quotations,
+    text: JOB_WORDS.sectionText.quotations,
+    requires: { action: "quotation", way: "read" },
+  },
+  {
+    key: "approvals",
+    label: JOB_WORDS.section.approvals,
+    text: JOB_WORDS.sectionText.approvals,
+    requires: { action: "approval", way: "read" },
+  },
+  {
+    key: "payments",
+    label: JOB_WORDS.section.payments,
+    text: JOB_WORDS.sectionText.payments,
+    requires: { action: "payment-request", way: "read" },
+  },
+  {
+    key: "invoices",
+    label: JOB_WORDS.section.invoices,
+    text: JOB_WORDS.sectionText.invoices,
+    requires: { action: "invoice", way: "read" },
+  },
+  {
+    key: "visits",
+    label: JOB_WORDS.section.visits,
+    text: JOB_WORDS.sectionText.visits,
+    requires: { action: "appointment", way: "read" },
+  },
+  {
+    key: "referral",
+    label: JOB_WORDS.section.referral,
+    text: JOB_WORDS.sectionText.referral,
+    requires: { action: "referral", way: "read" },
+  },
+  {
+    key: "time",
+    label: JOB_WORDS.section.time,
+    text: JOB_WORDS.sectionText.time,
+    requires: { action: "time-entry", way: "read" },
+  },
 ];

@@ -68,9 +68,7 @@ export function SchedulePage({ screen, timeZone, scheduling, today = todayIn(tim
   const section = (key: keyof typeof SCHEDULE_AREA_WORDS.section) => ({
     id: key,
     title: say(SCHEDULE_AREA_WORDS.section[key], locale),
-    ...(key in SCHEDULE_AREA_WORDS.description && {
-      description: say(SCHEDULE_AREA_WORDS.description[key as keyof typeof SCHEDULE_AREA_WORDS.description], locale),
-    }),
+    description: say(SCHEDULE_AREA_WORDS.description[key], locale),
     loading: say(PLATFORM_WORDS.common.loading, locale),
     unavailable: say(PLATFORM_WORDS.common.unavailable, locale),
   });

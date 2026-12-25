@@ -22,13 +22,13 @@ class SectionBoundary extends Component<{ notice: string; children: ReactNode },
 }
 
 /**
- * One section of an area's page, the place its side menu glides to: a heading, an optional line under it, and its
+ * One section of an area's page, the place its side menu glides to: a heading, the line under it saying what the section is (required; `null` with a hidden title), and its
  * content in its own `Suspense` (its fallback the real card without the data, or a skeleton), so the page shows at
  * once and each section fills in by itself. A read that fails (refused, or the server down) says so in its place,
  * keeping the rest of the page (`untitled`: content that is its own titled section, with no region around it). It stops below the site's fixed bar when jumped to.
  *
  * @example
- * <PlatformSection id="now" title="Now" loading="Loading…" unavailable="Couldn't load this.">
+ * <PlatformSection id="now" title="Now" description="What was started and is ready." loading="Loading…" unavailable="Couldn't load this.">
  *   <FeedView feed={feed} … />
  * </PlatformSection>
  */

@@ -118,7 +118,15 @@ test("Reports: after Finance, read with report:read, in both languages", () => {
   expect(keys.indexOf("report")).toBe(keys.indexOf("finance") + 1);
   expect(PLATFORM_AREAS.find((area) => area.key === "report")!.read).toEqual([{ action: "report", way: "read" }]);
   expect(platformAreas({ locale: "pt", allowed: ["report"] })).toEqual([
-    { key: "report", label: "Relatórios", href: "/pt/report", sections: [], icon: "chart-bar", group: "company" },
+    {
+      key: "report",
+      label: "Relatórios",
+      description: "Como está o negócio: o lucro de cada trabalho, e ficheiros para descarregar.",
+      href: "/pt/report",
+      sections: [],
+      icon: "chart-bar",
+      group: "company",
+    },
   ]);
   expect(platformAreaOfPath("/en/report")).toBe("report");
 });

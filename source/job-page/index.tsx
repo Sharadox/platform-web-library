@@ -136,7 +136,7 @@ function Section({
     <PlatformSection
       id={id}
       title={say(label, locale)}
-      {...(text ? { description: say(text, locale) } : {})}
+      description={text ? say(text, locale) : null}
       {...(id === "summary" ? { hideTitle: true } : {})}
       loading={say(PLATFORM_WORDS.common.loading, locale)}
       unavailable={unavailable ?? say(PLATFORM_WORDS.common.unavailable, locale)}
@@ -510,6 +510,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
               <PlatformSection
                 id="notes"
                 title={say(JOB_WORDS.note.notes, locale)}
+                description={null}
                 hideTitle
                 loading={loading}
                 unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

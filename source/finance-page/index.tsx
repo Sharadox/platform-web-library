@@ -20,12 +20,12 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Finance page's sections, in order, for its side menu. */
 export const FINANCE_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "owed", label: FINANCE_WORDS.section.owed },
-  { key: "received", label: FINANCE_WORDS.section.received },
-  { key: "to-invoice", label: FINANCE_WORDS.section.toInvoice },
-  { key: "invoice", label: FINANCE_WORDS.section.invoice },
-  { key: "refund", label: FINANCE_WORDS.section.refund },
-  { key: "export", label: FINANCE_WORDS.section.export },
+  { key: "owed", label: FINANCE_WORDS.section.owed, text: FINANCE_WORDS.description.owed },
+  { key: "received", label: FINANCE_WORDS.section.received, text: FINANCE_WORDS.description.received },
+  { key: "to-invoice", label: FINANCE_WORDS.section.toInvoice, text: FINANCE_WORDS.description.toInvoice },
+  { key: "invoice", label: FINANCE_WORDS.section.invoice, text: FINANCE_WORDS.description.invoice },
+  { key: "refund", label: FINANCE_WORDS.section.refund, text: FINANCE_WORDS.description.refund },
+  { key: "export", label: FINANCE_WORDS.section.export, text: FINANCE_WORDS.description.export },
 ];
 
 /** The states of what is owed, the most urgent first. */
@@ -127,6 +127,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
     ([invoice, payment]) => ({ saft: invoice, documents: invoice, payments: payment }),
   );
   const title = (key: string) => say(FINANCE_SECTIONS.find((section) => section.key === key)!.label, locale);
+  const text = (key: string) => say(FINANCE_SECTIONS.find((section) => section.key === key)!.text, locale);
 
   return (
     <>
@@ -191,7 +192,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
           allowed={screen.may("invoice", "create")}
         />
       </PlatformSection>
-      <PlatformSection id="invoice" title={title("invoice")} {...words}>
+      <PlatformSection id="invoice" title={title("invoice")} description={text("invoice")} {...words}>
         <InvoiceLedger
           locale={locale}
           perform={screen.perform}
@@ -201,10 +202,10 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
           caption={say(INVOICE_WORDS.invoice.invoices, locale)}
         />
       </PlatformSection>
-      <PlatformSection id="refund" title={title("refund")} {...words}>
+      <PlatformSection id="refund" title={title("refund")} description={text("refund")} {...words}>
         <RefundList locale={locale} payments={payments} names={paymentNames} />
       </PlatformSection>
-      <PlatformSection id="export" title={title("export")} hideTitle={false} {...words}>
+      <PlatformSection id="export" title={title("export")} description={text("export")} hideTitle={false} {...words}>
         <FinanceExport locale={locale} perform={screen.perform} today={today} allowed={exportWays} />
       </PlatformSection>
     </>

@@ -30,6 +30,7 @@ export function PaymentRequestPage({ screen, paymentRequestId, signInHref, metho
       <PlatformSection
         id="payment"
         title={say(WORK_AREA_WORDS.section.onePayment, locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

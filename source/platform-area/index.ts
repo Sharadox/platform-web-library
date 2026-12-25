@@ -142,6 +142,7 @@ export function platformAreas({ locale, allowed, sections = {} }: PlatformAreaOp
   return PLATFORM_AREAS.filter((area) => shown.has(area.key)).map((area) => ({
     key: area.key,
     label: say(PLATFORM_WORDS.area[area.key], locale),
+    description: say(PLATFORM_WORDS.areaText[area.key], locale),
     href: `/${locale}/${area.segment}`,
     sections: (sections[area.key] ?? []).map((section) => ({ ...section, href: `#${section.key}` })),
     icon: area.icon,

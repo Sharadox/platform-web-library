@@ -81,5 +81,5 @@ export const STOCK_AREA_WORDS = {
  * platformAreas({ locale, allowed, sections: { stock: STOCK_SECTIONS.map(({ key, label }) => ({ key, label: label[locale] })) } });
  */
 export const STOCK_SECTIONS: readonly AreaSection[] = (["item", "supplier-order", "arrival", "warehouse"] as const).map(
-  (key) => ({ key, label: STOCK_AREA_WORDS.section[key] }),
+  (key) => ({ key, label: STOCK_AREA_WORDS.section[key], text: STOCK_AREA_WORDS.description[key] }),
 );

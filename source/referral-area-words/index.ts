@@ -25,6 +25,21 @@ export const REFERRAL_AREA_WORDS = {
       pt: "Em dinheiro, é preciso o documento de quem recomenda antes de marcar como pago; o imposto retido é mostrado.",
     },
   },
+  /** What each section of a referrer's own page is, under its title. */
+  ownDescription: {
+    code: {
+      en: "Your code to share and the link that carries it. Friends who use it get what it gives.",
+      pt: "O seu código para partilhar e a ligação que o leva. Os amigos que o usam recebem o que ele oferece.",
+    },
+    commission: {
+      en: "What you earned, or will earn, for each friend's job.",
+      pt: "O que ganhou, ou vai ganhar, pelo trabalho de cada amigo.",
+    },
+    payout: {
+      en: "The money paid to you for your commissions.",
+      pt: "O dinheiro que lhe foi pago pelas suas comissões.",
+    },
+  },
   own: {
     code: { en: "Your Code", pt: "O Seu Código" },
     commission: { en: "Your Commissions", pt: "As Suas Comissões" },

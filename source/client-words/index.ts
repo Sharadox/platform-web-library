@@ -20,6 +20,41 @@ export const CLIENT_WORDS = {
     payments: { en: "Payments", pt: "Pagamentos" },
     notes: PARTY_WORDS.field.notes,
   },
+  /** What each section of the Clients pages is, under its title: plain words. */
+  sectionText: {
+    clients: {
+      en: "The people and companies you work for.",
+      pt: "As pessoas e empresas para quem trabalha.",
+    },
+    suppliers: {
+      en: "The companies you buy materials from.",
+      pt: "As empresas a quem compra materiais.",
+    },
+    referrers: {
+      en: "People who recommend you to others, and earn a commission when they do.",
+      pt: "Pessoas que o recomendam a outros, e ganham uma comissão quando o fazem.",
+    },
+    details: {
+      en: "Their name, how to reach them, and their billing details.",
+      pt: "O nome, como os contactar e os dados de faturação.",
+    },
+    account: {
+      en: "Whether they have an Account to follow their jobs online.",
+      pt: "Se têm uma Conta para acompanhar os seus trabalhos online.",
+    },
+    jobs: {
+      en: "Every job done for them.",
+      pt: "Todos os trabalhos feitos para eles.",
+    },
+    payments: {
+      en: "Every payment they made.",
+      pt: "Todos os pagamentos que fizeram.",
+    },
+    notes: {
+      en: "Short notes your team keeps about them.",
+      pt: "Notas curtas que a sua equipa guarda sobre eles.",
+    },
+  },
   search: {
     label: { en: "Search", pt: "Procurar" },
     hint: { en: "A name, an email or a tax number.", pt: "Um nome, um email ou um NIF." },
@@ -66,9 +101,9 @@ export const CLIENT_WORDS = {
  * platformAreas({ locale, allowed, sections: { client: saySections(CLIENT_LIST_SECTIONS, locale) } });
  */
 export const CLIENT_LIST_SECTIONS: readonly ScreenSection[] = [
-  { key: "clients", label: CLIENT_WORDS.section.clients },
-  { key: "suppliers", label: CLIENT_WORDS.section.suppliers },
-  { key: "referrers", label: CLIENT_WORDS.section.referrers },
+  { key: "clients", label: CLIENT_WORDS.section.clients, text: CLIENT_WORDS.sectionText.clients },
+  { key: "suppliers", label: CLIENT_WORDS.section.suppliers, text: CLIENT_WORDS.sectionText.suppliers },
+  { key: "referrers", label: CLIENT_WORDS.section.referrers, text: CLIENT_WORDS.sectionText.referrers },
 ];
 
 /**
@@ -78,11 +113,11 @@ export const CLIENT_LIST_SECTIONS: readonly ScreenSection[] = [
  * saySections(CLIENT_SECTIONS, "en"); // [{ key: "details", label: "Details" }, …]
  */
 export const CLIENT_SECTIONS: readonly ScreenSection[] = [
-  { key: "details", label: CLIENT_WORDS.section.details },
-  { key: "account", label: CLIENT_WORDS.section.account },
-  { key: "jobs", label: CLIENT_WORDS.section.jobs },
-  { key: "payments", label: CLIENT_WORDS.section.payments },
-  { key: "notes", label: CLIENT_WORDS.section.notes },
+  { key: "details", label: CLIENT_WORDS.section.details, text: CLIENT_WORDS.sectionText.details },
+  { key: "account", label: CLIENT_WORDS.section.account, text: CLIENT_WORDS.sectionText.account },
+  { key: "jobs", label: CLIENT_WORDS.section.jobs, text: CLIENT_WORDS.sectionText.jobs },
+  { key: "payments", label: CLIENT_WORDS.section.payments, text: CLIENT_WORDS.sectionText.payments },
+  { key: "notes", label: CLIENT_WORDS.section.notes, text: CLIENT_WORDS.sectionText.notes },
 ];
 
 /**

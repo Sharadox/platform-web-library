@@ -245,7 +245,7 @@ export function PlatformShell({ locale, areas, top, search, suggestions, childre
         {heading && (
           <div key={key} className={styles.head}>
             <h1 className={styles.title}>{open.label}</h1>
-            <p className={styles.description}>{say(PLATFORM_WORDS.areaText[open.key], locale)}</p>
+            <p className={styles.description}>{open.description}</p>
           </div>
         )}
         <div className={styles.body} data-sections={sections.length > 0 || undefined}>

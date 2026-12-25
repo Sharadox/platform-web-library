@@ -601,7 +601,8 @@ does, so the screens follow whatever the configuration's Roles allow.
   a group of checkboxes).
 - **`platform-area`** `PLATFORM_AREAS` (each area's segment and the ways that let an account read it, any one
   enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
-sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
+sections? })` → the menu's links in order (each with its `description`, `PLATFORM_WORDS.areaText`, shown under the
+  area's title), `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
   `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
 - **`platform-area-read`** `readPlatformAreaKeys(server, access, memory?)` → the areas the Access may read (the account
   system's `may`; with the page's `PlatformCallMemory`, the page asks none of them again); **`platform-way-read`**
@@ -631,18 +632,22 @@ way)`), and
   The open area's page has its sections' menu gliding to them and marking the one read (`top` holds the timer bar):
   at the end of the page from 1360 px, across its top below. The area's sections show on its own page
   (`/<locale>/<area>`) only; a client's job page (`/<locale>/work/<id>`) lists `WORK_JOB_SECTIONS`, those the page
-  drew; a job's and an item's pages and Home keep their own main heading (no area heading over it).
+  drew; a job's and an item's pages and Home keep their own main heading (no area heading over it). Every
+  other area's heading has its description under it (the area's `description`), above its sections and their menu.
 - **`platform-search`** `searchPlatform(screen, query)` → the search's groups: the actions the account may do whose
   words match (`PLATFORM_SEARCH_ACTIONS`), jobs by number or title (`job-list`, with their client), clients and
   suppliers (`party-list`), leads (`lead-list`), materials (`stock-item-list`) and documents by number
-  (`payment-request-list`), up to 5 of each, every read with the session's Access (a refused one finds nothing);
+  (`payment-request-list`; quotations, `quotation-list`, the newest version, to the job's Money tab), up to 5 of each, every read with the session's Access (a refused one finds nothing);
   `platformSearchSuggestions(screen)` → the actions alone, before anything is typed.
 - **`platform-area`** also `PLATFORM_AREA_GROUPS` and `platformAreaGroups(areas, locale)`: the side menu's groups in
   the reader's language, Home first in the first one with an area (a client's Your Space), empty groups left out.
-  **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
+  **`platform-section`** `PlatformSection({ id, title, description, fallback?, loading, unavailable, … })`: one section
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
-  `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
+  `untitled`: content that is its own titled section (no region around it). Every section says what it is
+  (`description` is required, `null` only with `hideTitle` or `untitled`), and every page's sections list carries
+  each section's `text` beside its `label`; a unit test runs interface-web-library's `checkHeadingDescriptions` over
+  the source, so no titled card or section goes without one. A stored file's link (`/file/…`) never
   prefetches: file-web-library's `FileLink` (`@sharadox/file-web-library/file-link`, for `Button`'s `link`) and
   `isFileAddress(href)` (`@sharadox/file-web-library/file-address`).
 
