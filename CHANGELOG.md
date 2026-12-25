@@ -10,7 +10,11 @@ Then: every area's heading has a sentence saying what the area is for; jobs numb
 
 Then, after the owner's review round: the home shows a client's blocks (What to Do Next, Your Jobs, Your Documents) only to an account linked to a client Party (the screen's new `linkedClient()`), never to staff who merely hold own-work; every section drawn by interface-web-library's `Section`, its Add or primary action in the heading's row (`action`, or `SectionAction` from deep inside: Add Task, Add Approval, Add File, Set Code, Add Item, New Supplier Order, Add Warehouse; Add Note in its card's heading), full width under the line on a phone; empty lists bare and centered, without a card; one heading style per level; a job's Overview no longer repeats its name; Stock's warehouses closed at first, opening to a searchable table of locations with each row's Delete in a More menu; Supplier Orders says its name once. Development's interface 0.5.13 folded in (card buttons share the row on phones): interface 0.6.0-platform-redesign.98.
 
-Development's interface 0.5.12 folded in (a card's actions on one row, open lists above what follows): interface 0.6.0-platform-redesign.91 and the redesigned libraries built on it. Then development's 0.3.62 (below) folded in.
+Development's interface 0.5.12 folded in (a card's actions on one row, open lists above what follows): interface 0.6.0-platform-redesign.91 and the redesigned libraries built on it. Then development's 0.3.62 (below) folded in. Then development's 0.3.63 (below) folded in.
+
+## 0.3.63
+
+interface-web-library 0.5.13 (a card's buttons share the row on phones even when drawn wide) and the libraries pinning it; screenshots kept.
 
 ## 0.3.62
 
