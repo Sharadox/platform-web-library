@@ -34,7 +34,7 @@ function jobColumns(
 ): DataTableColumn<JobSummary>[] {
   return [
     { key: "number", label: say(JOB_WORDS.list.number, locale), cell: (job) => job.number, width: "120px" },
-    { key: "title", label: say(JOB_WORDS.list.title, locale), cell: (job) => job.title },
+    { key: "title", label: say(JOB_WORDS.list.title, locale), cell: (job) => job.title, wrap: true },
     {
       key: "client",
       label: say(JOB_WORDS.list.client, locale),
@@ -172,6 +172,7 @@ export function JobListSection({ locale, perform, states, first, names: firstNam
         words={tableWords(locale)}
         primary="number"
         rowHref={jobHref(locale)}
+        density={filter.density}
         {...(searching ? {} : { loading: paged.loading, sentinel: paged.sentinel })}
         empty={
           <EmptyState

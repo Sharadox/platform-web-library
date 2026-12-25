@@ -12,6 +12,8 @@ export interface JobListFilterValue {
   deadline: boolean;
   /** Only jobs with a priority. */
   priority: boolean;
+  /** The rows' density, remembered on this browser (Compact Rows). */
+  density: "comfortable" | "compact";
 }
 
 export interface JobListFilterProperties {
@@ -19,6 +21,8 @@ export interface JobListFilterProperties {
   perform: PlatformPerform;
   /** Beside the filters (Add Job). */
   add?: ReactNode;
+  /** Before the search (the stage select). */
+  stage?: ReactNode;
   /** The page's sections, which read the filter (`useJobListFilter`). */
   children: ReactNode;
 }

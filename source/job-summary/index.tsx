@@ -100,6 +100,7 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       </Card>
       <Card
         title={say(JOB_WORDS.summary.dates, locale)}
+        description={say(JOB_WORDS.summary.datesText, locale)}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.common.edit, locale)}
@@ -110,6 +111,7 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       </Card>
       <Card
         title={say(JOB_WORDS.summary.address, locale)}
+        description={say(JOB_WORDS.summary.addressText, locale)}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.address.change, locale)}
@@ -140,6 +142,7 @@ export function JobSummary({
   client: clientPromise,
   mayPlan,
   mayWrite,
+  heading = true,
 }: JobSummaryProperties) {
   const job = use(jobPromise);
   const client = use(clientPromise);
@@ -167,9 +170,11 @@ export function JobSummary({
     <div className={styles.summary}>
       <Card>
         <div className={styles.head}>
-          <h1 className={styles.title}>
-            {job.number} · {job.title}
-          </h1>
+          {heading && (
+            <h1 className={styles.title}>
+              {job.number} · {job.title}
+            </h1>
+          )}
           <Values
             rows={[
               ...summaryRows(locale, job, client),

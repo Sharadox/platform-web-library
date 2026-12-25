@@ -1,12 +1,12 @@
 "use client";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { JOB_SECTIONS } from "@sharadox/platform-web-library/job-words";
+import { CommandSearch } from "@sharadox/interface-web-library/command-search";
+import { SideMenu } from "@sharadox/interface-web-library/side-menu";
 import { WORK_JOB_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { glideTo } from "@sharadox/scroll-web-library/glide";
-import { platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
+import { platformAreaGroups, platformAreaOfPath } from "@sharadox/platform-web-library/platform-area";
 import { usePhoneMenu } from "@sharadox/platform-web-library/phone-menu-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import styles from "./index.module.scss";
@@ -20,15 +20,18 @@ const HOLD_MILLISECONDS = 2_500;
 const READING_LINE = 0.3;
 
 /**
- * The pages of one thing in an area (`/<locale>/<segment>/<id>`) and their own sections: a job's page (staff) and a
- * client's job page. Any other page of one thing has no side menu: never its area's list sections.
+ * The pages of one thing in an area (`/<locale>/<segment>/<id>`) and their own sections: a client's job page. Any
+ * other page of one thing has no section menu (a job's page has its parts as tabs): never its area's list sections.
  */
 const THING_SECTIONS: Readonly<Record<string, readonly PlatformPageSection[]>> = {
-  job: JOB_SECTIONS,
   work: WORK_JOB_SECTIONS,
 };
 /** The segments whose pages of one thing draw their own main heading (a job's number, an item's name). */
 const OWN_HEADING = new Set(["job", "item"]);
+/** The areas whose own page draws its main heading (Home greets the reader). */
+const OWN_AREA_HEADING = new Set(["home"]);
+/** Where the side menu remembers whether it is folded, on this browser. */
+const MENU_MEMORY = "platform-side-menu";
 
 /** A click the browser should handle itself (a new tab or window). */
 const ownClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
@@ -38,17 +41,19 @@ const topOf = (element: HTMLElement) =>
   element.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(element).scrollMarginTop) || 0);
 
 /**
- * The platform as an application: what every page keeps on top (the running timer), the areas the account may read
- * across the top (Feed, Jobs, Clients…, then a client's Your Work; while the site's phone menu shows, inside it instead,
- * `usePhoneMenu`, so nothing scrolls sideways on a phone), and the open area as one page, its heading and
- * its sections, with a side menu (sticky beside them; across, on phones) that glides to each, even in the middle of
- * another glide, and marks the one being read as the page scrolls. Put it in a layout: it stays while only the
+ * The platform as an application: a side menu of the areas the account may read, in groups (Work, Clients, Company,
+ * Your Space: `platformAreaGroups`), folding to its icons with tips (remembered on the browser), with the search that
+ * opens anything above it (`search`, and Ctrl+K or Cmd+K); while the site's phone menu shows, both live inside it
+ * instead (`usePhoneMenu`), at full size. Beside it, what every page keeps on top (the running timer), and the open
+ * area as one page, its heading and its sections, with a section menu (sticky beside them; across, on narrower
+ * screens) that glides to each, even in the middle of another glide, and marks the one being read as the page
+ * scrolls. Without any area, nothing but the page (no menu, no line). Put it in a layout: it stays while only the
  * area's page changes, so whatever is open around it stays open. A page inside an area (`/job/12`) is in its area.
  *
  * @example
- * <PlatformShell locale="en" areas={platformAreas({ locale, allowed })} top={<TimerBar … />}>{children}</PlatformShell>
+ * <PlatformShell locale="en" areas={platformAreas({ locale, allowed })} top={<TimerBar … />} search={search}>{children}</PlatformShell>
  */
-export function PlatformShell({ locale, areas, top, children }: PlatformShellProperties) {
+export function PlatformShell({ locale, areas, top, search, suggestions, children }: PlatformShellProperties) {
   const path = usePathname();
   const phone = usePhoneMenu();
   const key = platformAreaOfPath(path);
@@ -71,7 +76,7 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
     ? thingSections.filter((section) => drawn === undefined || drawn.split(" ").includes(section.key))
     : (open?.sections ?? []);
   const sections = open && listed.length > 1 ? listed : [];
-  const heading = open && !(thing && OWN_HEADING.has(segment));
+  const heading = open && !(thing && OWN_HEADING.has(segment)) && !(!thing && OWN_AREA_HEADING.has(open.key));
   const [current, setCurrent] = useState<string | undefined>(sections[0]?.key);
   const keys = sections.map((section) => section.key).join(" ");
   // Another area's sections: the mark starts again on its first.
@@ -171,54 +176,94 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
   };
 
   const label = say(PLATFORM_WORDS.area.main, locale);
-  /** The areas, each a link (`tapped` hears a tap on one: in the phone menu, it closes the menu). */
-  const areaList = (tapped?: () => void) => (
-    <ul>
-      {areas.map((area) => (
-        <li key={area.key}>
-          <Link href={area.href} aria-current={area.key === key ? "page" : undefined} onClick={tapped}>
-            {area.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  const groups = platformAreaGroups(areas, locale).map((group) => ({
+    key: group.key,
+    label: group.label,
+    items: group.areas.map((area) => ({
+      key: area.key,
+      label: area.label,
+      href: area.href,
+      icon: area.icon,
+      current: area.key === key,
+    })),
+  }));
+  const menuWords = {
+    collapse: say(PLATFORM_WORDS.menu.collapse, locale),
+    expand: say(PLATFORM_WORDS.menu.expand, locale),
+  };
+  /** The search that opens anything (only one listens for Ctrl+K: the side menu's, or the phone menu's). */
+  const searchButton = (shortcut: boolean) =>
+    search && (
+      <CommandSearch
+        words={{
+          open: say(PLATFORM_WORDS.search.open, locale),
+          title: say(PLATFORM_WORDS.search.title, locale),
+          placeholder: say(PLATFORM_WORDS.search.placeholder, locale),
+          close: say(PLATFORM_WORDS.search.close, locale),
+          empty: say(PLATFORM_WORDS.search.empty, locale),
+          loading: say(PLATFORM_WORDS.search.loading, locale),
+          results: say(PLATFORM_WORDS.search.results, locale),
+        }}
+        search={(query) => search(query)}
+        suggestions={suggestions ?? []}
+        shortcut={shortcut}
+      />
+    );
+  const menu = groups.length > 0;
 
   return (
-    <div className={styles.shell}>
-      {top}
-      {/* With the site's phone menu showing (a phone), the areas live in it, never scrolling across the page. */}
-      <nav className={styles.areas} aria-label={label} hidden={phone.shown || undefined}>
-        {areaList()}
-      </nav>
-      {phone.slot &&
+    <div className={styles.shell} data-menu={menu || undefined}>
+      {/* With the site's phone menu showing (a phone), the areas live in it, never beside the page. */}
+      {menu && (
+        <aside className={styles.side} hidden={phone.shown || undefined}>
+          <SideMenu
+            label={label}
+            groups={groups}
+            words={menuWords}
+            memory={MENU_MEMORY}
+            top={searchButton(!phone.shown)}
+          />
+        </aside>
+      )}
+      {menu &&
+        phone.slot &&
         createPortal(
-          <nav className={styles.menuAreas} aria-label={label}>
-            {areaList(phone.close)}
-          </nav>,
+          <div className={styles.menuAreas}>
+            <SideMenu
+              label={label}
+              groups={groups}
+              words={menuWords}
+              look="full"
+              onNavigate={phone.close}
+              top={searchButton(false)}
+            />
+          </div>,
           phone.slot,
         )}
-      <div className={styles.body} data-sections={sections.length > 0 || undefined}>
-        {sections.length > 0 && (
-          <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>
-            <ul>
-              {sections.map((section) => (
-                <li key={section.key}>
-                  <a
-                    href={section.href}
-                    aria-current={section.key === current ? "true" : undefined}
-                    onClick={(event) => jump(event, section.key)}
-                  >
-                    {section.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        <div key={key} ref={content} className={styles.content}>
-          {heading && <h1 className={styles.title}>{open.label}</h1>}
-          {children}
+      <div className={styles.main}>
+        {top}
+        <div className={styles.body} data-sections={sections.length > 0 || undefined}>
+          {sections.length > 0 && (
+            <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>
+              <ul>
+                {sections.map((section) => (
+                  <li key={section.key}>
+                    <a
+                      href={section.href}
+                      aria-current={section.key === current ? "true" : undefined}
+                      onClick={(event) => jump(event, section.key)}
+                    >
+                      {section.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          <div key={key} ref={content} className={styles.content}>
+            {heading && <h1 className={styles.title}>{open.label}</h1>}
+            {children}
+          </div>
         </div>
       </div>
     </div>

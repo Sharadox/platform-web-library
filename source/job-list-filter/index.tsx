@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Button } from "@sharadox/interface-web-library/button";
 import { FilterBar } from "@sharadox/interface-web-library/filter-bar";
 import { JOB_WORDS } from "@sharadox/platform-web-library/job-words";
 import { readThrough } from "@sharadox/platform-web-library/job-read";
@@ -11,7 +12,26 @@ import type { JobListFilterProperties, JobListFilterValue } from "@sharadox/plat
 /** How long after the last key the search runs. */
 const SEARCH_WAIT_MILLISECONDS = 300;
 
-const NO_FILTER: JobListFilterValue = { search: "", clientPartyIds: [], deadline: false, priority: false };
+const NO_FILTER: JobListFilterValue = {
+  search: "",
+  clientPartyIds: [],
+  deadline: false,
+  priority: false,
+  density: "comfortable",
+};
+
+/** Where this browser remembers the rows' density. */
+const DENSITY_KEY = "platform-job-density";
+const densityListeners = new Set<() => void>();
+const readDensity = () => (localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable");
+const followDensity = (listener: () => void) => {
+  densityListeners.add(listener);
+  return () => densityListeners.delete(listener);
+};
+const writeDensity = (density: JobListFilterValue["density"]) => {
+  localStorage.setItem(DENSITY_KEY, density);
+  for (const listener of densityListeners) listener();
+};
 const FilterContext = createContext<JobListFilterValue>(NO_FILTER);
 
 /**
@@ -32,7 +52,8 @@ export function useJobListFilter(): JobListFilterValue {
  * @example
  * <JobListFilter locale="en" perform={perform} add={<JobAdd … />}>{sections}</JobListFilter>
  */
-export function JobListFilter({ locale, perform, add, children }: JobListFilterProperties) {
+export function JobListFilter({ locale, perform, add, stage, children }: JobListFilterProperties) {
+  const density = useSyncExternalStore(followDensity, readDensity, () => "comfortable" as const);
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   const [clients, setClients] = useState<{ search: string; ids: string[] }>({ search: "", ids: [] });
@@ -62,12 +83,26 @@ export function JobListFilter({ locale, perform, add, children }: JobListFilterP
       clientPartyIds: search === "" ? [] : clients.ids,
       deadline: chips.includes("deadline"),
       priority: chips.includes("priority"),
+      density,
     }),
-    [clients, search, chips],
+    [clients, search, chips, density],
   );
   return (
     <FilterContext.Provider value={value}>
       <div className={styles.bar}>
+        <div className={styles.top}>
+          {stage}
+          <div className={styles.buttons}>
+            <Button
+              look="secondary"
+              aria-pressed={density === "compact"}
+              onClick={() => writeDensity(density === "compact" ? "comfortable" : "compact")}
+            >
+              {say(JOB_WORDS.stage.compact, locale)}
+            </Button>
+            {add}
+          </div>
+        </div>
         <FilterBar
           className={styles.filters}
           words={{
@@ -86,7 +121,6 @@ export function JobListFilter({ locale, perform, add, children }: JobListFilterP
           selected={chips}
           onSelectedChange={setChips}
         />
-        {add}
       </div>
       {children}
     </FilterContext.Provider>

@@ -29,8 +29,9 @@ export function readThrough(perform: PlatformPerform): JobRead {
 }
 
 /**
- * A page of the jobs in any of several states (Accepted and Booked), one state after the other through `job-list`:
- * the cursor is `<state's place>:<that state's cursor>`, so a state's last page leads to the next state's first.
+ * A page of the jobs in any of several states (the open jobs; Accepted and Booked), every state's page at once
+ * through `job-list`, so a table of several states shows them all from its first page: the cursor holds each state
+ * still to page on with its own cursor (JSON), and a state at its end is asked no more.
  *
  * @example
  * const first = await readJobStatesPage(screen.read, ["accepted", "booked"]);
@@ -41,13 +42,20 @@ export async function readJobStatesPage(
   states: readonly JobState[],
   cursor: string | null = null,
 ): Promise<JobPage> {
-  const [place, ...rest] = cursor === null ? ["0"] : cursor.split(":");
-  const index = Number(place);
-  const own = rest.join(":");
-  const page = await read<JobPage>("job-list", { state: states[index], ...(own ? { cursor: own } : {}) });
-  const nextCursor =
-    page.nextCursor !== null ? `${index}:${page.nextCursor}` : index + 1 < states.length ? `${index + 1}:` : null;
-  return { items: page.items, nextCursor };
+  // The cursor holds each state still to page on with its own cursor ("" for its first page).
+  const going: Record<string, string> =
+    cursor === null ? Object.fromEntries(states.map((state) => [state, ""])) : JSON.parse(cursor);
+  const asked = states.filter((state) => Object.hasOwn(going, state));
+  const pages = await Promise.all(
+    asked.map((state) => read<JobPage>("job-list", { state, ...(going[state] ? { cursor: going[state] } : {}) })),
+  );
+  const next = Object.fromEntries(
+    asked.flatMap((state, index) => (pages[index]!.nextCursor === null ? [] : [[state, pages[index]!.nextCursor]])),
+  );
+  return {
+    items: pages.flatMap((page) => page.items),
+    nextCursor: Object.keys(next).length === 0 ? null : JSON.stringify(next),
+  };
 }
 
 /**

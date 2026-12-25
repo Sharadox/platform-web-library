@@ -55,7 +55,7 @@ function ExportView({
 
   if (known && !known.allowed)
     return (
-      <Card title={text(REPORT_WORDS.export.title)}>
+      <Card title={text(REPORT_WORDS.export.title)} description={text(REPORT_WORDS.description.export)}>
         <p className={styles.hidden}>{text(REPORT_WORDS.export.hidden)}</p>
       </Card>
     );

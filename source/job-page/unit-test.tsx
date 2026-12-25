@@ -12,11 +12,17 @@ import type { JobScreenOptions } from "../test-fixture/job-fixture";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push() {} }) }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", window.location.pathname);
+});
 
 const open = (options: JobScreenOptions = {}) =>
   renderJob(<JobPage screen={createJobScreen(options)} jobId={JOB} currency="EUR" validityDays={30} />);
-const region = (name: string) => screen.queryByRole("region", { name });
+/** A section, in whichever tab it is (the tabs keep every panel drawn, the others hidden). */
+const region = (name: string) => screen.queryByRole("region", { name, hidden: true });
+const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+const panelOf = (name: string) => region(name)!.closest('[role="tabpanel"]')!;
 
 test("declares its sections with the way each needs", () => {
   expect(
@@ -38,9 +44,91 @@ test("declares its sections with the way each needs", () => {
   ]);
 });
 
+test("a manager's job: its number and title the page's one heading, its state beside it; six tabs, Overview open", async () => {
+  await open();
+  const headings = screen.getAllByRole("heading", { level: 1 });
+  expect(headings).toHaveLength(1);
+  expect(headings[0]!.textContent).toContain("2027-0012");
+  expect(headings[0]!.textContent).toContain("Chesterfield sofa");
+  expect(screen.getAllByText("In Progress").length).toBeGreaterThan(0);
+  expect(tabNames()).toEqual(["Overview", "Tasks", "Materials", "Money", "Notes", "History"]);
+  expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
+  expect(panelOf("Summary").hasAttribute("hidden")).toBe(false);
+  expect(panelOf("Quotations").hasAttribute("hidden")).toBe(true);
+  // Overview: the summary, the items and the visits; Money: everything about money; History: what happened.
+  expect(panelOf("Items")).toBe(panelOf("Summary"));
+  expect(panelOf("Visits")).toBe(panelOf("Summary"));
+  for (const name of ["Approvals and Change Orders", "Payments", "Invoices", "Referral"])
+    expect(panelOf(name)).toBe(panelOf("Quotations"));
+  expect(panelOf("Time")).toBe(panelOf("What Happened"));
+});
+
+test("choosing a tab shows its sections, and the address keeps it", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("tab", { name: "Money" }));
+  expect(panelOf("Quotations").hasAttribute("hidden")).toBe(false);
+  expect(panelOf("Summary").hasAttribute("hidden")).toBe(true);
+  expect(window.location.hash).toBe("#money");
+});
+
+test("the main action follows the job's state, the rest under More", async () => {
+  await open();
+  // In progress: the work is in its tasks.
+  expect(screen.getByRole("link", { name: "Open Tasks" }).getAttribute("href")).toBe("#tasks");
+  fireEvent.click(screen.getByRole("button", { name: "More Actions" }));
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+    "Add Note",
+    "Change Address",
+    "Open History",
+  ]);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add Note" }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  expect(screen.getByRole("tab", { name: "Notes" }).getAttribute("aria-selected")).toBe("true");
+  cleanup();
+  window.history.replaceState(null, "", window.location.pathname);
+  await open({ results: { "job-read": { ...JOB_DETAIL, state: "quoted" } } });
+  expect(screen.getByRole("link", { name: "Open Quotations" }).getAttribute("href")).toBe("#money");
+  cleanup();
+  await open({ results: { "job-read": { ...JOB_DETAIL, state: "delivered" } } });
+  expect(screen.getByRole("link", { name: "Request Payment" }).getAttribute("href")).toBe("#money");
+  cleanup();
+  await open({ results: { "job-read": { ...JOB_DETAIL, state: "closed" } } });
+  expect(screen.queryByRole("link", { name: /Open Tasks|Open Quotations|Request Payment/ })).toBeNull();
+});
+
+test("Materials: what each task needs, named by its task, whether it arrived and where it is", async () => {
+  await open();
+  const materials = region("Materials Needed")!;
+  expect(within(materials).getByText("Velvet, Emerald")).toBeTruthy();
+  expect(within(materials).getByText("Upholstery Thread, Green")).toBeTruthy();
+  expect(within(materials).getByText(/Upholstery/, { selector: "h3" })).toBeTruthy();
+  cleanup();
+  await open({ results: { "task-material-list": { items: [], nextCursor: null } } });
+  expect(within(region("Materials Needed")!).getByText("No Materials Yet")).toBeTruthy();
+});
+
+test("History: what happened to the job, newest first, on the company's clock", async () => {
+  await renderJob(
+    <JobPage screen={createJobScreen()} jobId={JOB} currency="EUR" validityDays={30} timeZone="Europe/Lisbon" />,
+  );
+  const history = region("What Happened")!;
+  const entries = within(history).getAllByRole("listitem", { hidden: true });
+  expect(entries.map((entry) => entry.textContent)).toEqual([
+    expect.stringContaining("Task Started"),
+    expect.stringContaining("Quotation Accepted"),
+    expect.stringContaining("Quotation Sent"),
+    expect.stringContaining("Job Created"),
+  ]);
+  expect(entries[0]!.textContent).toContain("14:30");
+  cleanup();
+  await open({ results: { "job-history-read": [] } });
+  expect(within(region("What Happened")!).getByText("Nothing Yet")).toBeTruthy();
+});
+
 test("a manager sees every section, each filled from its operations", async () => {
   await open();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2027-0012");
   expect(within(region("Summary")!).getByText("Ana Margarida Ferreira dos Santos")).toBeTruthy();
   expect(within(region("Items")!).getAllByRole("article")).toHaveLength(3);
   expect(within(region("Job Tasks")!).getByText("Delivery and Installation")).toBeTruthy();
@@ -65,6 +153,8 @@ test("a manufacturer sees the job, its items and tasks and nothing of money; mis
       "referral:read",
       "time-entry:read",
       "price:read",
+      "report:read",
+      "job:write",
     ],
     results: {
       "item-list": redactPrices({ items: ITEMS, nextCursor: null }),
@@ -77,6 +167,10 @@ test("a manufacturer sees the job, its items and tasks and nothing of money; mis
     },
   });
   expect(region("Items")).toBeTruthy();
+  // Nothing of money and no history: their tabs aren't there.
+  expect(tabNames()).toEqual(["Overview", "Tasks", "Materials", "Notes"]);
+  fireEvent.click(screen.getByRole("button", { name: "More Actions" }));
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Add Note"]);
   for (const name of [
     "Quotations",
     "Approvals and Change Orders",
@@ -102,7 +196,7 @@ test("a manufacturer who can't read the client still sees the job's Summary, the
   });
   const summary = region("Summary")!;
   expect(within(summary).queryByText("This job doesn't exist, or your account can't see it.")).toBeNull();
-  expect(within(summary).getByRole("heading", { level: 1 }).textContent).toContain("2027-0012");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2027-0012");
   expect(within(summary).queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
   expect(within(summary).queryByRole("button", { name: "Change Address" })).toBeNull();
 });
@@ -155,6 +249,9 @@ test("an id that isn't a job says so", async () => {
     },
   });
   expect(within(region("Summary")!).getByText("This job doesn't exist, or your account can't see it.")).toBeTruthy();
+  // The heading names no job, and offers nothing to do.
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Job");
+  expect(screen.queryByRole("link", { name: /Open Tasks/ })).toBeNull();
 });
 
 test("reads the job's own lists (its payment requests, invoices, visits and referral), never the client's", async () => {
@@ -173,6 +270,7 @@ test("reads the job's own lists (its payment requests, invoices, visits and refe
 
 test("a job no code brought offers Set Code in its Referral section, to a manager, before acceptance", async () => {
   await open({ results: { "job-referral-read": null, "job-read": { ...JOB_DETAIL, state: "quoted" } } });
+  fireEvent.click(screen.getByRole("tab", { name: "Money" }));
   expect(within(region("Referral")!).getByRole("button", { name: "Set Code" })).toBeTruthy();
 });
 
@@ -216,6 +314,7 @@ test("Payments offers Add Request to an account that may request a payment, due 
       closures={[{ from: today, to: today }]}
     />,
   );
+  fireEvent.click(screen.getByRole("tab", { name: "Money" }));
   fireEvent.click(within(region("Payments")!).getByRole("button", { name: "Add Request" }));
   // Today is closed: due by default the day after.
   expect(region("Payments")!.querySelector<HTMLInputElement>('input[name="dueDate"]')!.value).toBe(after);
@@ -229,7 +328,7 @@ test("Payments offers Add Request to an account that may request a payment, due 
   });
   cleanup();
   await open({ denied: ["payment-request:create"] });
-  expect(within(region("Payments")!).queryByRole("button", { name: "Add Request" })).toBeNull();
+  expect(within(region("Payments")!).queryByRole("button", { name: "Add Request", hidden: true })).toBeNull();
 });
 
 test("follows what others change: the page is read again once the window has the focus back", async () => {
@@ -244,4 +343,37 @@ test("the quotations' numbers carry their code when the screen's numbering style
     <JobPage screen={{ ...createJobScreen(), numberingStyle: "code" }} jobId={JOB} currency="EUR" validityDays={30} />,
   );
   expect(within(region("Quotations")!).getByText(/OR Q2027-0012 · Version 2/)).toBeTruthy();
+});
+
+test("an account without money ways: a quoted job offers no action, and one that may not note sees no More", async () => {
+  await open({
+    denied: [
+      "quotation:read",
+      "approval:read",
+      "payment-request:read",
+      "invoice:read",
+      "referral:read",
+      "report:read",
+      "time-entry:read",
+      "job:write",
+      "assigned-task:write",
+    ],
+    results: { "job-read": { ...JOB_DETAIL, state: "quoted" } },
+  });
+  expect(screen.queryByRole("link", { name: "Open Quotations" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More Actions" })).toBeNull();
+});
+
+test("an event this version doesn't name shows as it is called; a material of a task not listed is named Task", async () => {
+  await open({
+    results: {
+      "job-history-read": [{ event: "job-renamed", subjectId: JOB, at: new Date("2027-01-02T10:00:00Z"), by: null }],
+      "task-list": () => {
+        throw new Error("authorization");
+      },
+    },
+  });
+  expect(within(region("What Happened")!).getByText("job-renamed")).toBeTruthy();
+  const materials = region("Materials Needed")!;
+  expect(within(materials).getAllByText("Task", { selector: "h3" })).toHaveLength(2);
 });

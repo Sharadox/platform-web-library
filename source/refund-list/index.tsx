@@ -85,7 +85,7 @@ function LoadedList({ locale, payments, names }: RefundListProperties) {
         const kind = say(FINANCE_WORDS.refund[entry.kind], locale);
         const { payment } = entry;
         return (
-          <Card key={entry.id} title={name ? `${kind} · ${name}` : kind}>
+          <Card key={entry.id} title={name ? `${kind} · ${name}` : kind} description={null}>
             <div className={styles.entry}>
               <StatusBadge tone={entry.tone}>{entry.state}</StatusBadge>
               <dl className={styles.details}>
@@ -132,7 +132,7 @@ export function RefundList(properties: RefundListProperties) {
   return (
     <Suspense
       fallback={
-        <Card title={say(FINANCE_WORDS.refund.refund, locale)}>
+        <Card title={say(FINANCE_WORDS.refund.refund, locale)} description={null}>
           <div className={styles.entry} aria-busy="true">
             <SkeletonValue width="10ch" label={say(PLATFORM_WORDS.common.loading, locale)} />
             <SkeletonValue width="20ch" />

@@ -40,9 +40,10 @@ afterAll(() => test_.close());
 
 test("staff see the areas their Roles may read, in the menu's order", async () => {
   const rita = await test_.createCaller("rita", { roles: ["worker-test"] });
-  expect(await readPlatformAreaKeys(test_.server, await access(rita))).toEqual(["feed", "scan"]);
+  expect(await readPlatformAreaKeys(test_.server, await access(rita))).toEqual(["home", "feed", "scan"]);
   const office = await test_.createCaller("office", { roles: ["office-test"] });
   expect(await readPlatformAreaKeys(test_.server, await access(office))).toEqual([
+    "home",
     "feed",
     "scan",
     "job",
@@ -78,7 +79,7 @@ test("a client's own areas show only once the account is linked to a Party", asy
     name: "party-link",
     input: { partyId, accountId: eva.accountId },
   });
-  expect(await readPlatformAreaKeys(test_.server, await access(eva))).toEqual(["work", "yourReferral"]);
+  expect(await readPlatformAreaKeys(test_.server, await access(eva))).toEqual(["home", "work", "yourReferral"]);
 });
 
 test("no Access reads no area", async () => {
@@ -89,6 +90,6 @@ test("with a page's memory, the menu's ways are the page's: asked once for both"
   const { createPlatformCallMemory } = await import("@sharadox/platform-web-library/platform-call-memory");
   const rita = await access(await test_.createCaller("rita-memory", { roles: ["worker-test"] }));
   const memory = createPlatformCallMemory();
-  expect(await readPlatformAreaKeys(test_.server, rita, memory)).toEqual(["feed", "scan"]);
+  expect(await readPlatformAreaKeys(test_.server, rita, memory)).toEqual(["home", "feed", "scan"]);
   expect(await memory.ways.get("assigned-task:read")).toEqual({ allowed: true });
 });

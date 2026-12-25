@@ -223,6 +223,56 @@ export const TASKS = [
   task(T(9), null, TYPE.measuring, 1, "finished"),
   task(T(10), null, TYPE.delivery, 2, "blocked", { afterItems: true, requiredTaskIds: [T(9)] }),
 ];
+/** The sofa's upholstery needs velvet still on its way; the armchair's sewing, thread in the workshop. */
+export const TASK_MATERIALS = [
+  {
+    id: "01940000-0000-7000-8000-0000000c0001",
+    taskId: T(4),
+    itemId: SOFA,
+    jobId: JOB,
+    stockItemId: "01940000-0000-7000-8000-0000000c1001",
+    name: "Velvet, Emerald",
+    sku: "VEL-EME-140",
+    unit: "meter",
+    quantity: 14.5,
+    supplierOrderLineId: "01940000-0000-7000-8000-0000000c2001",
+    state: "pending",
+    expectedOn: "2027-01-20",
+    places: [],
+  },
+  {
+    id: "01940000-0000-7000-8000-0000000c0002",
+    taskId: T(6),
+    itemId: ARMCHAIR,
+    jobId: JOB,
+    stockItemId: "01940000-0000-7000-8000-0000000c1002",
+    name: "Upholstery Thread, Green",
+    sku: "THR-GRN",
+    unit: "unit",
+    quantity: 2,
+    supplierOrderLineId: null,
+    state: "in-stock",
+    expectedOn: null,
+    places: [
+      {
+        storageLocationId: "01940000-0000-7000-8000-0000000c3001",
+        warehouseId: "01940000-0000-7000-8000-0000000c4001",
+        warehouseIdentifier: "workshop",
+        code: "F-03",
+        quantity: 12,
+      },
+    ],
+  },
+];
+
+/** What happened to the job (`job-history-read`), newest first. */
+export const HISTORY = [
+  { event: "task-started", subjectId: T(3), at: at("2027-01-06T14:30:00Z"), by: null },
+  { event: "quotation-accepted", subjectId: JOB, at: at("2027-01-03T10:00:00Z"), by: null },
+  { event: "quotation-sent", subjectId: JOB, at: at("2027-01-02T09:15:00Z"), by: null },
+  { event: "job-created", subjectId: JOB, at: at("2027-01-01T09:00:00Z"), by: null },
+];
+
 export const SOFA_TASKS = TASKS.filter((one) => one.itemId === SOFA).map((one) => one.id);
 
 const line = (
@@ -661,6 +711,8 @@ export function jobResults(): Record<string, unknown | ((input: unknown) => unkn
     },
     "job-appointment-list": { items: APPOINTMENTS, nextCursor: null },
     "job-referral-read": REFERRAL,
+    "task-material-list": { items: TASK_MATERIALS, nextCursor: null },
+    "job-history-read": HISTORY,
   };
 }
 

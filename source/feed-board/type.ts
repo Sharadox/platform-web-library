@@ -45,4 +45,6 @@ export interface FeedBoardProperties {
   filter: FeedFilterValue;
   /** Where a job's page is: its id is added after (`/en/job/`). */
   jobHref?: string;
+  /** A home's board: the person's own tasks (no Assigned to Others) without the filters; the full feed unless told. */
+  compact?: boolean;
 }

@@ -196,6 +196,15 @@ test("the feed with its filters: work types, then task types, jobs, named client
   expect(view.last!.jobHref).toBe("/en/job/");
 });
 
+test("compact (a home): the person's own tasks without the filters, and nothing of others'", async () => {
+  await draw({ compact: true });
+  expect(screen.queryByRole("group", { name: "Work Types" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
+  const feed = await view.last!.feed;
+  expect(feed.assignedToOthers).toEqual([]);
+  expect(feed.now.length).toBeGreaterThan(0);
+});
+
 test("work types: chosen ones, or every one, kept in the address; clearing goes back to the person's own", async () => {
   await draw();
   await clickWorkType("Sewing");

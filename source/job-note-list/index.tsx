@@ -49,7 +49,7 @@ export function JobNoteList({ locale, perform, job: jobPromise, notes: signed, m
     } else setOpen(true);
   };
   return (
-    <Card title={say(words.notes, locale)}>
+    <Card title={say(words.notes, locale)} description={say(words.notesText, locale)}>
       <div className={styles.notes}>
         {shown.length === 0 && !saving ? (
           <p className={styles.meta}>{say(words.none, locale)}</p>

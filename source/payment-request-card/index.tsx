@@ -29,7 +29,7 @@ function PricelessCard({
   title?: string;
 }) {
   return (
-    <Card title={title ?? `${say(PAYMENT_WORDS.request.request, locale)} ${request.number}`}>
+    <Card title={title ?? `${say(PAYMENT_WORDS.request.request, locale)} ${request.number}`} description={null}>
       <div className={styles.request}>
         <StatusBadge tone={PAYMENT_REQUEST_TONE[request.state]}>{stateWords(request.state, locale)}</StatusBadge>
         <dl className={styles.details}>

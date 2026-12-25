@@ -20,23 +20,25 @@ test("reads through the site's action: the result, or a rejection with the reaso
   expect(refused).toMatchObject({ reason: "scope", name: "JobReadRefusal", message: "job-delete: scope" });
 });
 
-test("pages several states one after the other, each to its end", async () => {
+test("pages several states together: each state's first page at once, then each on to its end", async () => {
   const pages: Record<string, { items: never[]; nextCursor: string | null }> = {
     "accepted:": { items: [job("a1")], nextCursor: "c:1" },
     "accepted:c:1": { items: [job("a2")], nextCursor: null },
-    "booked:": { items: [job("b1")], nextCursor: null },
+    "booked:": { items: [job("b1")], nextCursor: "d" },
+    "booked:d": { items: [job("b2")], nextCursor: null },
+    "delivered:": { items: [job("d1")], nextCursor: null },
   };
   const read = vi.fn(
     async (_name: string, input: { state: string; cursor?: string }) => pages[`${input.state}:${input.cursor ?? ""}`],
   );
-  const states = ["accepted", "booked"] as const;
+  const states = ["accepted", "booked", "delivered"] as const;
   const first = await readJobStatesPage(read as unknown as JobRead, states);
-  expect(first).toEqual({ items: [job("a1")], nextCursor: "0:c:1" });
+  expect(first.items).toEqual([job("a1"), job("b1"), job("d1")]);
+  expect(read).toHaveBeenCalledTimes(3);
   const second = await readJobStatesPage(read as unknown as JobRead, states, first.nextCursor);
-  expect(second).toEqual({ items: [job("a2")], nextCursor: "1:" });
-  const third = await readJobStatesPage(read as unknown as JobRead, states, second.nextCursor);
-  expect(third).toEqual({ items: [job("b1")], nextCursor: null });
-  expect(read).toHaveBeenLastCalledWith("job-list", { state: "booked" });
+  expect(second).toEqual({ items: [job("a2"), job("b2")], nextCursor: null });
+  expect(read).toHaveBeenLastCalledWith("job-list", { state: "booked", cursor: "d" });
+  expect(read).toHaveBeenCalledTimes(5);
 });
 
 test("names parties once each, leaving out those refused", async () => {

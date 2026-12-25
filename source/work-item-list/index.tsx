@@ -45,7 +45,7 @@ function ItemCard({
   const named = new Map((own ?? []).map((task, index) => [task.id, nameOf(task, index)]));
   const open = (own ?? []).filter((task) => task.state !== "finished" && task.state !== "canceled");
   return (
-    <Card title={item.description}>
+    <Card title={item.description} description={null}>
       <div className={styles.item}>
         <div className={styles.line}>
           {state && (

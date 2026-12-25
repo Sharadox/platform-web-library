@@ -620,13 +620,25 @@ way)`), and
   `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
-- **`platform-shell`** `PlatformShell({ locale, areas, top?, children })`: in the site's layout, the areas across the
-  top (while the site's phone menu shows, inside it instead: `phone-menu-read`'s `usePhoneMenu` finds menu-web-library's
-  toggle, `[data-menu-toggle]`, and the open menu's slot, `[data-menu-slot]`) and the open area's page with its side menu gliding to the sections and marking the one read (`top` holds the
-  timer bar). The area's sections show on its own page (`/<locale>/<area>`) only; a job's page (`/<locale>/job/<id>`)
-  lists `JOB_SECTIONS` and a client's job page (`/<locale>/work/<id>`) `WORK_JOB_SECTIONS`, those the page drew,
-  and a job's and an item's pages keep their own main heading (no area heading over it); any other page of one thing
-  has no side menu. **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
+- **`platform-shell`** `PlatformShell({ locale, areas, top?, search?, suggestions?, children })`: in the site's
+  layout, a side menu of the account's areas in groups (interface-web-library's `SideMenu`: Work, Clients, Company,
+  Your Space; `platformAreaGroups`), foldable to its icons (each named in a tip; remembered on the browser), with the
+  search above it (`CommandSearch`, Ctrl+K or ⌘K: `search` is the site's server action calling `searchPlatform`,
+  `suggestions` the actions offered before typing). While the site's phone menu shows, the menu and the search go into
+  it, full width (`phone-menu-read`'s `usePhoneMenu` finds menu-web-library's toggle, `[data-menu-toggle]`, and the
+  open menu's slot, `[data-menu-slot]`). An account without any area gets no menu at all (no empty frame, no line).
+  The open area's page has its sections' menu gliding to them and marking the one read (`top` holds the timer bar):
+  at the end of the page from 1360 px, across its top below. The area's sections show on its own page
+  (`/<locale>/<area>`) only; a client's job page (`/<locale>/work/<id>`) lists `WORK_JOB_SECTIONS`, those the page
+  drew; a job's and an item's pages and Home keep their own main heading (no area heading over it).
+- **`platform-search`** `searchPlatform(screen, query)` → the search's groups: the actions the account may do whose
+  words match (`PLATFORM_SEARCH_ACTIONS`), jobs by number or title (`job-list`, with their client), clients and
+  suppliers (`party-list`), leads (`lead-list`), materials (`stock-item-list`) and documents by number
+  (`payment-request-list`), up to 5 of each, every read with the session's Access (a refused one finds nothing);
+  `platformSearchSuggestions(screen)` → the actions alone, before anything is typed.
+- **`platform-area`** also `PLATFORM_AREA_GROUPS` and `platformAreaGroups(areas, locale)`: the side menu's groups in
+  the reader's language, Home first in the first one with an area (a client's Your Space), empty groups left out.
+  **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
   `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
@@ -872,16 +884,37 @@ const rendered = await renderQuotationPdf(server, quotationId, transaction); // 
 const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing: "quotation", ...rendered! });
 ```
 
+#### Home
+
+- **`home-page`** `HomePage({ screen, timeZone, now? })` (`/<locale>/home`): each person's start, by what their Roles
+  allow, each part in its own `Suspense`: a greeting on the company's clock and today's date; the business at a
+  glance for an administrator (`staff-access:read`: open jobs, what is owed, new leads, materials to order, each a
+  link: `home-tile-list`'s `HomeTileList`); what needs action for the office (`job:read` or `lead:read`: leads to
+  answer, quotations waiting, payments overdue, materials to order) and today's schedule (`appointment:read`); the
+  workshop's tasks with Start, Hold and Finish (`assigned-task:write` without `job:read`: the feed's `FeedBoard`); a
+  client's what to do next, jobs with their progress and documents (`own-work:read`: `work-entry-read`'s
+  `readWorkEntries`, Your Work's too). A part the account can't see asks nothing; `homeGreeting(now, timeZone)`.
+  `readHomeDestination` sends `/<locale>` there for staff and linked clients.
+
 #### Jobs
 
-- **`job-list-page`** `JobListPage({ screen })` (`/<locale>/job`): Drafts, Quoted, Accepted and Booked, In Progress,
-  Delivered, Closed and Canceled, each a paged list (`job-list` by state, `party-read` for the clients' names), with a
-  search by number, title or client (`party-list` of clients) and filters by deadline and priority; Add Job
+- **`job-list-page`** `JobListPage({ screen, stage? })` (`/<locale>/job`): one paged table of jobs (`job-list` by
+  state, every state of the stage at once: `readJobStatesPage`; `party-read` for the clients' names), the open jobs
+  first; a stage select (`job-list-stage`'s `JobListStageSelect`, `?stage=` in the address: Drafts, Quoted, Accepted
+  and Booked, In Progress, Delivered, Closed, Canceled, `JOB_LIST_STAGES`), a search by number, title or client
+  (`party-list` of clients), filters by deadline and priority, Compact Rows (remembered on the browser) and Add Job
   (`job-add`: choose a client, each shown by its name and, on a line of its own, its email, breaking only after "+" and
-  "@" and before "."; type a title, `job-create`, then open it). An account that reads only open jobs
-  (`open-job:read`, the workshop) sees Accepted and Booked, In Progress and Delivered, each asking for its own open
-  state. `JOB_LIST_GROUPS`, `JOB_LIST_SECTIONS` (with the way each needs).
-- **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone?, closures? })` (`/<locale>/job/<jobId>`, showing the number): Summary
+  "@" and before "."; type a title, `job-create`, then open it). The table sorts by deadline or priority and stacks
+  each job as a card on phones. An account that reads only open jobs (`open-job:read`, the workshop) chooses among
+  the open stages, each asking for its own open states.
+- **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone?, closures? })` (`/<locale>/job/<jobId>`):
+  one panel (`job-detail`'s `JobDetail` on interface-web-library's `DetailPanel`): a header with Every Job, the number
+  and title as the heading, the state, the client, the main action of the job's state (Open Quotations, Open Tasks,
+  Request Payment, each a jump to its tab) and More Actions (Add Note, Change Address, Open History); then the tabs
+  Overview (Summary, Items, Visits), Tasks (Job Tasks), Materials (`job-material-list`: what each task needs, whether
+  it arrived, where it is kept), Money (Quotations, Approvals, Payments, Invoices, Referral), Notes and History
+  (`job-history`: `job-history-read`, newest first, with `report:read`; Time), Money and History only for an account
+  that may see something in them, the chosen tab kept in the address (`#money`). The sections: Summary
   (`job-summary`: client (left out for an account that can't read it), state, progress; dates and priority editable with
   `priority:write`, the estimate with `job:write`; the address with Change Address, `job-address-panel`: one of the
   client's or another typed, `job-update` or `job-address-add`), the job's notes with their authors (`job-note-list`

@@ -29,6 +29,8 @@ export interface JobSummaryProperties {
   mayPlan: Promise<boolean>;
   /** Whether it may change the job (`job:write`: the estimated finish). */
   mayWrite: Promise<boolean>;
+  /** Whether it draws the number and title as the page's heading (a page with its own header, the job's `JobDetail`, says no); yes unless told. */
+  heading?: boolean;
 }
 
 export interface JobSummaryFallbackProperties {

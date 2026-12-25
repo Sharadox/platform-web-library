@@ -69,7 +69,7 @@ const security = () => (
   </PlatformShell>
 );
 
-test("the areas across the top, the area's heading, and its sections to jump to", () => {
+test("the areas in the side menu's groups, the area's heading, and its sections to jump to", () => {
   path = "/en/feed";
   render(security());
   const areas = screen.getByRole("navigation", { name: "Platform" });
@@ -78,6 +78,13 @@ test("the areas across the top, the area's heading, and its sections to jump to"
       .getAllByRole("link")
       .map((link) => link.textContent),
   ).toEqual(["Feed", "Jobs", "Stock", "Your Work"]);
+  expect(
+    within(areas)
+      .getAllByRole("list")
+      .map((list) => list.getAttribute("aria-label")),
+  ).toEqual(["Work", "Company", "Your Space"]);
+  // The menu folds to its icons, remembered on this browser.
+  expect(screen.getByRole("button", { name: "Collapse the Menu" })).toBeTruthy();
   expect(within(areas).getByRole("link", { name: "Feed" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Feed");
   expect(screen.getByText("Timer running")).toBeTruthy();
@@ -252,7 +259,7 @@ test("moving to another area marks its first section", () => {
   expect(within(menu).getByRole("link", { name: "Items" }).getAttribute("aria-current")).toBe("true");
 });
 
-test("a job's page: its own sections in the side menu (those it draws), never the job list's, and no Jobs heading", () => {
+test("a job's page: its parts are its own tabs (no section menu, never the job list's), and no Jobs heading", () => {
   path = "/en/job/018f0000-0000-7000-8000-000000000012";
   const sections = {
     job: [
@@ -274,16 +281,7 @@ test("a job's page: its own sections in the side menu (those it draws), never th
       </Section>
     </PlatformShell>,
   );
-  const menu = screen.getByRole("navigation", { name: "On This Page" });
-  expect(
-    within(menu)
-      .getAllByRole("link")
-      .map((link) => [link.textContent, link.getAttribute("href")]),
-  ).toEqual([
-    ["Summary", "#summary"],
-    ["Items", "#items"],
-    ["Payments", "#payments"],
-  ]);
+  expect(screen.queryByRole("navigation", { name: "On This Page" })).toBeNull();
   // The page's own heading (the job's number) is its only one.
   expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Job 2027-0012"]);
 });
@@ -351,7 +349,7 @@ test("an item's page and another thing's page: no side menu, never their area's 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Stock");
 });
 
-test("with the site's phone menu showing, the areas live in it, not across the page; a tap on one closes the menu", async () => {
+test("with the site's phone menu showing, the areas and the search live in it, not beside the page; a tap closes the menu", async () => {
   path = "/en/feed";
   const toggle = document.createElement("button");
   toggle.setAttribute("data-menu-toggle", "");
@@ -360,8 +358,8 @@ test("with the site's phone menu showing, the areas live in it, not across the p
   toggle.addEventListener("click", close);
   document.body.append(toggle);
   render(security());
-  // The toggle shows: the page's row of areas hides (it would scroll sideways).
-  const row = document.querySelector<HTMLElement>('nav[aria-label="Platform"]')!;
+  // The toggle shows: the side menu hides (a phone has no room beside the page).
+  const row = document.querySelector<HTMLElement>('nav[aria-label="Platform"]')!.closest("aside")!;
   expect(row.hidden).toBe(true);
   // The menu opens, with its slot: the areas come into it.
   const slot = document.createElement("div");
@@ -375,6 +373,8 @@ test("with the site's phone menu showing, the areas live in it, not across the p
       .map((link) => link.textContent),
   ).toEqual(["Feed", "Jobs", "Stock", "Your Work"]);
   expect(within(inMenu).getByRole("link", { name: "Feed" }).getAttribute("aria-current")).toBe("page");
+  // No folding inside the phone's menu.
+  expect(within(slot).queryByRole("button", { name: "Collapse the Menu" })).toBeNull();
   fireEvent.click(within(inMenu).getByRole("link", { name: "Jobs" }));
   expect(close).toHaveBeenCalledTimes(1);
   // The toggle hidden again (a wider screen): the row is back, and the menu's copy goes with its slot.
@@ -383,4 +383,75 @@ test("with the site's phone menu showing, the areas live in it, not across the p
   expect(row.hidden).toBe(false);
   expect(screen.getAllByRole("navigation", { name: "Platform" })).toHaveLength(1);
   toggle.remove();
+});
+
+test("no area at all: no menu and nothing drawn before the page (never a line separating nothing)", () => {
+  path = "/en/feed";
+  const { container } = render(
+    <PlatformShell locale="en" areas={[]}>
+      <p>Signed out</p>
+    </PlatformShell>,
+  );
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(container.querySelector("aside")).toBeNull();
+  const shell = container.firstElementChild!;
+  expect(shell.hasAttribute("data-menu")).toBe(false);
+  expect(screen.getByText("Signed out")).toBeTruthy();
+});
+
+test("Home draws its own heading: the shell adds none", () => {
+  path = "/en/home";
+  render(
+    <PlatformShell locale="en" areas={platformAreas({ locale: "en", allowed: ["home", ...ALLOWED] })}>
+      <h1>Good Morning</h1>
+    </PlatformShell>,
+  );
+  expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Good Morning"]);
+  expect(
+    within(screen.getByRole("navigation", { name: "Platform" }))
+      .getByRole("link", { name: "Home" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+});
+
+test("the search: a button above the menu (and Ctrl+K) opens it, the actions suggested, what is typed asked", async () => {
+  path = "/en/feed";
+  const search = vi.fn(async () => [
+    { key: "job", label: "Jobs", results: [{ key: "1", label: "Job 2026/1", href: "/en/job/1" }] },
+  ]);
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  render(
+    <PlatformShell
+      locale="en"
+      areas={platformAreas({ locale: "en", allowed: ALLOWED })}
+      search={search}
+      suggestions={[{ key: "action", label: "Actions", results: [{ key: "add", label: "Add Job", href: "/en/job" }] }]}
+    >
+      <p />
+    </PlatformShell>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Search/ }));
+  expect(screen.getByRole("option", { name: "Add Job" })).toBeTruthy();
+  fireEvent.change(screen.getByRole("combobox", { name: "Search Everything" }), { target: { value: "2026/1" } });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200);
+  });
+  expect(search).toHaveBeenCalledWith("2026/1");
+  expect(screen.getByRole("option", { name: "Job 2026/1" })).toBeTruthy();
+});
+
+test("the search without suggestions offers nothing before anything is typed", () => {
+  path = "/en/feed";
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  render(
+    <PlatformShell locale="en" areas={platformAreas({ locale: "en", allowed: ALLOWED })} search={async () => []}>
+      <p />
+    </PlatformShell>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Search/ }));
+  expect(screen.queryAllByRole("option")).toHaveLength(0);
 });
