@@ -2,12 +2,12 @@ import { sql, type Kysely } from "kysely";
 import { readAccountLanguage } from "@sharadox/account-web-library/account-language";
 import { createApplicationCommunication } from "@sharadox/account-web-library/communication";
 import { isCommunicationEnabled } from "@sharadox/account-web-library/communication-disabled";
-import type { Way } from "@sharadox/account-web-library/way/type";
 import { readAppointment } from "@sharadox/schedule-web-library/appointment-read";
 import { createMoney } from "@sharadox/money-web-library/money";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { pickCompanyLocale } from "@sharadox/platform-web-library/company-locale-pick";
 import { createEmailFormat } from "@sharadox/platform-web-library/email-format";
+import { staffCommunicationRoles } from "@sharadox/platform-web-library/staff-communication-role";
 import { readPlatformApplicationId } from "@sharadox/platform-web-library/platform-application-read";
 import { writePlatformEmail } from "@sharadox/platform-web-library/platform-email-write";
 import type { EmailValues, PlatformStaffIdentifier } from "@sharadox/platform-web-library/email-words/type";
@@ -15,27 +15,18 @@ import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-d
 import type { PlatformMessage } from "@sharadox/platform-web-library/platform-message/type";
 import type { PlatformServer } from "@sharadox/platform-web-library/platform-server/type";
 
-/** Who each staff Communication is for (the Roles holding one of these Actions' ways), and the page it opens. */
-const STAFF: Readonly<Record<PlatformStaffIdentifier, { access: [string, Way][]; page: string }>> = {
-  "job-accepted": { access: [["job", "write"]], page: "job" },
-  "slot-chosen": { access: [["appointment", "write"]], page: "schedule" },
-  "material-arrived": {
-    access: [
-      ["stock", "write"],
-      ["supplier-order", "write"],
-    ],
-    page: "feed",
-  },
-  // Invoices are made, never edited: the Roles making them hear of a failure (the Action has no write).
-  "invoice-failed": { access: [["invoice", "create"]], page: "finance" },
-  // A document to make in the invoicing program and record (a provider that can't issue): the same Roles.
-  "invoice-queued": { access: [["invoice", "create"]], page: "finance#to-invoice" },
-  // The Roles recording payments (Finance) answer a dispute.
-  "dispute-opened": { access: [["payment", "create"]], page: "finance" },
-  "lead-created": { access: [["lead", "write"]], page: "lead" },
-  "approval-answered": { access: [["approval", "write"]], page: "job" },
-  "task-ready": { access: [], page: "feed" },
-  "party-link-ambiguous": { access: [["client", "write"]], page: "client" },
+/** The page each staff Communication opens. */
+const PAGE: Readonly<Record<PlatformStaffIdentifier, string>> = {
+  "job-accepted": "job",
+  "slot-chosen": "schedule",
+  "material-arrived": "feed",
+  "invoice-failed": "finance",
+  "invoice-queued": "finance#to-invoice",
+  "dispute-opened": "finance",
+  "lead-created": "lead",
+  "approval-answered": "job",
+  "task-ready": "feed",
+  "party-link-ambiguous": "client",
 };
 
 /** The platform Roles (never `index`, every account's) a message concerns: a ready task's type's, else by Action. */
@@ -49,11 +40,7 @@ async function readRoleIds(server: PlatformServer, database: Kysely<PlatformData
       .execute();
     return rows.map((row) => row.role_id);
   }
-  const { access } = STAFF[message.identifier as PlatformStaffIdentifier];
-  const identifiers = server.configuration.roles
-    .filter((role) => role.identifier !== "index")
-    .filter((role) => access.some(([action, way]) => role.actions[action]?.includes(way)))
-    .map((role) => role.identifier);
+  const identifiers = staffCommunicationRoles(server.configuration)[message.identifier as PlatformStaffIdentifier];
   if (identifiers.length === 0) return [];
   const rows = await database
     .selectFrom("role_link")
@@ -114,7 +101,7 @@ async function readValues(
 
 /**
  * Tells staff what happened (a `PlatformStaffIdentifier`): every account holding one of the platform Roles it concerns
- * (a ready task's type's Roles; otherwise the Roles whose Actions it is about, as `STAFF` declares) gets it in its bell
+ * (a ready task's type's Roles; otherwise the Roles whose Actions it is about, as `STAFF_COMMUNICATION_ACCESS` declares) gets it in its bell
  * in the platform's Application (`createApplicationCommunication`, which keeps it out where the account turned it off),
  * and by email at each of its Contacts where it didn't turn it off, in its language, leading to the page it concerns.
  * Answers how many accounts were told.
@@ -165,7 +152,7 @@ export async function sendStaffCommunication(
     if (contacts.addresses.length === 0) continue;
     const { locale } = contacts;
     const values = await readValues(server, database, message, locale);
-    const { page } = STAFF[identifier];
+    const page = PAGE[identifier];
     const path = page === "job" && values.number ? `job/${values.number}` : page;
     const written = writePlatformEmail(configuration, {
       identifier,
