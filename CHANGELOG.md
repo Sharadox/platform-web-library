@@ -8,6 +8,8 @@ The platform as an application: a grouped, foldable side menu with the search (C
 
 Then: every area's heading has a sentence saying what the area is for; jobs numbered as a running count everywhere (Job 1012) and documents as 2027/12; a job's header clamped to two lines, Overview with the whole title and Dates and Priority its own card; the Money tab without cards inside cards (Add Request and Record Payment on the heading's line, secondary Cancel Request and Refund, the amounts in one row); a task's Start, Hold and Finish in one row at the end of its card; More Actions' Add Note and Change Address in their own dialogs; History says who did each thing (job-history-read's byName); the search finds quotations by number; distinct tones for Accepted, Booked and In Progress; an item's task strip goes one task under another on a phone; small actions are secondary buttons, never bare words; a tax rate's Delete beside its Edit; stock-web-library 0.2.0 and party-web-library 0.4.0 keep their cards' actions on the heading's line (the items table no longer cut, Print Labels and Delete above a warehouse's shelves, Add Note above the notes).
 
+Development's interface 0.5.12 folded in (a card's actions on one row, open lists above what follows): interface 0.6.0-platform-redesign.91 and the redesigned libraries built on it.
+
 ## 0.3.61
 
 One copy of each library: account 0.31.13-development.317.
