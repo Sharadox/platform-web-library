@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.64
+
+account-web-library 0.31.16: Communications' Email columns show the address on one line with a tip; Access details one grid, stacked on phones.
+
 ## 0.3.63
 
 interface-web-library 0.5.13 (a card's buttons share the row on phones even when drawn wide) and the libraries pinning it; screenshots kept.
