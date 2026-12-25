@@ -62,20 +62,11 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-/** Buttons side by side, each breaking its words on a narrow phone rather than reaching past its card. */
+/**
+ * Buttons side by side (on an interface `ButtonGroup` with `wrap`), at the start, over the card's width: on as many
+ * rows as they need, each keeping its words on one line; too narrow for one alone, they show only their icons.
+ */
 @mixin button-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
   width: 100%;
-  > * {
-    max-width: 100%;
-    height: auto;
-    white-space: normal;
-    text-align: center;
-  }
-  > * :global(span) {
-    white-space: normal;
-  }
 }

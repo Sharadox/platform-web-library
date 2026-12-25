@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, use, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
+import { ButtonGroup } from "@sharadox/interface-web-library/button-group";
 import { Card } from "@sharadox/interface-web-library/card";
 import { Select } from "@sharadox/interface-web-library/select";
 import { useToast } from "@sharadox/interface-web-library/toast";
@@ -207,13 +208,13 @@ function ExportView({
           onChange={setMonth}
           disabled={may === undefined}
         />
-        <div className={styles.actions}>
+        <ButtonGroup wrap className={styles.actions}>
           {(may?.saft ?? true) && button("saft", text(FINANCE_WORDS.export.saft), exportSaft, "primary")}
           {(may?.documents ?? true) &&
             button("documents", text(FINANCE_WORDS.export.invoiceCsv), exportDocuments, "secondary")}
           {(may?.payments ?? true) &&
             button("payments", text(FINANCE_WORDS.export.paymentCsv), exportPayments, "secondary")}
-        </div>
+        </ButtonGroup>
       </div>
     </Card>
   );

@@ -130,6 +130,8 @@ test("an administrator: the business at a glance, then what needs action and the
   const tile = (name: string) => within(glance).getByRole("link", { name: new RegExp(name) });
   expect(tile("Open Jobs").textContent).toContain("100+");
   expect(tile("Open Jobs").getAttribute("href")).toBe("/en/job");
+  // A tile is a card drawn as a link (its line may take two lines), never a button whose words must keep one.
+  expect(tile("Open Jobs").hasAttribute("data-card")).toBe(true);
   expect(tile("Owed to the Company").textContent).toMatch(/€/);
   expect(tile("New Leads").textContent).toContain("3");
   expect(tile("Materials to Order").textContent).toContain("2");

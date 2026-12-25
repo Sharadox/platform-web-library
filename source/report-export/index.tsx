@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, use, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
+import { ButtonGroup } from "@sharadox/interface-web-library/button-group";
 import { Card } from "@sharadox/interface-web-library/card";
 import { Select } from "@sharadox/interface-web-library/select";
 import { useToast } from "@sharadox/interface-web-library/toast";
@@ -82,10 +83,10 @@ function ExportView({
           onChange={setMonth}
           disabled={known === undefined}
         />
-        <div className={styles.actions}>
+        <ButtonGroup wrap className={styles.actions}>
           {MONTHLY.map((which) => button(which, () => run(which, monthSpan(month))))}
           {button("profit", () => run("profit", { jobIds: known!.jobIds }), known?.jobIds.length === 0)}
-        </div>
+        </ButtonGroup>
       </div>
     </Card>
   );

@@ -109,3 +109,10 @@ test("without a save given, the file downloads in the browser", async () => {
   expect(click).toHaveBeenCalledOnce();
   vi.restoreAllMocks();
 });
+
+test("its download buttons are a button group: their words never wrap, and too narrow they show only their icons", async () => {
+  await draw(vi.fn<PlatformPerform>());
+  const group = screen.getByRole("button", { name: "Download Payments" }).closest("[data-button-group]")!;
+  expect(group).not.toBeNull();
+  expect(group.hasAttribute("data-wrap")).toBe(true);
+});

@@ -16,7 +16,7 @@ function Tile({ tile, look }: { tile: HomeTile; look: HomeTileListProperties["lo
 function Drawn({ tile, look, value }: { tile: HomeTile; look: HomeTileListProperties["look"]; value: ReactNode }) {
   return (
     <li>
-      <Link href={tile.href} className={styles.tile} data-zero={value === "0" || undefined}>
+      <Link href={tile.href} className={styles.tile} data-card="" data-zero={value === "0" || undefined}>
         {look === "figure" ? (
           <>
             <span className={styles.label}>{tile.label}</span>
@@ -38,7 +38,7 @@ function Drawn({ tile, look, value }: { tile: HomeTile; look: HomeTileListProper
 }
 
 /**
- * A home's figures, each a link to where it is dealt with: large figures side by side (`figure`: the business at a
+ * A home's figures, each a link to where it is dealt with (a card drawn as a link, marked `data-card`): large figures side by side (`figure`: the business at a
  * glance) or one line each with its count first (`row`: what needs action). Each figure streams in on its own, a
  * skeleton its size meanwhile; one the account can't see (null) leaves its tile out.
  *

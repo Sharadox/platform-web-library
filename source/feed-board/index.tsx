@@ -186,7 +186,7 @@ function TaskMaterials({
 
 /**
  * The person's feed with its filters, in the browser: the work types (by default the person's own, chosen ones or
- * Every Work Type, and a line saying which the feed shows), then one filter bar (task types, the jobs and named
+ * Every Work Type, and a line saying which the feed shows; the ones shown are the chips on, filled, `aria-pressed`), then one filter bar (task types, the jobs and named
  * clients seen in the feed, people, Urgent, Higher and Lower Priority) and the deadline's date range, kept in the
  * address (`router.replace`, so the page reads `feed-read` again with them; the feed shows busy meanwhile); the
  * deadline and Lower Priority, which the operation lacks, narrow here at once. Then the work library's `FeedView`
@@ -289,6 +289,16 @@ export function FeedBoard({
     })),
   ];
   const line = workTypeLine(answer, given, locale);
+  // The work types shown are the chips on: the chosen ones, Every Work Type, or by default those feed-read answered
+  // (the person's own, or every one), never none while the line names them. Clear shows only for a choice.
+  const chosen = filter.everyWorkType || filter.workTypeIds.length > 0;
+  const workTypesOn = filter.everyWorkType
+    ? [EVERY]
+    : chosen
+      ? filter.workTypeIds
+      : answer.workTypeIds === null
+        ? [EVERY]
+        : (answer.workTypeIds ?? []);
 
   /**
    * A change through the registry, as the work library's screens take its answer; the page's data read again once
@@ -329,8 +339,11 @@ export function FeedBoard({
               filtersClear: FEED_WORDS.filter.ownWorkTypes[locale],
             }}
             chips={workTypeChips}
-            selected={filter.everyWorkType ? [EVERY] : filter.workTypeIds}
-            onSelectedChange={(selected) => change(workTypesOf(selected, filter))}
+            selected={workTypesOn}
+            clearable={chosen}
+            onSelectedChange={(selected) =>
+              change(workTypesOf(selected, { ...filter, everyWorkType: workTypesOn.includes(EVERY) }))
+            }
           />
           {line ? <p className={styles.line}>{line}</p> : null}
           {/* A native disclosure (plain HTML on purpose: keyboard, screen readers and find-in-page work unaided). */}

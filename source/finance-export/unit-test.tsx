@@ -194,3 +194,10 @@ test("a failure without an answer says the generic words", async () => {
   await press("Download SAF-T");
   expect(screen.getByText("That didn't work. Please try again.")).toBeTruthy();
 });
+
+test("its download buttons are a button group: their words never wrap, and too narrow they show only their icons", async () => {
+  await draw(vi.fn<PlatformPerform>());
+  const group = screen.getByRole("button", { name: "Download SAF-T" }).closest("[data-button-group]")!;
+  expect(group).not.toBeNull();
+  expect(group.hasAttribute("data-wrap")).toBe(true);
+});
