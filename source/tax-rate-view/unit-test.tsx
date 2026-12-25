@@ -151,6 +151,10 @@ test("Delete takes a rate away at once, with a loader, and puts it back with the
   await draw(testWorkConfiguration(), true, perform);
   // The default rate is never offered for deletion.
   expect(within(card("Standard")).queryByRole("button", { name: "Delete" })).toBeNull();
+  // Delete sits beside Edit, one group of actions on the card (never one in the head and one in the body).
+  const remove = within(card("Reduced")).getByRole("button", { name: "Delete" });
+  const edit = within(card("Reduced")).getByRole("button", { name: "Edit" });
+  expect(remove.parentElement).toBe(edit.parentElement);
   await act(async () => fireEvent.click(within(card("Reduced")).getByRole("button", { name: "Delete" })));
   expect(perform).toHaveBeenCalledWith("tax-rate-delete", { identifier: "reduced-6" });
   expect(card("Reduced").getAttribute("aria-busy")).toBe("true");

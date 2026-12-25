@@ -136,9 +136,16 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
                         <StatusBadge tone="accent">{say(CONFIGURATION_WORDS.field.default, locale)}</StatusBadge>
                       ),
                     }
-                  : may
+                  : {})}
+              >
+                <EditablePanel
+                  words={panelWords(locale)}
+                  label={say(CONFIGURATION_WORDS.field.rate, locale)}
+                  view={writeRate(rate.basisPoints, locale)}
+                  {...(may ? {} : { editButton: () => null })}
+                  {...(may && rate.identifier !== defaultTaxRate
                     ? {
-                        action: (
+                        extra: (
                           <Button
                             look="secondary"
                             icon="trash"
@@ -151,12 +158,6 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
                         ),
                       }
                     : {})}
-              >
-                <EditablePanel
-                  words={panelWords(locale)}
-                  label={say(CONFIGURATION_WORDS.field.rate, locale)}
-                  view={writeRate(rate.basisPoints, locale)}
-                  {...(may ? {} : { editButton: () => null })}
                   refusalField={placeRefusal(locale, RATE_REFUSALS)}
                   fields={(_saved, errorOn) => rateField(locale, errorOn("percentage"), rate.basisPoints)}
                   onSave={(form) =>
