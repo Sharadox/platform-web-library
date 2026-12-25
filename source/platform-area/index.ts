@@ -29,7 +29,7 @@ export const PLATFORM_AREA_GROUPS: readonly PlatformAreaGroupDefinition[] = [
  */
 export const PLATFORM_AREAS: readonly PlatformAreaDefinition[] = [
   { key: "home", segment: "home", read: [], group: "work", icon: "home" },
-  { key: "feed", segment: "feed", read: [{ action: "assigned-task", way: "read" }], group: "work", icon: "check" },
+  { key: "feed", segment: "feed", read: [{ action: "assigned-task", way: "read" }], group: "work", icon: "bolt" },
   {
     key: "scan",
     segment: "scan",

@@ -170,14 +170,20 @@ export function JobSummary({
     <div className={styles.summary}>
       <Card>
         <div className={styles.head}>
-          {heading && (
+          {heading ? (
             <h1 className={styles.title}>
               {job.number} · {job.title}
             </h1>
+          ) : (
+            // Under a detail's header, whose title is cut at two lines: the whole of it, once.
+            <p className={styles.whole}>
+              {job.number} · {job.title}
+            </p>
           )}
           <Values
             rows={[
-              ...summaryRows(locale, job, client),
+              // The header already shows the client and the state.
+              ...(heading ? summaryRows(locale, job, client) : []),
               ...(job.canceledReason
                 ? [[say(JOB_WORDS.summary.canceledReason, locale), job.canceledReason] as [string, ReactNode]]
                 : []),
@@ -193,56 +199,64 @@ export function JobSummary({
           )}
         </div>
       </Card>
-      <EditablePanel
-        words={panelWords(locale)}
-        label={say(JOB_WORDS.summary.dates, locale)}
-        view={<Values rows={planRows(locale, job)} />}
-        editButton={({ onClick, ...button }) => (
-          <Button {...button} disabled={!plan} onClick={onClick}>
-            {say(JOB_WORDS.common.edit, locale)}
-          </Button>
-        )}
-        fields={
-          <div className={styles.fields}>
-            <DateField
-              label={say(JOB_WORDS.summary.start, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="start"
-              defaultValue={job.startOn ?? ""}
-            />
-            <DateField
-              label={say(JOB_WORDS.summary.deadline, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="deadline"
-              defaultValue={job.deadlineOn ?? ""}
-            />
-            <DateField
-              label={say(JOB_WORDS.summary.estimate, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="estimate"
-              defaultValue={job.finishEstimateOn ?? ""}
-              disabled={!write}
-            />
-            <NumberField
-              label={say(JOB_WORDS.summary.priority, locale)}
-              words={{
-                decrease: say(JOB_WORDS.common.decrease, locale),
-                increase: say(JOB_WORDS.common.increase, locale),
-              }}
-              name="priority"
-              defaultValue={job.priority}
-              min={-1000}
-              max={1000}
-              hint={say(JOB_WORDS.summary.priorityHint, locale)}
-            />
-          </div>
-        }
-        onSave={onSave}
-      />
-      {client && <JobAddressPanel locale={locale} perform={perform} job={job} client={client} mayWrite={write} />}
+      <Card>
+        <EditablePanel
+          titled
+          note={say(JOB_WORDS.summary.datesText, locale)}
+          words={panelWords(locale)}
+          label={say(JOB_WORDS.summary.dates, locale)}
+          view={<Values rows={planRows(locale, job)} />}
+          editButton={({ onClick, ...button }) => (
+            <Button {...button} disabled={!plan} onClick={onClick}>
+              {say(JOB_WORDS.common.edit, locale)}
+            </Button>
+          )}
+          fields={
+            <div className={styles.fields}>
+              <DateField
+                label={say(JOB_WORDS.summary.start, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="start"
+                defaultValue={job.startOn ?? ""}
+              />
+              <DateField
+                label={say(JOB_WORDS.summary.deadline, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="deadline"
+                defaultValue={job.deadlineOn ?? ""}
+              />
+              <DateField
+                label={say(JOB_WORDS.summary.estimate, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="estimate"
+                defaultValue={job.finishEstimateOn ?? ""}
+                disabled={!write}
+              />
+              <NumberField
+                label={say(JOB_WORDS.summary.priority, locale)}
+                words={{
+                  decrease: say(JOB_WORDS.common.decrease, locale),
+                  increase: say(JOB_WORDS.common.increase, locale),
+                }}
+                name="priority"
+                defaultValue={job.priority}
+                min={-1000}
+                max={1000}
+                hint={say(JOB_WORDS.summary.priorityHint, locale)}
+              />
+            </div>
+          }
+          onSave={onSave}
+        />
+      </Card>
+      {client && (
+        <Card>
+          <JobAddressPanel locale={locale} perform={perform} job={job} client={client} mayWrite={write} />
+        </Card>
+      )}
     </div>
   );
 }

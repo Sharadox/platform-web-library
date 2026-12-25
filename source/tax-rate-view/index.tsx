@@ -140,7 +140,7 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
                     ? {
                         action: (
                           <Button
-                            look="plain"
+                            look="secondary"
                             icon="trash"
                             pending={pending}
                             pendingLabel={say(CONFIGURATION_WORDS.action.deleting, locale)}

@@ -99,6 +99,8 @@ export const JOB_WORDS = {
   },
   history: {
     title: { en: "What Happened", pt: "O Que Aconteceu" },
+    by: { en: "By", pt: "Por" },
+    bySystem: { en: "Automatically", pt: "Automaticamente" },
     description: {
       en: "Everything done on this job, newest first: quotations, tasks, payments, visits and more.",
       pt: "Tudo o que foi feito neste trabalho, do mais recente: orçamentos, tarefas, pagamentos, visitas e mais.",
@@ -352,7 +354,6 @@ export const JOB_WORDS = {
       en: "Add the items and their prices below, then send the first version.",
       pt: "Adicione as peças e os preços abaixo e envie a primeira versão.",
     },
-    editor: { en: "Lines and Prices", pt: "Linhas e Preços" },
     actionsFor: { en: "Actions for Quotation", pt: "Ações do Orçamento" },
   },
   approval: {

@@ -32,7 +32,7 @@ test("one card per entry, with its state, details, amount and button", async () 
   await draw([
     {
       key: "a",
-      title: "Payment 2027-0001",
+      title: "Payment 1001",
       href: "/en/payment-request/a",
       state: { text: "To Pay", tone: "warning" },
       details: ["Due by 4 January 2027"],

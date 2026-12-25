@@ -15,7 +15,7 @@ import type { TaskCardProperties } from "@sharadox/platform-web-library/task-car
  * item's page, the scanner and a client's page each give it their own buttons.
  *
  * @example
- * <TaskCard locale="en" id={task.id} name="Upholstery" state="ready" job={{ number: "LPD-2027-0012", href }} actions={<Button>Start</Button>} />
+ * <TaskCard locale="en" id={task.id} name="Upholstery" state="ready" job={{ number: "1012", href }} actions={<Button>Start</Button>} />
  */
 export function TaskCard({
   locale,

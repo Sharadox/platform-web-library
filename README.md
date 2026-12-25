@@ -250,7 +250,8 @@ all read it.
   the latest first, at most `limit`; `payment:read`). Amounts hidden without `price:read`.
 - **`report-operation`** `createReportOperations(options, locales)`, every one `report:read` with its amounts hidden
   without `price:read`: `job-history-read` (what happened to a job, newest first: every row its changes left, as
-  `{ event, subjectId, at, by }`, the event in the past tense, `by` the Application Account or null), `report-profit-read`
+  `{ event, subjectId, at, by, byName }`, the event in the past tense, `by` the Application Account or null, `byName`
+  who it was by name: the staff member's, else the Account's, through `author-read`'s `readAuthors`), `report-profit-read`
   (a job's net without VAT against labor at hourly cost (`job-labor-read`) and materials at their supplier order line's
   cost, else the cheapest supplier's; `profit`, `marginBasisPoints`, and what has no cost counted apart), and CSV files
   as `{ fileName, contentType, text }` (`writeCsv`, headers in `locale` or the company's first language:
@@ -910,14 +911,16 @@ const { fileId, sha256 } = await storeDocumentFile(server, transaction, { thing:
 - **`job-page`** `JobPage({ screen, jobId, currency, validityDays, timeZone?, closures? })` (`/<locale>/job/<jobId>`):
   one panel (`job-detail`'s `JobDetail` on interface-web-library's `DetailPanel`): a header with Every Job, the number
   and title as the heading, the state, the client, the main action of the job's state (Open Quotations, Open Tasks,
-  Request Payment, each a jump to its tab) and More Actions (Add Note, Change Address, Open History); then the tabs
+  Request Payment, each a jump to its tab) and More Actions (Add Note and Change Address, each in its own dialog:
+  `job-note-dialog`, `job-address-dialog`; Open History); then the tabs
   Overview (Summary, Items, Visits), Tasks (Job Tasks), Materials (`job-material-list`: what each task needs, whether
   it arrived, where it is kept), Money (Quotations, Approvals, Payments, Invoices, Referral), Notes and History
-  (`job-history`: `job-history-read`, newest first, with `report:read`; Time), Money and History only for an account
+  (`job-history`: `job-history-read`, newest first, each with who did it or Automatically, with `report:read`; Time), Money and History only for an account
   that may see something in them, the chosen tab kept in the address (`#money`). The sections: Summary
   (`job-summary`: client (left out for an account that can't read it), state, progress; dates and priority editable with
   `priority:write`, the estimate with `job:write`; the address with Change Address, `job-address-panel`: one of the
-  client's or another typed, `job-update` or `job-address-add`), the job's notes with their authors (`job-note-list`
+  client's or another typed (`job-address-fields`, saved by `job-address-save`; `writeJobAddress` from
+  `job-address-write`), `job-update` or `job-address-add`), the job's notes with their authors (`job-note-list`
   component and operation, Add Note: `job-note-add`, the workshop's too on an open job; on the item page too), Items
   (`job-item-list`: each card leads to the item, its tasks as chips, its price only with `price:read`), Job Tasks
   (`job-task-list`: under each task its materials, its notes with their authors and Add Material, a stock item and a

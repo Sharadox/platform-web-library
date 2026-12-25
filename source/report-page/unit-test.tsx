@@ -50,7 +50,7 @@ test("Reports: the latest jobs' profit, each read through the registry, and the 
   for (const title of ["Profit per Job", "Exports"]) expect(screen.getByRole("region", { name: title })).toBeTruthy();
   expect(results["job-list"]).toHaveBeenCalledWith({ limit: 25 });
   for (const { jobId } of PROFITS) expect(results["report-profit-read"]).toHaveBeenCalledWith({ jobId });
-  expect(screen.getAllByRole("link", { name: "2026-0012 · Sofa" }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole("link", { name: "912 · Sofa" }).length).toBeGreaterThan(0);
   expect(may).toHaveBeenCalledWith("price", "read");
   expect((screen.getByRole("button", { name: "Download Profit" }) as HTMLButtonElement).disabled).toBe(false);
 });

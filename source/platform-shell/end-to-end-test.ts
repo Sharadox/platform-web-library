@@ -13,8 +13,8 @@ test("the search opens with Ctrl+K, finds a job by its number and leads to it", 
     await expect(input).toBeVisible({ timeout: 500 });
   }).toPass();
   await expect(input).toBeFocused();
-  await input.fill("2027-0012");
-  await expect(page.getByRole("option", { name: /Job 2027-0012/ })).toBeVisible();
+  await input.fill("1012");
+  await expect(page.getByRole("option", { name: /Job 1012/ })).toBeVisible();
 });
 
 test("the side menu folds to its icons, each named on hover, and stays folded", async ({ page, isMobile }) => {

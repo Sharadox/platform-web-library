@@ -7,7 +7,7 @@ import type { DocumentTableColumn, DocumentTableRow } from "@sharadox/platform-w
 /** Everything a payment request's PDF prints, already written in the payer's language. */
 export interface PaymentRequestDocumentProperties {
   language: string;
-  /** "Payment Request · 2027-0001". */
+  /** "Payment Request · 1001". */
   title: string;
   look: DocumentLook;
   company: DocumentCompany;

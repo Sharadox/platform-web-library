@@ -92,7 +92,7 @@ function AppliedCode({
       </div>
       <Button
         type="button"
-        look="plain"
+        look="secondary"
         icon="trash"
         pending={pending}
         pendingLabel={say(REFERRAL_WORDS.common.loading, locale)}

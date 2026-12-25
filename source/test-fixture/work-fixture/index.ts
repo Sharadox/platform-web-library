@@ -40,8 +40,8 @@ export const WORK_JOBS: JobSummary[] = [
   }),
   summary({ id: id(102), number: "1031", title: "Upholstered Headboard", state: "booked", startOn: "2027-01-18" }),
   summary({ id: id(103), number: "1040", title: "Dining Chairs", state: "quoted" }),
-  summary({ id: id(104), number: "0987", title: "Wingback Armchair in Green Velvet", state: "closed" }),
-  summary({ id: id(105), number: "0990", title: "Garden Cushions", state: "canceled" }),
+  summary({ id: id(104), number: "987", title: "Wingback Armchair in Green Velvet", state: "closed" }),
+  summary({ id: id(105), number: "990", title: "Garden Cushions", state: "canceled" }),
 ];
 
 export const WORK_JOB: Job = {
@@ -237,11 +237,11 @@ const request = (fields: Partial<PaymentRequest> & Pick<PaymentRequest, "id" | "
 });
 
 export const WORK_REQUESTS: PaymentRequest[] = [
-  request({ id: id(701), number: "2026-0052", state: "paid", paid: euro(89_450), owed: euro(0) }),
-  request({ id: id(702), number: "2027-0004", gates: ["delivery"], dueDate: "2027-02-12" }),
+  request({ id: id(701), number: "2026/52", state: "paid", paid: euro(89_450), owed: euro(0) }),
+  request({ id: id(702), number: "2027/4", gates: ["delivery"], dueDate: "2027-02-12" }),
   request({
     id: id(703),
-    number: "2027-0006",
+    number: "2027/6",
     amount: euro(15_000),
     owed: euro(15_000),
     kind: { type: "fixed" },

@@ -214,6 +214,10 @@ test("reads a job's history, newest first, with who did each thing", async () =>
     subjectId: paymentId,
   });
   expect(history.find(({ event }: { event: string }) => event === "task-started").by).toEqual(expect.any(String));
+  // Who did it, by name (the staff member's, else the Account's), for the job's History tab; none for the system.
+  expect(history.find(({ event }: { event: string }) => event === "task-started").byName).toEqual(expect.any(String));
+  for (const entry of history as { by: string | null; byName: string | null }[])
+    expect(entry.byName === null).toBe(entry.by === null);
   expect(await result(agent, "/api/job/history-read", { jobId: bare.jobId, limit: 1 })).toHaveLength(1);
 });
 

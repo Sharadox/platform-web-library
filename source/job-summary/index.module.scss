@@ -52,3 +52,12 @@
   gap: 16px;
   width: 100%;
 }
+.whole {
+  margin: 0;
+  color: $text;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+  overflow-wrap: anywhere;
+}

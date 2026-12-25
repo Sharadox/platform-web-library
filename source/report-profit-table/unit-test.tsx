@@ -15,7 +15,7 @@ test("each job's price, materials, labor, profit and margin, leading to the job,
   await draw(PROFITS);
   const table = screen.getByRole("table", { name: "Profit per Job" });
   const sofa = within(table).getByRole("row", { name: /Sofa/ });
-  expect(within(sofa).getByRole("link", { name: "2026-0012 · Sofa" }).getAttribute("href")).toBe(
+  expect(within(sofa).getByRole("link", { name: "912 · Sofa" }).getAttribute("href")).toBe(
     "/en/job/0195f2a4-0000-7000-8000-00000000a001",
   );
   for (const shown of ["€1,000.00", "€300.00", "€100.00", "€600.00", "60%", "4h"])
@@ -58,12 +58,12 @@ test("sorted by any amount or the margin, a missing one counted as nothing", asy
   const titles = () =>
     within(screen.getByRole("table"))
       .getAllByRole("link")
-      .map((link) => link.textContent!.slice(0, 9));
+      .map((link) => link.textContent!.split(" ")[0]);
   for (const column of ["Price", "Materials", "Labor", "Profit", "Margin"]) {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: column })));
-    expect(titles()).toEqual(["2026-0013", "2026-0012"]);
+    expect(titles()).toEqual(["913", "912"]);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: column })));
-    expect(titles()).toEqual(["2026-0012", "2026-0013"]);
+    expect(titles()).toEqual(["912", "913"]);
   }
   cleanup();
   await draw(redactPrices(PROFITS));

@@ -19,7 +19,7 @@ export default function ToOrderListFixture() {
           name: "Blackout Lining, White",
           sku: "TEC-FOR-BLK",
           quantity: 18,
-          reason: { kind: "job", jobNumber: "2027-0012" },
+          reason: { kind: "job", jobNumber: "1012" },
         },
       ]}
       supplierName={(id) => names[id] ?? id}

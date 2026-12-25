@@ -27,8 +27,8 @@ test("each request owed on its card, named by its number and payer, with the way
       allowed={Promise.resolve({ send: false, cancel: true })}
     />,
   );
-  expect(screen.getByText(`Payment Request 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
-  expect(screen.getByText("Payment Request 2026-0047 · Rui Costa")).toBeTruthy();
+  expect(screen.getByText(`Payment Request 2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
+  expect(screen.getByText("Payment Request 2026/47 · Rui Costa")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: "Cancel Request" })).toHaveLength(2);
 });
 
@@ -43,7 +43,7 @@ test("a payer without a name: the request's number alone, with its code when the
       numberingStyle="code"
     />,
   );
-  expect(screen.getByText("PP 2026-0047")).toBeTruthy();
+  expect(screen.getByText("PP 2026/47")).toBeTruthy();
 });
 
 test("nothing owed says so", async () => {

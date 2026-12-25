@@ -24,8 +24,8 @@ const draw = async (requests: readonly ShownPaymentRequest[], numberingStyle?: "
 test("each request sent to the client on its card, paid ones too, drafts and canceled ones left out", async () => {
   await draw([
     ...WORK_REQUESTS,
-    { ...WORK_REQUESTS[1]!, id: "draft", number: "2027-0099", state: "draft" },
-    { ...WORK_REQUESTS[1]!, id: "canceled", number: "2027-0098", state: "canceled" },
+    { ...WORK_REQUESTS[1]!, id: "draft", number: "2027/99", state: "draft" },
+    { ...WORK_REQUESTS[1]!, id: "canceled", number: "2027/98", state: "canceled" },
   ]);
   for (const request of WORK_REQUESTS)
     expect(screen.getAllByText(new RegExp(request.number)).length).toBeGreaterThan(0);

@@ -59,39 +59,34 @@ export const JOBS = {
   draft: [
     job(
       "01940000-0000-7000-8000-00000000b015",
-      "2027-0015",
+      "1015",
       "Lined curtains for the master bedroom, floor to ceiling, with a pelmet",
       ANA,
       "draft",
     ),
-    job("01940000-0000-7000-8000-00000000b016", "2027-0016", "Headboard in linen", RUI, "draft", {
+    job("01940000-0000-7000-8000-00000000b016", "1016", "Headboard in linen", RUI, "draft", {
       deadlineOn: "2027-03-01",
     }),
   ],
   quoted: [
-    job(
-      "01940000-0000-7000-8000-00000000b014",
-      "2027-0014",
-      "Six dining chairs, new seats and backs",
-      HOTEL,
-      "quoted",
-      { priority: 1 },
-    ),
+    job("01940000-0000-7000-8000-00000000b014", "1014", "Six dining chairs, new seats and backs", HOTEL, "quoted", {
+      priority: 1,
+    }),
   ],
   accepted: [
-    job("01940000-0000-7000-8000-00000000b013", "2027-0013", "Twelve bar stools for the terrace", HOTEL, "accepted", {
+    job("01940000-0000-7000-8000-00000000b013", "1013", "Twelve bar stools for the terrace", HOTEL, "accepted", {
       deadlineOn: "2027-04-30",
     }),
   ],
   booked: [
-    job("01940000-0000-7000-8000-00000000b011", "2027-0011", "Restore a Louis XV armchair", RUI, "booked", {
+    job("01940000-0000-7000-8000-00000000b011", "1011", "Restore a Louis XV armchair", RUI, "booked", {
       startOn: "2027-02-01",
     }),
   ],
   "in-progress": [
     job(
       JOB,
-      "2027-0012",
+      "1012",
       "Reupholster the living room's Chesterfield sofa and two armchairs in emerald green velvet",
       ANA,
       "in-progress",
@@ -103,9 +98,9 @@ export const JOBS = {
       },
     ),
   ],
-  delivered: [job("01940000-0000-7000-8000-00000000b009", "2027-0009", "Window seat cushion", ANA, "delivered")],
-  closed: [job("01940000-0000-7000-8000-00000000b005", "2027-0005", "Ottoman in leather", RUI, "closed")],
-  canceled: [job("01940000-0000-7000-8000-00000000b007", "2027-0007", "Roman blinds", HOTEL, "canceled")],
+  delivered: [job("01940000-0000-7000-8000-00000000b009", "1009", "Window seat cushion", ANA, "delivered")],
+  closed: [job("01940000-0000-7000-8000-00000000b005", "1005", "Ottoman in leather", RUI, "closed")],
+  canceled: [job("01940000-0000-7000-8000-00000000b007", "1007", "Roman blinds", HOTEL, "canceled")],
 } as Record<string, ReturnType<typeof job>[]>;
 
 export const PARTIES: Record<string, unknown> = {
@@ -267,10 +262,16 @@ export const TASK_MATERIALS = [
 
 /** What happened to the job (`job-history-read`), newest first. */
 export const HISTORY = [
-  { event: "task-started", subjectId: T(3), at: at("2027-01-06T14:30:00Z"), by: null },
-  { event: "quotation-accepted", subjectId: JOB, at: at("2027-01-03T10:00:00Z"), by: null },
-  { event: "quotation-sent", subjectId: JOB, at: at("2027-01-02T09:15:00Z"), by: null },
-  { event: "job-created", subjectId: JOB, at: at("2027-01-01T09:00:00Z"), by: null },
+  {
+    event: "task-started",
+    subjectId: T(3),
+    at: at("2027-01-06T14:30:00Z"),
+    by: "staff-nilson",
+    byName: "Nilson Tavares",
+  },
+  { event: "quotation-accepted", subjectId: JOB, at: at("2027-01-03T10:00:00Z"), by: null, byName: null },
+  { event: "quotation-sent", subjectId: JOB, at: at("2027-01-02T09:15:00Z"), by: "staff-luis", byName: "Luís Pires" },
+  { event: "job-created", subjectId: JOB, at: at("2027-01-01T09:00:00Z"), by: "staff-luis", byName: "Luís Pires" },
 ];
 
 export const SOFA_TASKS = TASKS.filter((one) => one.itemId === SOFA).map((one) => one.id);
@@ -364,7 +365,7 @@ const QUOTATION = (id: string, version: number, state: string) => ({
   jobId: JOB,
   clientPartyId: ANA,
   version,
-  number: `Q2027-00${10 + version}`,
+  number: `2027/${10 + version}`,
   validUntil: "2027-01-31",
   state,
   total: sum("total"),
@@ -444,14 +445,14 @@ const REQUEST = (id: string, number: string, amount: number, state: string, paid
 export const PAYMENT_REQUESTS = [
   REQUEST(
     "01940000-0000-7000-8000-0000000ee001",
-    "2027-0001",
+    "2027/1",
     Math.round(sum("total").amount / 2),
     "paid",
     Math.round(sum("total").amount / 2),
   ),
   REQUEST(
     "01940000-0000-7000-8000-0000000ee002",
-    "2027-0002",
+    "2027/2",
     sum("total").amount - Math.round(sum("total").amount / 2),
     "draft",
     0,

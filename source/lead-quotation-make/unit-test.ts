@@ -20,7 +20,7 @@ test("makes the lead's Party a client, a draft job for it, and records the lead 
     "lead-read": { id: LEAD, partyId: party.id },
     "party-read": party,
     "party-update": null,
-    "job-create": { jobId: JOB, number: "LPD-2027-0007" },
+    "job-create": { jobId: JOB, number: "1007" },
     "lead-quote": {},
   });
   expect(await makeLeadQuotation(perform, "pt", LEAD)).toEqual({ answer: null, jobId: JOB });
@@ -37,7 +37,7 @@ test("a Party that is a client already isn't changed", async () => {
   const perform = performing({
     "lead-read": { id: LEAD, partyId: testParty().id },
     "party-read": testParty(),
-    "job-create": { jobId: JOB, number: "LPD-2027-0008" },
+    "job-create": { jobId: JOB, number: "1008" },
     "lead-quote": {},
   });
   expect((await makeLeadQuotation(perform, "en", LEAD)).jobId).toBe(JOB);
@@ -64,7 +64,7 @@ test("a booking's lead without a Party: the client with its Email is found and l
     },
     "lead-update": null,
     "party-read": party,
-    "job-create": { jobId: JOB, number: "LPD-2027-0010" },
+    "job-create": { jobId: JOB, number: "1010" },
     "lead-quote": {},
   });
   const choose = vi.fn();
@@ -82,7 +82,7 @@ test("no client with its Email: the person chooses one or makes one from the lea
     "party-list": { items: [], nextCursor: null },
     "lead-update": null,
     "party-read": party,
-    "job-create": { jobId: JOB, number: "LPD-2027-0011" },
+    "job-create": { jobId: JOB, number: "1011" },
     "lead-quote": {},
   });
   const choose = vi.fn(async () => party.id);
@@ -120,7 +120,7 @@ test("the first refusal stops it, and is its answer", async () => {
       "lead-read": { id: LEAD, partyId: testParty().id },
       "party-read": testParty({ roles: ["supplier"] }),
       "party-update": null,
-      "job-create": { jobId: JOB, number: "LPD-2027-0009" },
+      "job-create": { jobId: JOB, number: "1009" },
       "lead-quote": {},
       [refused]: { reason: "authorization" },
     });

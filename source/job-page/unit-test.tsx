@@ -48,7 +48,7 @@ test("a manager's job: its number and title the page's one heading, its state be
   await open();
   const headings = screen.getAllByRole("heading", { level: 1 });
   expect(headings).toHaveLength(1);
-  expect(headings[0]!.textContent).toContain("2027-0012");
+  expect(headings[0]!.textContent).toContain("1012");
   expect(headings[0]!.textContent).toContain("Chesterfield sofa");
   expect(screen.getAllByText("In Progress").length).toBeGreaterThan(0);
   expect(tabNames()).toEqual(["Overview", "Tasks", "Materials", "Money", "Notes", "History"]);
@@ -71,6 +71,25 @@ test("choosing a tab shows its sections, and the address keeps it", async () => 
   expect(window.location.hash).toBe("#money");
 });
 
+test("More's Add Note and Change Address open their own dialogs, right where the person is", async () => {
+  const jobScreen = createJobScreen();
+  await renderJob(<JobPage screen={jobScreen} jobId={JOB} currency="EUR" validityDays={30} />);
+  fireEvent.click(screen.getByRole("button", { name: "More Actions" }));
+  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Add Note" })));
+  const note = screen.getByRole("dialog", { name: "Add Note" });
+  expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.change(within(note).getByLabelText("Note"), { target: { value: "  Client prefers mornings.  " } });
+  await act(async () => fireEvent.click(within(note).getByRole("button", { name: "Save" })));
+  expect(jobScreen.performed).toContainEqual({
+    name: "job-note-add",
+    input: { jobId: JOB, text: "Client prefers mornings." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "More Actions" }));
+  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Change Address" })));
+  const address = screen.getByRole("dialog", { name: "Change Address" });
+  expect(within(address).getByText("Rua das Amendoeiras, 14, 8135-107 Almancil")).toBeTruthy();
+});
+
 test("the main action follows the job's state, the rest under More", async () => {
   await open();
   // In progress: the work is in its tasks.
@@ -82,10 +101,10 @@ test("the main action follows the job's state, the rest under More", async () =>
     "Open History",
   ]);
   await act(async () => {
-    fireEvent.click(screen.getByRole("menuitem", { name: "Add Note" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Open History" }));
     await new Promise((resolve) => setTimeout(resolve, 10));
   });
-  expect(screen.getByRole("tab", { name: "Notes" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
   cleanup();
   window.history.replaceState(null, "", window.location.pathname);
   await open({ results: { "job-read": { ...JOB_DETAIL, state: "quoted" } } });
@@ -129,12 +148,14 @@ test("History: what happened to the job, newest first, on the company's clock", 
 
 test("a manager sees every section, each filled from its operations", async () => {
   await open();
-  expect(within(region("Summary")!).getByText("Ana Margarida Ferreira dos Santos")).toBeTruthy();
+  // The client is in the header; the summary no longer repeats it.
+  expect(screen.getAllByText("Ana Margarida Ferreira dos Santos").length).toBeGreaterThan(0);
+  expect(within(region("Summary")!).queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
   expect(within(region("Items")!).getAllByRole("article")).toHaveLength(3);
   expect(within(region("Job Tasks")!).getByText("Delivery and Installation")).toBeTruthy();
-  expect(within(region("Quotations")!).getByText(/Quotation Q2027-0012 · Version 2/)).toBeTruthy();
+  expect(within(region("Quotations")!).getByText(/Quotation 2027\/12 · Version 2/)).toBeTruthy();
   expect(within(region("Approvals and Change Orders")!).getByText(/a matching footstool/)).toBeTruthy();
-  expect(within(region("Payments")!).getAllByText(/2027-0001/).length).toBeGreaterThan(0);
+  expect(within(region("Payments")!).getAllByText(/2027\/1/).length).toBeGreaterThan(0);
   expect(within(region("Invoices")!).getAllByText(/FR 2027\/1/).length).toBeGreaterThan(0);
   expect(within(region("Visits")!).getByText("Measuring")).toBeTruthy();
   expect(within(region("Visits")!).getByText("Waiting for a Choice")).toBeTruthy();
@@ -196,7 +217,7 @@ test("a manufacturer who can't read the client still sees the job's Summary, the
   });
   const summary = region("Summary")!;
   expect(within(summary).queryByText("This job doesn't exist, or your account can't see it.")).toBeNull();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2027-0012");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("1012");
   expect(within(summary).queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
   expect(within(summary).queryByRole("button", { name: "Change Address" })).toBeNull();
 });
@@ -342,7 +363,7 @@ test("the quotations' numbers carry their code when the screen's numbering style
   await renderJob(
     <JobPage screen={{ ...createJobScreen(), numberingStyle: "code" }} jobId={JOB} currency="EUR" validityDays={30} />,
   );
-  expect(within(region("Quotations")!).getByText(/OR Q2027-0012 · Version 2/)).toBeTruthy();
+  expect(within(region("Quotations")!).getByText(/OR 2027\/12 · Version 2/)).toBeTruthy();
 });
 
 test("an account without money ways: a quoted job offers no action, and one that may not note sees no More", async () => {
@@ -364,10 +385,32 @@ test("an account without money ways: a quoted job offers no action, and one that
   expect(screen.queryByRole("button", { name: "More Actions" })).toBeNull();
 });
 
+test("History says who did each thing, or that the platform did it by itself", async () => {
+  await open({
+    results: {
+      "job-history-read": [
+        {
+          event: "task-started",
+          subjectId: JOB,
+          at: new Date("2027-01-03T10:00:00Z"),
+          by: "a1",
+          byName: "Nilson Tavares",
+        },
+        { event: "job-created", subjectId: JOB, at: new Date("2027-01-02T10:00:00Z"), by: null, byName: null },
+      ],
+    },
+  });
+  const history = region("What Happened")!;
+  expect(within(history).getByText("By Nilson Tavares")).toBeTruthy();
+  expect(within(history).getByText("Automatically")).toBeTruthy();
+});
+
 test("an event this version doesn't name shows as it is called; a material of a task not listed is named Task", async () => {
   await open({
     results: {
-      "job-history-read": [{ event: "job-renamed", subjectId: JOB, at: new Date("2027-01-02T10:00:00Z"), by: null }],
+      "job-history-read": [
+        { event: "job-renamed", subjectId: JOB, at: new Date("2027-01-02T10:00:00Z"), by: null, byName: null },
+      ],
       "task-list": () => {
         throw new Error("authorization");
       },

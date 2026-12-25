@@ -22,15 +22,11 @@
   min-width: 0;
   text-align: start;
 }
-.number,
-.heading {
+.number {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-.heading {
-  text-align: start;
 }
 .meta {
   display: flex;

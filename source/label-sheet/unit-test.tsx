@@ -15,10 +15,10 @@ test("draws each item's label with the job's number, the words under it and the 
     <LabelSheet
       locale="en"
       siteAddress="https://platform.example.com"
-      title="Labels · Job 2027-0012"
+      title="Labels · Job 1012"
       labels={[
-        { labelCode: "7K3M9QXZ", title: "2027-0012", subtitle: "Ferreira · Three-seat sofa" },
-        { labelCode: "8P4N2RWT", title: "2027-0012" },
+        { labelCode: "7K3M9QXZ", title: "1012", subtitle: "Ferreira · Three-seat sofa" },
+        { labelCode: "8P4N2RWT", title: "1012" },
       ]}
     />,
   );
@@ -26,7 +26,7 @@ test("draws each item's label with the job's number, the words under it and the 
   expect(within(sheet).getByText("Ferreira · Three-seat sofa")).toBeTruthy();
   expect(within(sheet).getByText("7K3M9QXZ")).toBeTruthy();
   expect(within(sheet).getByText("8P4N2RWT")).toBeTruthy();
-  expect(within(sheet).getAllByText("2027-0012")).toHaveLength(2);
+  expect(within(sheet).getAllByText("1012")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
 });
 
@@ -35,9 +35,9 @@ test("draws a sheet without a title, and a label without words under its title",
     <LabelSheet
       locale="pt"
       siteAddress="https://platform.example.com"
-      labels={[{ labelCode: "9Q5R3STV", title: "2027-0013" }]}
+      labels={[{ labelCode: "9Q5R3STV", title: "1013" }]}
     />,
   );
   expect(screen.getByText("9Q5R3STV")).toBeTruthy();
-  expect(screen.getByText("2027-0013")).toBeTruthy();
+  expect(screen.getByText("1013")).toBeTruthy();
 });

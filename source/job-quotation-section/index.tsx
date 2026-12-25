@@ -129,7 +129,6 @@ export function JobQuotationSection({
           ))}
         </ul>
       )}
-      <h3 className={styles.heading}>{say(JOB_WORDS.quotation.editor, locale)}</h3>
       <QuotationEditor
         locale={locale}
         currency={currency}

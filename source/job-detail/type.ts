@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Job } from "@sharadox/work-web-library/job-select/type";
 import type { JobClient } from "@sharadox/platform-web-library/job-summary/type";
+import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
 
 /** A job's tabs, in order. */
@@ -20,6 +21,8 @@ export interface JobDetailWays {
 
 export interface JobDetailProperties {
   locale: PlatformLocale;
+  /** The site's action, for More's Add Note and Change Address dialogs. */
+  perform: PlatformPerform;
   /** The job (`job-read`), on its way; null (refused, or no such job): the header names no job and offers nothing. */
   job: Promise<Job | null>;
   /** Its client (`party-read`), on its way; null when the account can't read it. */

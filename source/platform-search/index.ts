@@ -8,6 +8,7 @@ import type { PartySummary } from "@sharadox/party-web-library/party/type";
 import type { PaymentRequest } from "@sharadox/payment-web-library/payment/type";
 import type { StockItem } from "@sharadox/stock-web-library/stock/type";
 import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
+import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
 import type { PlatformSearchAction, PlatformSearchGroupKey } from "@sharadox/platform-web-library/platform-search/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
 
@@ -122,7 +123,8 @@ export async function platformSearchSuggestions(screen: PlatformScreen): Promise
  * The platform's search (Ctrl+K): the actions this account may do whose words match, then jobs by number or title
  * (`job-list`, with their client's name), clients and suppliers by name, email or tax number (`party-list`), leads by
  * their words or their person's name (`lead-list`), materials by name or SKU (`stock-item-list`) and documents by
- * number (payment requests, `payment-request-list`, each to its page), each a link, up to 5 of each. Every read goes through the screen
+ * number (payment requests, `payment-request-list`, each to its page; quotations, `quotation-list`, the newest version
+ * to its job's Money tab), each a link, up to 5 of each. Every read goes through the screen
  * with the session's Access: what the account may not read finds nothing, so the results follow its Roles. Nothing
  * typed finds nothing.
  *
@@ -137,13 +139,14 @@ export async function searchPlatform(screen: PlatformScreen, query: string): Pro
   if (!typed) return [];
   const words = typed.toLowerCase().split(/\s+/);
   const { locale } = screen;
-  const [found, jobs, parties, leads, materials, requests] = await Promise.all([
+  const [found, jobs, parties, leads, materials, requests, quotations] = await Promise.all([
     actions(screen, words),
     orNothing(screen.read<Page<JobSummary>>("job-list", { search: typed, limit: SHOWN })),
     orNothing(screen.read<Page<PartySummary>>("party-list", { search: typed, limit: SHOWN })),
     orNothing(screen.read<Page<LeadSummary>>("lead-list", { limit: LOOKED })),
     orNothing(screen.read<Page<StockItem>>("stock-item-list", { search: typed, limit: SHOWN })),
     orNothing(screen.read<Page<PaymentRequest>>("payment-request-list", { limit: LOOKED })),
+    orNothing(screen.read<Page<QuotationSummary>>("quotation-list", { limit: LOOKED })),
   ]);
   const names = await readPartyNames(screen, [
     ...jobs.map((job) => job.clientPartyId),
@@ -200,18 +203,28 @@ export async function searchPlatform(screen: PlatformScreen, query: string): Pro
         icon: "package",
       })),
     ),
-    ...group(
-      screen,
-      "document",
-      requests
+    ...group(screen, "document", [
+      ...requests
         .filter((request) => holds(request.number, words))
         .slice(0, SHOWN)
         .map((request) => ({
           key: `payment-request-${request.id}`,
           label: writeDocumentNumber("payment-request", request.number, locale, screen.numberingStyle),
           href: `/${locale}/payment-request/${request.id}`,
-          icon: "euro",
+          icon: "euro" as const,
         })),
-    ),
+      // A quotation's newest version only (the list is newest first), to its job's Money tab.
+      ...quotations
+        .filter((quotation, index) => quotations.findIndex((one) => one.number === quotation.number) === index)
+        .filter((quotation) => holds(quotation.number, words))
+        .slice(0, SHOWN)
+        .map((quotation) => ({
+          key: `quotation-${quotation.id}`,
+          label: writeDocumentNumber("quotation", quotation.number, locale, screen.numberingStyle),
+          description: `${say(PLATFORM_WORDS.search.version, locale)} ${quotation.version}`,
+          href: `/${locale}/job/${quotation.jobId}#money`,
+          icon: "document-check" as const,
+        })),
+    ]),
   ];
 }

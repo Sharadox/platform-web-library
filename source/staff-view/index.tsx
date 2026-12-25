@@ -108,7 +108,7 @@ function StaffCards({
                       {say(CONFIGURATION_WORDS.field[member.accountId ? "linked" : "unlinked"], locale)}
                     </StatusBadge>
                     {mayLink && member.accountId && (
-                      <Button look="plain" onClick={() => void unlink(member.id)}>
+                      <Button look="secondary" onClick={() => void unlink(member.id)}>
                         {say(CONFIGURATION_WORDS.action.unlink, locale)}
                       </Button>
                     )}

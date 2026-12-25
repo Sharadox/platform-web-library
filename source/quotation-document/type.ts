@@ -15,7 +15,7 @@ export interface QuotationDocumentTerms {
 export interface QuotationDocumentProperties {
   /** The document's language tag (`pt-PT`). */
   language: string;
-  /** "Quotation · LPD-2027-0001". */
+  /** "Quotation · 1001". */
   title: string;
   look: DocumentLook;
   company: DocumentCompany;

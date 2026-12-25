@@ -74,12 +74,12 @@ test("one table, the open jobs first (no stack of sections), each leading to its
   vi.stubGlobal("IntersectionObserver", InSight);
   await open();
   const table = section();
-  await within(table).findAllByText("2027-0012");
-  expect(within(table).getAllByText("2027-0013").length).toBeGreaterThan(0);
-  expect(within(table).getAllByText("2027-0009").length).toBeGreaterThan(0);
-  expect(within(table).queryAllByText("2027-0015")).toHaveLength(0);
+  await within(table).findAllByText("1012");
+  expect(within(table).getAllByText("1013").length).toBeGreaterThan(0);
+  expect(within(table).getAllByText("1009").length).toBeGreaterThan(0);
+  expect(within(table).queryAllByText("1015")).toHaveLength(0);
   expect(within(table).getAllByText("Booked").length).toBeGreaterThan(0);
-  const link = within(table).getAllByRole("link", { name: "2027-0012" })[0]!;
+  const link = within(table).getAllByRole("link", { name: "1012" })[0]!;
   expect(link.getAttribute("href")).toBe("/en/job/01940000-0000-7000-8000-00000000b012");
   // One table, besides the notifications' region.
   expect(screen.getAllByRole("region").filter((one) => one.tagName === "SECTION" && one.id)).toHaveLength(1);
@@ -90,7 +90,7 @@ test("the stage select shows another stage's jobs, kept in the address (no full 
   await open({}, "draft");
   const table = section();
   expect((await within(table).findAllByText("Ana Margarida Ferreira dos Santos")).length).toBeGreaterThan(0);
-  expect(within(table).getAllByText("2027-0015").length).toBeGreaterThan(0);
+  expect(within(table).getAllByText("1015").length).toBeGreaterThan(0);
   // One state: no State column.
   expect(within(table).queryAllByText("Draft")).toHaveLength(0);
   const stage = screen.getByRole("combobox", { name: "Stage" });
@@ -122,14 +122,14 @@ test("compact rows: fewer pixels each, more jobs in sight, remembered on this br
 
 test("searches by number or title, and by the clients the words name; refused client searches still search", async () => {
   await open({}, "draft");
-  await within(section()).findAllByText("2027-0015");
+  await within(section()).findAllByText("1015");
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Jobs" }), { target: { value: "Hotel" } });
   await waitFor(() => expect(within(section()).getAllByText("No Jobs Match").length).toBeGreaterThan(0));
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Jobs" }), { target: { value: "curtains" } });
-  expect((await within(section()).findAllByText("2027-0015")).length).toBeGreaterThan(0);
-  expect(within(section()).queryAllByText("2027-0016")).toHaveLength(0);
+  expect((await within(section()).findAllByText("1015")).length).toBeGreaterThan(0);
+  expect(within(section()).queryAllByText("1016")).toHaveLength(0);
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Jobs" }), { target: { value: "" } });
-  await waitFor(() => expect(within(section()).getAllByText("2027-0016").length).toBeGreaterThan(0));
+  await waitFor(() => expect(within(section()).getAllByText("1016").length).toBeGreaterThan(0));
 });
 
 test("a search that finds a full page says only the first are shown, and refused reads show nothing", async () => {
@@ -151,7 +151,7 @@ test("a search that finds a full page says only the first are shown, and refused
     },
     "draft",
   );
-  await within(section()).findAllByText("2027-0015");
+  await within(section()).findAllByText("1015");
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Jobs" }), { target: { value: "2027" } });
   expect(await within(section()).findByText(/Showing the first 100/)).toBeTruthy();
   cleanup();
@@ -167,28 +167,28 @@ test("a search that finds a full page says only the first are shown, and refused
     },
     "closed",
   );
-  await within(section()).findAllByText("2027-0005");
+  await within(section()).findAllByText("1005");
   fireEvent.change(screen.getByRole("searchbox", { name: "Search Jobs" }), { target: { value: "2027" } });
   await waitFor(() => expect(within(section()).getAllByText("No Jobs Match").length).toBeGreaterThan(0));
 });
 
 test("the chips keep only jobs with a deadline, or with a priority; the columns sort", async () => {
   await open();
-  await within(section()).findAllByText("2027-0012");
+  await within(section()).findAllByText("1012");
   fireEvent.click(screen.getByRole("button", { name: "With a Deadline" }));
-  await waitFor(() => expect(within(section()).queryAllByText("2027-0011")).toHaveLength(0));
-  expect(within(section()).getAllByText("2027-0013").length).toBeGreaterThan(0);
+  await waitFor(() => expect(within(section()).queryAllByText("1011")).toHaveLength(0));
+  expect(within(section()).getAllByText("1013").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "With a Deadline" }));
   fireEvent.click(screen.getByRole("button", { name: "With a Priority" }));
-  await waitFor(() => expect(within(section()).queryAllByText("2027-0013")).toHaveLength(0));
-  expect(within(section()).getAllByText("2027-0012").length).toBeGreaterThan(0);
+  await waitFor(() => expect(within(section()).queryAllByText("1013")).toHaveLength(0));
+  expect(within(section()).getAllByText("1012").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "With a Priority" }));
   const table = section();
-  await within(table).findAllByText("2027-0013");
+  await within(table).findAllByText("1013");
   for (const column of ["Deadline", "Priority"])
     for (let times = 0; times < 2; times++) fireEvent.click(within(table).getAllByRole("button", { name: column })[0]!);
   const rows = within(table).getAllByRole("row").slice(1);
-  expect(rows[0]!.textContent).toContain("2027-0012");
+  expect(rows[0]!.textContent).toContain("1012");
 });
 
 test("pages on to the next jobs and names their clients; a stage that can't be read says so", async () => {
@@ -205,7 +205,7 @@ test("pages on to the next jobs and names their clients; a stage that can't be r
   };
   await open({ results }, "draft");
   expect((await within(section()).findAllByText("Rui Costa")).length).toBeGreaterThan(0);
-  expect(within(section()).getAllByText("2027-0016").length).toBeGreaterThan(0);
+  expect(within(section()).getAllByText("1016").length).toBeGreaterThan(0);
   cleanup();
   await open({ results }, "closed");
   expect(await within(section()).findByText(/couldn't be loaded/)).toBeTruthy();
@@ -216,7 +216,7 @@ test("pages on to the next jobs and names their clients; a stage that can't be r
 });
 
 test("Add Job: choose a client and type a title, then the new job opens", async () => {
-  const jobScreen = await open({ changes: { "job-create": { jobId: "new", number: "2027-0017" } } });
+  const jobScreen = await open({ changes: { "job-create": { jobId: "new", number: "1017" } } });
   const add = await screen.findByRole("button", { name: "Add Job" });
   await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(add);
@@ -323,7 +323,7 @@ test("an account reading only open jobs: only the open stages to choose, each as
       },
     },
   });
-  expect(within(section()).getAllByText("2027-0012").length).toBeGreaterThan(0);
+  expect(within(section()).getAllByText("1012").length).toBeGreaterThan(0);
   const stage = screen.getByRole("combobox", { name: "Stage" });
   await waitFor(() => expect((stage as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(stage);

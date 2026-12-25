@@ -19,7 +19,7 @@ const draw = async (perform = vi.fn(async () => ({ result: { items: [] } }) as n
           timeZone="Europe/Lisbon"
           today="2027-01-11"
           appointments={Promise.resolve(APPOINTMENTS)}
-          titles={Promise.resolve({ [APPOINTMENTS[0]!.id]: "Curtain Installation · Job 2027-0012" })}
+          titles={Promise.resolve({ [APPOINTMENTS[0]!.id]: "Curtain Installation · Job 1012" })}
           resources={Promise.resolve(resources)}
           durationMinutes={120}
           slotsOffered={3}
@@ -35,7 +35,7 @@ const draw = async (perform = vi.fn(async () => ({ result: { items: [] } }) as n
 
 test("the month's visits, titled by their tasks or as visits, and a filter by team, person and vehicle", async () => {
   await draw();
-  expect(screen.getAllByText(/Curtain Installation · Job 2027-0012/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Curtain Installation · Job 1012/).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/^Visit/).length).toBeGreaterThan(0);
   expect(screen.getByRole("combobox", { name: /Show|Filter/ })).toBeTruthy();
   expect(screen.getByText("Choose a visit on the calendar to see it here.")).toBeTruthy();
@@ -43,7 +43,7 @@ test("the month's visits, titled by their tasks or as visits, and a filter by te
 
 test("a visit chosen opens its card, with what the account may do", async () => {
   await draw();
-  await act(async () => fireEvent.click(screen.getAllByText(/Curtain Installation · Job 2027-0012/)[0]!));
+  await act(async () => fireEvent.click(screen.getAllByText(/Curtain Installation · Job 1012/)[0]!));
   expect(screen.getByRole("button", { name: "Mark Done" })).toBeTruthy();
   expect(document.body.textContent).toContain("Installation");
 });
@@ -71,5 +71,5 @@ test("a month that couldn't be read keeps what was shown", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Next/ })));
   expect(perform).toHaveBeenCalled();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Previous/ })));
-  expect(screen.getAllByText(/Curtain Installation · Job 2027-0012/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Curtain Installation · Job 1012/).length).toBeGreaterThan(0);
 });

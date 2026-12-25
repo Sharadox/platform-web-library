@@ -40,7 +40,7 @@ export type PlatformStaffIdentifier =
 export interface EmailValues {
   /** The company's name. */
   company: string;
-  /** The thing's number (`LPD-2027-0001`, a payment request's `2027-0007`). */
+  /** The thing's number (`1001`, a payment request's `1007`). */
   number?: string;
   /** The job's title. */
   title?: string;

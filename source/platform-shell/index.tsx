@@ -242,6 +242,12 @@ export function PlatformShell({ locale, areas, top, search, suggestions, childre
         )}
       <div className={styles.main}>
         {top}
+        {heading && (
+          <div key={key} className={styles.head}>
+            <h1 className={styles.title}>{open.label}</h1>
+            <p className={styles.description}>{say(PLATFORM_WORDS.areaText[open.key], locale)}</p>
+          </div>
+        )}
         <div className={styles.body} data-sections={sections.length > 0 || undefined}>
           {sections.length > 0 && (
             <nav className={styles.sections} aria-label={say(PLATFORM_WORDS.area.sections, locale)}>
@@ -261,7 +267,6 @@ export function PlatformShell({ locale, areas, top, search, suggestions, childre
             </nav>
           )}
           <div key={key} ref={content} className={styles.content}>
-            {heading && <h1 className={styles.title}>{open.label}</h1>}
             {children}
           </div>
         </div>

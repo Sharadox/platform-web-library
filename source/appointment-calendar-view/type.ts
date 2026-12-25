@@ -11,7 +11,7 @@ export interface AppointmentCalendarViewProperties {
   today: string;
   /** The appointments of today's `calendarWindow` (`appointment-list`). */
   appointments: Promise<readonly Appointment[]>;
-  /** Each appointment's title by its id ("Curtain Installation · Job 2027-0012"); "Visit" for the others. */
+  /** Each appointment's title by its id ("Curtain Installation · Job 1012"); "Visit" for the others. */
   titles: Promise<Readonly<Record<string, string>>>;
   /** The names of what visits book, and the filters. */
   resources: Promise<ScheduleResources>;

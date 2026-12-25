@@ -15,7 +15,7 @@ const eventName = (event: string, locale: JobHistoryProperties["locale"]) => {
 
 /**
  * What happened to a job, newest first, as a timeline: each event named in the reader's language (Quotation Sent,
- * Task Started, Payment Received…) with its moment on the company's clock; "Nothing Yet" without any.
+ * Task Started, Payment Received…) with who did it (or Automatically) and its moment on the company's clock; "Nothing Yet" without any.
  *
  * @example
  * <JobHistory locale="en" entries={screen.read("job-history-read", { jobId })} timeZone="Europe/Lisbon" />
@@ -43,6 +43,10 @@ export function JobHistory({ locale, entries, timeZone }: JobHistoryProperties) 
       items={list.map((entry, index) => ({
         key: `${entry.event}-${entry.subjectId}-${index}`,
         title: eventName(entry.event, locale),
+        description:
+          entry.byName === null
+            ? say(JOB_WORDS.history.bySystem, locale)
+            : `${say(JOB_WORDS.history.by, locale)} ${entry.byName}`,
         time: new Date(entry.at).toISOString(),
         timeText: moment.format(new Date(entry.at)),
       }))}

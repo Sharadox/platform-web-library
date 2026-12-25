@@ -145,6 +145,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .head,
   .content {
     animation: none;
   }
@@ -154,4 +155,22 @@
   width: 100%;
   padding-bottom: 24px;
   font-family: $font;
+}
+/* The area's heading and what it is for, above its sections (and their menu). */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  animation: enter 0.35s $ease;
+}
+/* What the area is for, under its heading. */
+.description {
+  max-width: 70ch;
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
 }

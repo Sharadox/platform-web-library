@@ -88,6 +88,8 @@ test("the side menu's groups: Work, Clients, Company and Your Space, each with i
     ["Your Space", ["work"]],
   ]);
   expect(groups[0]!.areas[2]).toMatchObject({ icon: "calendar", href: "/en/schedule" });
+  // The Feed is the work on its way, not something done: activity, never a checkmark.
+  expect(groups[0]!.areas[1]).toMatchObject({ icon: "bolt", href: "/en/feed" });
   // A client: Home among their own areas, the only group.
   expect(
     platformAreaGroups(platformAreas({ locale: "pt", allowed: ["home", "work", "yourReferral"] }), "pt").map(

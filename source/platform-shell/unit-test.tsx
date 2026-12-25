@@ -93,7 +93,19 @@ test("the areas in the side menu's groups, the area's heading, and its sections 
   expect(devices.getAttribute("href")).toBe("#name");
   expect(within(sections).getByRole("link", { name: "Avatar" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByRole("region", { name: "Name" }).textContent).toContain("Name value");
-  expect(screen.getByRole("heading", { level: 1 }).closest("[data-sections]")).toBeTruthy();
+  // The heading and what the area is for come first, then the sections to jump to (across, on a phone).
+  expect(
+    screen.getByRole("heading", { level: 1 }).compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test("every area's heading says what the area is for, under it", () => {
+  path = "/en/feed";
+  render(security());
+  const heading = screen.getByRole("heading", { level: 1 });
+  expect(heading.nextElementSibling!.textContent).toBe(
+    "The tasks given to you and your team, in the order to do them, with Start, Hold and Finish on each.",
+  );
 });
 
 test("a jump glides to its section (under the bar) and marks it; reading further down moves the mark", () => {
@@ -269,7 +281,7 @@ test("a job's page: its parts are its own tabs (no section menu, never the job l
   };
   render(
     <PlatformShell locale="en" areas={platformAreas({ locale: "en", allowed: ALLOWED, sections })}>
-      <h1>Job 2027-0012</h1>
+      <h1>Job 1012</h1>
       <Section id="summary" title="Summary">
         <p />
       </Section>
@@ -283,7 +295,7 @@ test("a job's page: its parts are its own tabs (no section menu, never the job l
   );
   expect(screen.queryByRole("navigation", { name: "On This Page" })).toBeNull();
   // The page's own heading (the job's number) is its only one.
-  expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Job 2027-0012"]);
+  expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Job 1012"]);
 });
 
 test("a client's job page (/work/<job>): the job's sections, not Your Work's", () => {

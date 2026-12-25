@@ -39,7 +39,7 @@ const request = (fields: Partial<PaymentRequest> & Pick<PaymentRequest, "id" | "
 
 export const OVERDUE_REQUEST = request({
   id: "018f0000-0000-7000-8000-00000000b001",
-  number: "2026-0041",
+  number: "2026/41",
   payerPartyId: PARTY.hotel,
   amount: euro(486000),
   owed: euro(486000),
@@ -49,7 +49,7 @@ export const OVERDUE_REQUEST = request({
 });
 export const PARTLY_PAID_REQUEST = request({
   id: "018f0000-0000-7000-8000-00000000b002",
-  number: "2026-0044",
+  number: "2026/44",
   gates: ["delivery"],
   state: "partly-paid",
   paid: euro(20000),
@@ -57,7 +57,7 @@ export const PARTLY_PAID_REQUEST = request({
 });
 export const SENT_REQUEST = request({
   id: "018f0000-0000-7000-8000-00000000b003",
-  number: "2026-0047",
+  number: "2026/47",
   payerPartyId: PARTY.rui,
   amount: euro(18500),
   owed: euro(18500),

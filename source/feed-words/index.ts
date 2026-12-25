@@ -15,6 +15,7 @@ export const FEED_WORDS = {
   },
   filter: {
     title: { en: "Filters", pt: "Filtros" },
+    more: { en: "More Filters", pt: "Mais Filtros" },
     deadline: { en: "Deadline", pt: "Prazo" },
     search: { en: "Search", pt: "Procurar" },
     searchClear: { en: "Clear the Search", pt: "Limpar a Procura" },

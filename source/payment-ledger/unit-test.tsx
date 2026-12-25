@@ -55,15 +55,15 @@ test("the ledger: the payments, the open requests named by number and payer, Rec
   expect(section.requests).toEqual([
     {
       id: OVERDUE_REQUEST.id,
-      label: `2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`,
+      label: `2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`,
       payerPartyId: OVERDUE_REQUEST.payerPartyId,
     },
-    { id: SENT_REQUEST.id, label: "2026-0047", payerPartyId: SENT_REQUEST.payerPartyId },
+    { id: SENT_REQUEST.id, label: "2026/47", payerPartyId: SENT_REQUEST.payerPartyId },
   ]);
   // Every payer of an open request, once, named (one without a name by its request's number).
   expect(section.payers).toEqual([
     { partyId: OVERDUE_REQUEST.payerPartyId, name: PARTY_NAMES[OVERDUE_REQUEST.payerPartyId] },
-    { partyId: SENT_REQUEST.payerPartyId, name: "2026-0047" },
+    { partyId: SENT_REQUEST.payerPartyId, name: "2026/47" },
   ]);
   expect(section.onRecord).toBeTypeOf("function");
   expect(section.onRefund).toBeTypeOf("function");
@@ -107,7 +107,7 @@ test("a request no longer open, which a payment is placed on, is named by number
   const paid = {
     ...OVERDUE_REQUEST,
     id: "01940000-0000-7000-8000-00000000c0aa",
-    number: "2026-0050",
+    number: "2026/50",
     state: "paid" as const,
   };
   await act(async () =>
@@ -126,7 +126,7 @@ test("a request no longer open, which a payment is placed on, is named by number
   );
   const section = shown.at(-1)!;
   const named = section.requests!.find((request) => request.id === paid.id)!;
-  expect(named.label).toBe(`2026-0050 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`);
+  expect(named.label).toBe(`2026/50 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`);
   // Record Payment offers the chosen payer's requests (and those without one): this one belongs to no payer offered.
   expect(section.payers!.some((payer) => payer.partyId === named.payerPartyId)).toBe(false);
   expect(named.payerPartyId).toBeDefined();

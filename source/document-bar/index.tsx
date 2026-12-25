@@ -7,7 +7,7 @@ import type { DocumentBarProperties } from "@sharadox/platform-web-library/docum
  * ("Quotation · 53") or a part's ("Terms & Conditions"). It never stays alone at a page's bottom.
  *
  * @example
- * <DocumentBar title="Quotation · LPD-2027-0001" look={look} />
+ * <DocumentBar title="Quotation · 1001" look={look} />
  */
 export function DocumentBar({ title, look }: DocumentBarProperties) {
   return (

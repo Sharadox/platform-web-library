@@ -78,12 +78,12 @@
     "@sharadox/database-web-library": "0.8.1-development.60",
     "@sharadox/email-web-library": "0.10.1-development.99",
     "@sharadox/file-web-library": "0.1.11-development.38",
-    "@sharadox/interface-web-library": "0.6.0-platform-redesign.84",
+    "@sharadox/interface-web-library": "0.6.0-platform-redesign.87",
     "@sharadox/invoice-web-library": "0.2.12-development.40",
-    "@sharadox/lead-web-library": "0.1.10-development.35",
+    "@sharadox/lead-web-library": "0.1.13-platform-redesign.46",
     "@sharadox/money-web-library": "0.1.8-development.30",
     "@sharadox/party-web-library": "0.3.11-development.44",
-    "@sharadox/payment-web-library": "0.1.13-development.43",
+    "@sharadox/payment-web-library": "0.2.0-platform-redesign.53",
     "@sharadox/pdf-web-library": "0.1.2-development.10",
     "@sharadox/qr-code-web-library": "0.1.8-development.30",
     "@sharadox/referral-web-library": "0.1.13-development.43",
@@ -93,7 +93,7 @@
     "@sharadox/stock-web-library": "0.1.13-development.45",
     "@sharadox/time-web-library": "0.5.1-development.68",
     "@sharadox/web-library": "0.12.1-development.75",
-    "@sharadox/work-web-library": "0.1.15-development.84",
+    "@sharadox/work-web-library": "0.2.0-platform-redesign.94",
     "kysely": "^0.28.21",
     "zod": "^4.6.7"
   },
@@ -136,7 +136,10 @@
   "homepage": "https://github.com/Sharadox/platform-web-library#readme",
   "pnpm": {
     "overrides": {
-      "@sharadox/interface-web-library": "0.6.0-platform-redesign.84"
+      "@sharadox/interface-web-library": "0.6.0-platform-redesign.87",
+      "@sharadox/work-web-library": "0.2.0-platform-redesign.94",
+      "@sharadox/payment-web-library": "0.2.0-platform-redesign.53",
+      "@sharadox/lead-web-library": "0.1.13-platform-redesign.46"
     }
   }
 }

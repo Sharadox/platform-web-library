@@ -8,7 +8,7 @@ export const TIMER_EVENT = "platform-timer-change";
  * again). In the browser only.
  *
  * @example
- * announceTimer({ staffMemberId, taskId, jobId, startedAt: new Date(), task: "Sewing", job: "LPD-2027-0012" });
+ * announceTimer({ staffMemberId, taskId, jobId, startedAt: new Date(), task: "Sewing", job: "1012" });
  * announceTimer(null); // stopped
  */
 export function announceTimer(timer: RunningTimer | null): void {

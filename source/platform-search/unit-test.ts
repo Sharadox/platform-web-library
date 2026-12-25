@@ -8,8 +8,8 @@ const RESULTS = {
     const { search } = input as { search: string };
     return page(
       [
-        { id: "j1", number: "2026/1", title: "Living Room Curtains", clientPartyId: "ana", state: "in-progress" },
-        { id: "j2", number: "2026/12", title: "Sofa Upholstery", clientPartyId: "rui", state: "quoted" },
+        { id: "j1", number: "1001", title: "Living Room Curtains", clientPartyId: "ana", state: "in-progress" },
+        { id: "j2", number: "1012", title: "Sofa Upholstery", clientPartyId: "rui", state: "quoted" },
       ].filter((job) => `${job.number} ${job.title}`.toLowerCase().includes(search.toLowerCase())),
     );
   },
@@ -33,36 +33,62 @@ const RESULTS = {
         : [],
     ),
   "payment-request-list": page([
-    { id: "p1", number: "2026/1", payerPartyId: "ana", jobId: "j1" },
-    { id: "p2", number: "2026/7", payerPartyId: "ana", jobId: "j1" },
+    { id: "p1", number: "2027/1", payerPartyId: "ana", jobId: "j1" },
+    { id: "p2", number: "2027/7", payerPartyId: "ana", jobId: "j1" },
+  ]),
+  "quotation-list": page([
+    { id: "q2", jobId: "j2", clientPartyId: "rui", version: 2, number: "2027/12", state: "sent" },
+    { id: "q1", jobId: "j2", clientPartyId: "rui", version: 1, number: "2027/12", state: "superseded" },
+    { id: "q3", jobId: "j1", clientPartyId: "ana", version: 1, number: "2027/3", state: "accepted" },
   ]),
 };
 
 test("finds jobs by number or title, with their client; documents by number; in the reader's language", async () => {
   const screen = createFixtureScreen({ results: RESULTS });
-  const groups = await searchPlatform(screen, "2026/1");
-  expect(groups.map((group) => group.label)).toEqual(["Jobs", "Documents"]);
+  const groups = await searchPlatform(screen, "10");
+  expect(groups.map((group) => group.label)).toEqual(["Jobs"]);
   expect(groups[0]!.results).toEqual([
     {
       key: "job-j1",
-      label: "Job 2026/1",
+      label: "Job 1001",
       description: "Living Room Curtains · Ana Silva",
       href: "/en/job/j1",
       icon: "wrench",
     },
     {
       key: "job-j2",
-      label: "Job 2026/12",
+      label: "Job 1012",
       description: "Sofa Upholstery · Ana Silva",
       href: "/en/job/j2",
       icon: "wrench",
     },
   ]);
-  expect(groups[1]!.results).toEqual([
-    { key: "payment-request-p1", label: "Payment Request 2026/1", href: "/en/payment-request/p1", icon: "euro" },
+  const documents = await searchPlatform(screen, "2027/1");
+  expect(documents.map((group) => group.label)).toEqual(["Documents"]);
+  expect(documents[0]!.results).toEqual([
+    { key: "payment-request-p1", label: "Payment Request 2027/1", href: "/en/payment-request/p1", icon: "euro" },
+    // A quotation by its number, its newest version, to its job's Money tab.
+    {
+      key: "quotation-q2",
+      label: "Quotation 2027/12",
+      description: "Version 2",
+      href: "/en/job/j2#money",
+      icon: "document-check",
+    },
   ]);
-  const portuguese = await searchPlatform(createFixtureScreen({ locale: "pt", results: RESULTS }), "2026/12");
-  expect(portuguese[0]!.results[0]).toMatchObject({ label: "Trabalho 2026/12", href: "/pt/job/j2" });
+  const portuguese = await searchPlatform(createFixtureScreen({ locale: "pt", results: RESULTS }), "1012");
+  expect(portuguese[0]!.results[0]).toMatchObject({ label: "Trabalho 1012", href: "/pt/job/j2" });
+  expect((await searchPlatform(createFixtureScreen({ locale: "pt", results: RESULTS }), "2027/3"))[0]!.results).toEqual(
+    [
+      {
+        key: "quotation-q3",
+        label: "Orçamento 2027/3",
+        description: "Versão 1",
+        href: "/pt/job/j1#money",
+        icon: "document-check",
+      },
+    ],
+  );
 });
 
 test("finds clients and suppliers, leads by their words or their person, materials by name or SKU, and actions", async () => {

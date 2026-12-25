@@ -315,6 +315,8 @@ export function FeedBoard({
     return done;
   };
   const empty = Object.values(shown).every((section: unknown[]) => section.length === 0);
+  // How many of the rarer filters are on: More Filters says so, and starts open then.
+  const moreOn = chipsOf(filter).length + (filter.deadline.start || filter.deadline.end ? 1 : 0);
 
   return (
     <div ref={board} className={styles.board}>
@@ -331,20 +333,28 @@ export function FeedBoard({
             onSelectedChange={(selected) => change(workTypesOf(selected, filter))}
           />
           {line ? <p className={styles.line}>{line}</p> : null}
-          <FilterBar
-            words={barWords(locale)}
-            chips={chips}
-            selected={chipsOf(filter)}
-            onSelectedChange={(selected) => change(filterOf(selected, filter))}
-          />
-          <DateRange
-            className={styles.range}
-            label={FEED_WORDS.filter.deadline[locale]}
-            words={rangeWords(locale)}
-            locale={localeTag(locale)}
-            value={filter.deadline}
-            onChange={(deadline) => change({ ...filter, deadline })}
-          />
+          {/* A native disclosure (plain HTML on purpose: keyboard, screen readers and find-in-page work unaided). */}
+          <details className={styles.more} open={moreOn > 0 || undefined}>
+            <summary className={styles.moreSummary}>
+              {moreOn > 0 ? `${FEED_WORDS.filter.more[locale]} · ${moreOn}` : FEED_WORDS.filter.more[locale]}
+            </summary>
+            <div className={styles.moreBody}>
+              <FilterBar
+                words={barWords(locale)}
+                chips={chips}
+                selected={chipsOf(filter)}
+                onSelectedChange={(selected) => change(filterOf(selected, filter))}
+              />
+              <DateRange
+                className={styles.range}
+                label={FEED_WORDS.filter.deadline[locale]}
+                words={rangeWords(locale)}
+                locale={localeTag(locale)}
+                value={filter.deadline}
+                onChange={(deadline) => change({ ...filter, deadline })}
+              />
+            </div>
+          </details>
         </div>
       )}
       <div className={classNames(styles.feed, pending && styles.pending)} aria-busy={pending}>

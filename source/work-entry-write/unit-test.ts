@@ -115,7 +115,7 @@ test("jobs: active and past by state, quotations and drafts left to the quotatio
   expect(entries.active[0]).toMatchObject({
     title: "Trabalho 101 · Sofa",
     href: "/pt/work/1",
-    state: { text: "Em Curso", tone: "accent" },
+    state: { text: "Em Curso", tone: "progress" },
     details: ["Fim previsto a 15 de fevereiro de 2027"],
   });
   expect(entries.past.map((entry) => entry.key)).toEqual(["job-2", "job-4"]);

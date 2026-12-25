@@ -13,7 +13,7 @@ export function testPaymentRequest(changes: Partial<PaymentRequest> = {}): Payme
   return {
     id: "0193f0a0-0000-7000-8000-0000000000e1",
     payerPartyId: "0193f0a0-0000-7000-8000-0000000000a1",
-    number: "2027-0001",
+    number: "2027/1",
     amount: euros(84_500),
     dueDate: "2027-01-12",
     kind: { type: "percentage", basisPoints: 5000, baseAmount: euros(169_000) },

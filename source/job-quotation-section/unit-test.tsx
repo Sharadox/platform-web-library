@@ -22,8 +22,8 @@ afterEach(() => {
   editor = undefined;
 });
 type Answer = { result: unknown } | { reason: string };
-const draft = { ...QUOTATIONS[0]!, id: "q3", version: 3, number: "Q2027-0013", state: "draft" };
-const sent = { ...QUOTATIONS[0]!, id: "q4", version: 4, number: "Q2027-0014", state: "sent", total: null };
+const draft = { ...QUOTATIONS[0]!, id: "q3", version: 3, number: "2027/13", state: "draft" };
+const sent = { ...QUOTATIONS[0]!, id: "q4", version: 4, number: "2027/14", state: "sent", total: null };
 
 const open = async ({
   state = "quoted",
@@ -56,7 +56,7 @@ const open = async ({
 test("each version with its state, validity and total; Send a draft, Withdraw a draft or a sent one", async () => {
   const perform = await open();
   const cards = within(screen.getByRole("list", { name: "Versions" })).getAllByRole("listitem");
-  expect(cards[0]!.textContent).toContain("Quotation Q2027-0014 · Version 4");
+  expect(cards[0]!.textContent).toContain("Quotation 2027/14 · Version 4");
   expect(cards[0]!.textContent).not.toContain("Total");
   expect(cards[2]!.textContent).toContain("Accepted");
   expect(cards[2]!.textContent).toContain("Total €");
@@ -69,6 +69,11 @@ test("each version with its state, validity and total; Send a draft, Withdraw a 
   expect(await screen.findByText("Quotation withdrawn.")).toBeTruthy();
   expect(perform).toHaveBeenCalledWith("quotation-withdraw", { quotationId: "q4" });
   expect(screen.getByText("Editor editable")).toBeTruthy();
+});
+
+test("no doubled heading over the lines: the editor's own heading only", async () => {
+  await open();
+  expect(screen.queryByRole("heading", { name: "Lines and Prices" })).toBeNull();
 });
 
 test("the editor's changes go through the operations, and Send freezes a new version first", async () => {
@@ -126,5 +131,5 @@ test("accepted, or without quotation:write, everything is read-only; no version 
 test("each version's number with its code when the numbering style says so", async () => {
   await open({ numberingStyle: "code" });
   const cards = within(screen.getByRole("list", { name: "Versions" })).getAllByRole("listitem");
-  expect(cards[0]!.textContent).toContain("OR Q2027-0014 · Version 4");
+  expect(cards[0]!.textContent).toContain("OR 2027/14 · Version 4");
 });

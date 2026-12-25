@@ -29,7 +29,7 @@ const NAMED_ONLY = "";
  * today, skipping its `closures`) and the payments made to them (Refund:
  * `payment-refund`), with Record Payment for an account that may (`payment-record`): the payer chosen among `payers`
  * (the job's client first, then the other payers of its requests), on the open request chosen or, Oldest Open First,
- * on that payer's open requests, the one due first first. Every payment names the requests it paid "2027-0001 · Ana
+ * on that payer's open requests, the one due first first. Every payment names the requests it paid "1001 · Ana
  * Silva" (the number alone without the payer's name), open or not, never by id. A refusal reverts the row and says why.
  *
  * @example
@@ -61,7 +61,7 @@ export function JobPaymentSection({
   const all = use(requests);
   const given = payers ? use(payers) : [];
   const named = new Map(given.map(({ partyId, name }) => [partyId, name]));
-  /** "2027-0001 · Ana Silva" (the number alone without the payer's name): never the request's id. */
+  /** "1001 · Ana Silva" (the number alone without the payer's name): never the request's id. */
   const label = (request: (typeof all)[number]) => {
     const name = named.get(request.payerPartyId);
     return name ? `${request.number} · ${name}` : request.number;

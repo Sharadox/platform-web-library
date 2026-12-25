@@ -21,10 +21,10 @@ export function testClientJobs(): JobSummary[] {
     ...changes,
   });
   return [
-    job("LPD-2027-0012", "Sofá de três lugares e cortinas de linho da sala, com medição e instalação em casa", {
+    job("1012", "Sofá de três lugares e cortinas de linho da sala, com medição e instalação em casa", {
       state: "in-progress",
       deadlineOn: "2027-02-15",
     }),
-    job("LPD-2027-0004", "Cabeceira estofada do quarto principal", { state: "delivered" }),
+    job("1004", "Cabeceira estofada do quarto principal", { state: "delivered" }),
   ];
 }

@@ -1,8 +1,8 @@
 @use "style/platform" as *;
 
 /*
- * Sideways inside itself on a phone (under the finger), with room for the focus ring and the mark, so the page never
- * scrolls sideways; on a desktop it wraps onto more rows instead, so no task is cut off at the card's right edge.
+ * Never cut off at the card's right edge: one task under another on a phone (the line from each to the next going
+ * down), wrapped onto more rows on a desktop. The room around keeps the focus ring and the mark whole.
  */
 :where(.strip) {
   width: 100%;
@@ -76,6 +76,32 @@
   color: $soft;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/* A phone: one step under another, each as wide as the card, the line going down from the one before. */
+@media (max-width: 899px) {
+  :where(.steps) {
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+  :where(.step) {
+    align-items: stretch;
+    & + &::before {
+      top: -16px;
+      inset-inline-start: 24px;
+      width: 0;
+      height: 16px;
+      border-top: 0;
+      border-inline-start: 2px solid $line;
+    }
+  }
+  :where(.column) {
+    flex: 1 1 auto;
+  }
+  :where(.task) {
+    width: 100%;
+  }
 }
 
 /* A desktop: the steps wrap onto more rows, each task still saying what it comes after (no line from row to row). */

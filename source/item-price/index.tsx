@@ -146,7 +146,7 @@ export function ItemPrice({ locale, perform, currency, item: itemPromise, totals
       {item.priceManual && write && (
         <div className={styles.reset}>
           <Button
-            look="plain"
+            look="secondary"
             icon="refresh"
             onClick={() =>
               void run(() => perform("item-price-reset", { itemId: item.id }), say(JOB_WORDS.item.priceReset, locale))
@@ -227,7 +227,7 @@ export function ItemPrice({ locale, perform, currency, item: itemPromise, totals
                   </span>
                   {write && (
                     <Button
-                      look="plain"
+                      look="secondary"
                       icon="trash"
                       aria-label={`${say(JOB_WORDS.item.removeDiscount, locale)} ${discount.description}`}
                       onClick={() => void remove(discount.id)}

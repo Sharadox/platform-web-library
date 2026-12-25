@@ -32,6 +32,62 @@ export const PLATFORM_WORDS = {
     work: { en: "Your Work", pt: "O Seu Trabalho" },
     yourReferral: { en: "Your Referrals", pt: "As Suas Recomendações" },
   },
+  /** What each area is for, under its heading, for someone who has never used the platform. */
+  areaText: {
+    home: { en: "What needs you today, at a glance.", pt: "O que precisa de si hoje, num relance." },
+    feed: {
+      en: "The tasks given to you and your team, in the order to do them, with Start, Hold and Finish on each.",
+      pt: "As tarefas dadas a si e à sua equipa, pela ordem de as fazer, com Começar, Pausar e Terminar em cada uma.",
+    },
+    scan: {
+      en: "Point the camera at a label to open the item or the shelf it belongs to.",
+      pt: "Aponte a câmara a uma etiqueta para abrir o artigo ou a prateleira a que pertence.",
+    },
+    job: {
+      en: "Every piece of work for a client, from the first quotation to the delivery.",
+      pt: "Cada trabalho para um cliente, do primeiro orçamento à entrega.",
+    },
+    client: {
+      en: "The people and companies you work for, buy from, or who recommend you.",
+      pt: "As pessoas e empresas para quem trabalha, a quem compra, ou que o recomendam.",
+    },
+    lead: {
+      en: "People who asked for something and are waiting for an answer or a quotation.",
+      pt: "Pessoas que pediram algo e esperam uma resposta ou um orçamento.",
+    },
+    schedule: {
+      en: "Visits to measure, deliver and install, by day, and who goes.",
+      pt: "Visitas para medir, entregar e instalar, por dia, e quem vai.",
+    },
+    stock: {
+      en: "The materials you have, where they are, what to order and what is arriving.",
+      pt: "Os materiais que tem, onde estão, o que encomendar e o que está a chegar.",
+    },
+    finance: {
+      en: "What clients owe and paid, the invoices, and the commissions to pay.",
+      pt: "O que os clientes devem e pagaram, as faturas e as comissões a pagar.",
+    },
+    report: {
+      en: "How the business is doing: sales, profit per job and time spent.",
+      pt: "Como corre o negócio: vendas, lucro por trabalho e tempo gasto.",
+    },
+    referral: {
+      en: "The codes people share to recommend you, and what each one earned.",
+      pt: "Os códigos que as pessoas partilham para o recomendar, e o que cada um ganhou.",
+    },
+    configuration: {
+      en: "How the platform works for your company: prices, work types, taxes, people and documents.",
+      pt: "Como a plataforma funciona para a sua empresa: preços, tipos de trabalho, impostos, pessoas e documentos.",
+    },
+    work: {
+      en: "The work we are doing for you: its progress, what we need from you, and your documents.",
+      pt: "O trabalho que fazemos para si: o progresso, o que precisamos de si e os seus documentos.",
+    },
+    yourReferral: {
+      en: "Your code to recommend us, who used it, and what you earned.",
+      pt: "O seu código para nos recomendar, quem o usou e o que ganhou.",
+    },
+  },
   menu: {
     collapse: { en: "Collapse the Menu", pt: "Recolher o Menu" },
     expand: { en: "Expand the Menu", pt: "Expandir o Menu" },
@@ -46,6 +102,7 @@ export const PLATFORM_WORDS = {
     results: { en: "Results", pt: "Resultados" },
     job: { en: "Job", pt: "Trabalho" },
     lead: { en: "Lead", pt: "Pedido" },
+    version: { en: "Version", pt: "Versão" },
   },
   searchGroup: {
     action: { en: "Actions", pt: "Ações" },

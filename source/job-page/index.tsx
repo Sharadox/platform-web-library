@@ -325,6 +325,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       <PageFollower />
       <JobDetail
         locale={locale}
+        perform={perform}
         job={quiet(job.catch(() => null))}
         client={quiet(client.catch(() => null))}
         ways={ways}

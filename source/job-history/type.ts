@@ -8,6 +8,8 @@ export interface JobHistoryEntry {
   at: Date;
   /** The Application Account that did it; null: the system. */
   by: string | null;
+  /** Who did it, by name (the staff member's, else the Account's); null: the system. */
+  byName: string | null;
 }
 
 export interface JobHistoryProperties {

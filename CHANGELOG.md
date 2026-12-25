@@ -6,6 +6,8 @@ What changed in each version of `@sharadox/platform-web-library`, newest first.
 
 The platform as an application: a grouped, foldable side menu with the search (Ctrl+K) above it, a Home for each Role, the Jobs list as one table with a stage select and Compact Rows, and a job's page in tabs (Overview, Tasks, Materials, Money, Notes, History) with its main action in the header. Every card says what it is.
 
+Then: every area's heading has a sentence saying what the area is for; jobs numbered as a running count everywhere (Job 1012) and documents as 2027/12; a job's header clamped to two lines, Overview with the whole title and Dates and Priority its own card; the Money tab without cards inside cards (Add Request and Record Payment on the heading's line, secondary Cancel Request and Refund, the amounts in one row); a task's Start, Hold and Finish in one row at the end of its card; More Actions' Add Note and Change Address in their own dialogs; History says who did each thing (job-history-read's byName); the search finds quotations by number; distinct tones for Accepted, Booked and In Progress; an item's task strip goes one task under another on a phone; small actions are secondary buttons, never bare words.
+
 ## 0.3.57
 
 Document numbers "<full name> <year>/<number>" (Orçamento 2027/1, Pedido de Pagamento 2027/1) on every screen, PDF and attachment through writeDocumentNumber, one counter per type and year (payment requests too), and the one option quotation.numbering.style (name or code).

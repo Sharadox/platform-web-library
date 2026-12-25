@@ -56,7 +56,7 @@ export function MaterialLocation({
       <div className={styles.where}>
         <span className={styles.place}>{place || FEED_WORDS.material.nowhere[locale]}</span>
         {href && (
-          <Button look="plain" href={href}>
+          <Button look="secondary" href={href}>
             {FEED_WORDS.material.map[locale]}
           </Button>
         )}

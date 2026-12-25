@@ -75,7 +75,7 @@ export const ABSENCES: Absence[] = [
 export const VISIT_TASKS: VisitTask[] = [
   {
     taskId: id(801),
-    title: "Curtain and Blackout Lining Installation in the Living Room and Both Bedrooms · Job 2027-0012",
+    title: "Curtain and Blackout Lining Installation in the Living Room and Both Bedrooms · Job 1012",
     clientName: "Maria João Albuquerque de Vasconcelos",
     readyOn: "2027-01-14",
     appointmentId: APPOINTMENTS[1]!.id,
@@ -83,7 +83,7 @@ export const VISIT_TASKS: VisitTask[] = [
   },
   {
     taskId: id(802),
-    title: "Armchair Collection · Job 2027-0015",
+    title: "Armchair Collection · Job 1015",
     clientName: "Hotel Quinta do Lago",
     readyOn: "2027-01-18",
     appointmentId: APPOINTMENTS[2]!.id,
@@ -91,7 +91,7 @@ export const VISIT_TASKS: VisitTask[] = [
   },
   {
     taskId: id(803),
-    title: "Sofa Delivery · Job 2027-0009",
+    title: "Sofa Delivery · Job 1009",
     clientName: "Rui Costa",
     readyOn: null,
     appointmentId: null,

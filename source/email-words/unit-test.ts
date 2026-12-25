@@ -4,7 +4,7 @@ import { PLATFORM_EMAIL_WORDS, readEmailWords } from "@sharadox/platform-web-lib
 test("writes every email in English and Portuguese, in Title Case subjects ending with their number", () => {
   const values = {
     company: "Example",
-    number: "LPD-2027-0001",
+    number: "1001",
     title: "Sala",
     amount: "10,00 €",
     date: "21/12/2026",
@@ -24,8 +24,8 @@ test("writes every email in English and Portuguese, in Title Case subjects endin
       expect(text.paragraphs({ company: "Example" }).join(" "), identifier).not.toMatch(/""/);
     }
   }
-  expect(PLATFORM_EMAIL_WORDS.en.emails["quotation-sent"].subject(values)).toBe("Your Quotation · LPD-2027-0001");
-  expect(PLATFORM_EMAIL_WORDS.pt.emails["quotation-sent"].subject(values)).toBe("O Seu Orçamento · LPD-2027-0001");
+  expect(PLATFORM_EMAIL_WORDS.en.emails["quotation-sent"].subject(values)).toBe("Your Quotation · 1001");
+  expect(PLATFORM_EMAIL_WORDS.pt.emails["quotation-sent"].subject(values)).toBe("O Seu Orçamento · 1001");
   expect(PLATFORM_EMAIL_WORDS.pt.emails["appointment-confirmed"].subject(values)).toBe(
     "Visita Confirmada · 21/12/2026",
   );
