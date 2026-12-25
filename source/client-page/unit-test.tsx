@@ -42,7 +42,7 @@ const draw = (denied: string[] = [], numberingStyle?: "name" | "code") =>
 test("Details, Account, Jobs, Payments and Notes, the party read once, each list of the party", async () => {
   await draw();
   for (const name of ["Details", "Account", "Jobs", "Payments", "Notes"])
-    expect(screen.getByRole("region", { name })).toBeTruthy();
+    expect(screen.getByRole("region", { name }).id).toBe(name.toLowerCase());
   expect(results["party-read"]).toHaveBeenCalledTimes(1);
   expect(results["job-list"]).toHaveBeenCalledWith({ clientPartyId: party.id });
   expect(results["payment-request-list"]).toHaveBeenCalledWith({ payerPartyId: party.id });

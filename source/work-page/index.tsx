@@ -1,21 +1,11 @@
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
+import { readWorkEntries } from "@sharadox/platform-web-library/work-entry-read";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
-import { handleRejection } from "@sharadox/platform-web-library/rejection-handle";
 import { sectionTitle, WORK_AREA_WORDS, WORK_SECTIONS } from "@sharadox/platform-web-library/work-area-words";
 import { WorkEntryList } from "@sharadox/platform-web-library/work-entry-list";
-import { writeWorkEntries } from "@sharadox/platform-web-library/work-entry-write";
-import type { Page } from "@sharadox/interface-web-library/page/type";
-import type { ApprovalSummary } from "@sharadox/work-web-library/approval/type";
-import type { JobSummary } from "@sharadox/work-web-library/job-select/type";
-import type { QuotationSummary } from "@sharadox/work-web-library/quotation-list/type";
-import type { ShownPaymentRequest } from "@sharadox/platform-web-library/payment-request-card/type";
-import type { WorkEntries, WorkEntrySource } from "@sharadox/platform-web-library/work-entry-write/type";
+import type { WorkEntries } from "@sharadox/platform-web-library/work-entry-write/type";
 import type { WorkPageProperties } from "@sharadox/platform-web-library/work-page/type";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
-
-const LIMIT = 100;
-/** The jobs whose approvals may be waiting for the client. */
-const OPEN = new Set(["accepted", "booked", "in-progress", "delivered"]);
 
 /**
  * The client's Your Work (`/<locale>/work`), for the site's route: To Do (quotations to answer, payments due, approvals
@@ -32,45 +22,7 @@ const OPEN = new Set(["accepted", "booked", "in-progress", "delivered"]);
  */
 export function WorkPage({ screen }: WorkPageProperties) {
   const { locale } = screen;
-  const jobs = screen.read<Page<JobSummary>>("job-list", { limit: LIMIT }).then((answer) => answer.items);
-  const quotations = screen
-    .read<Page<QuotationSummary>>("quotation-list", { limit: LIMIT })
-    .then((answer) => answer.items);
-  const requests = screen
-    .read<Page<ShownPaymentRequest>>("payment-request-list", { limit: LIMIT })
-    .then((answer) => answer.items);
-  const approvals = jobs.then((list) =>
-    Promise.all(
-      list
-        .filter((job) => OPEN.has(job.state))
-        .map((job) =>
-          screen.read<Page<ApprovalSummary>>("approval-list", { jobId: job.id, state: "sent" }).then(
-            (answer) => answer.items,
-            () => [],
-          ),
-        ),
-    ).then((lists) => lists.flat()),
-  );
-  const appointments = screen
-    .read<Page<NonNullable<WorkEntrySource["appointments"]>[number]>>("appointment-client-list", {})
-    .then(
-      (answer) => answer.items,
-      () => [],
-    );
-  const entries = handleRejection(
-    Promise.all([jobs, quotations, requests, approvals, appointments]).then(
-      ([jobList, quotationList, requestList, approvalList, appointmentList]) =>
-        writeWorkEntries({
-          locale,
-          jobs: jobList,
-          quotations: quotationList,
-          requests: requestList,
-          approvals: approvalList,
-          appointments: appointmentList,
-          ...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {}),
-        }),
-    ),
-  );
+  const entries = readWorkEntries(screen);
   const words = {
     loading: say(PLATFORM_WORDS.common.loading, locale),
     unavailable: say(PLATFORM_WORDS.common.unavailable, locale),

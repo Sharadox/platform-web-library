@@ -73,7 +73,7 @@ test("Make a Quotation makes the client and the draft job, then opens the job's 
   const perform = answering({
     "lead-read": { ...lead, followUps: [] },
     "party-read": testParty(),
-    "job-create": { jobId: "0193f0a0-0000-7000-8000-000000000201", number: "LPD-2027-0007" },
+    "job-create": { jobId: "0193f0a0-0000-7000-8000-000000000201", number: "1007" },
     "lead-quote": {},
   });
   await draw(perform);
@@ -95,7 +95,7 @@ const quoting = (answers: Record<string, unknown>) =>
     "lead-read": { ...lead, partyId: null, messageText: BOOKING, followUps: [] },
     "party-list": { items: [], nextCursor: null },
     "party-read": testParty({ name: "Ana Silva" }),
-    "job-create": { jobId: JOB, number: "LPD-2027-0012" },
+    "job-create": { jobId: JOB, number: "1012" },
     "lead-quote": {},
     ...answers,
   });
@@ -119,7 +119,7 @@ test("a lead without a client: the client is chosen in a dialog, found by a sear
       : name === "party-read"
         ? { result: found }
         : name === "job-create"
-          ? { result: { jobId: JOB, number: "LPD-2027-0012" } }
+          ? { result: { jobId: JOB, number: "1012" } }
           : { result: null },
   );
   await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Search" })));

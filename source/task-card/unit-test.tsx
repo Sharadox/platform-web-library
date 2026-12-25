@@ -12,7 +12,7 @@ test("a task's card: its name, state, job, client, item, deadline, priority, blo
       id="task-1"
       name="Upholstery"
       state="blocked"
-      job={{ number: "LPD-2027-0012", href: "/en/job/1" }}
+      job={{ number: "1012", href: "/en/job/1" }}
       client="Maria Fernandes"
       item="Three-seat sofa"
       photo={<img alt="The sofa" src="sofa.webp" />}
@@ -40,7 +40,7 @@ test("a task's card: its name, state, job, client, item, deadline, priority, blo
     "Note",
   ])
     expect(card.textContent).toContain(text);
-  expect(screen.getByRole("link", { name: "LPD-2027-0012" }).getAttribute("href")).toBe("/en/job/1");
+  expect(screen.getByRole("link", { name: "1012" }).getAttribute("href")).toBe("/en/job/1");
   expect(screen.getByRole("img", { name: "The sofa" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
   expect(screen.getByRole("group", { name: "Materials" })).toBeTruthy();
@@ -54,7 +54,7 @@ test("a bare card: no job link, no priority at 0, no blockers or materials, for 
       name="Costura"
       state="ready"
       headingLevel={4}
-      job={{ number: "LPD-2027-0013" }}
+      job={{ number: "1013" }}
       priority={0}
       audience="client"
       blockers={[{ kind: "approval" }]}
@@ -63,7 +63,7 @@ test("a bare card: no job link, no priority at 0, no blockers or materials, for 
   const card = screen.getByRole("article", { name: "Costura" });
   expect(screen.getByRole("heading", { level: 4 })).toBeTruthy();
   expect(card.textContent).toContain("Pronta");
-  expect(card.textContent).toContain("LPD-2027-0013");
+  expect(card.textContent).toContain("1013");
   expect(card.textContent).toContain("À Espera da Sua Aprovação");
   expect(card.textContent).not.toContain("Prioridade");
   expect(screen.queryByRole("link")).toBeNull();

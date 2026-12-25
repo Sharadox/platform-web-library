@@ -89,18 +89,20 @@ const panelWords = (locale: PlatformLocale) => ({
  * @example
  * <PlatformSection … fallback={<JobSummaryFallback locale="en" />}>…</PlatformSection>
  */
-export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
+export function JobSummaryFallback({ locale, heading = true }: JobSummaryFallbackProperties) {
   return (
     <div className={styles.summary}>
-      <Card>
-        <div className={styles.head}>
-          <SkeletonValue label={say(JOB_WORDS.section.summary, locale)} width="24ch" />
-          <Values rows={summaryRows(locale)} />
-        </div>
-      </Card>
+      {heading && (
+        <Card>
+          <div className={styles.head}>
+            <SkeletonValue label={say(JOB_WORDS.section.summary, locale)} width="24ch" />
+            <Values rows={summaryRows(locale)} />
+          </div>
+        </Card>
+      )}
       <Card
         title={say(JOB_WORDS.summary.dates, locale)}
-        description={null}
+        description={say(JOB_WORDS.summary.datesText, locale)}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.common.edit, locale)}
@@ -111,7 +113,7 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       </Card>
       <Card
         title={say(JOB_WORDS.summary.address, locale)}
-        description={null}
+        description={say(JOB_WORDS.summary.addressText, locale)}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.address.change, locale)}
@@ -126,7 +128,8 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
 
 /**
  * A job's summary: its number and title as the page's heading, its client, state and how many of its tasks are
- * done; then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
+ * done (under a detail's header, `heading={false}`: never its name, client or state again, and no first card at all
+ * unless it has progress or a canceled reason); then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
  * an account that may plan (`job-start-set`, `job-deadline-set`, `job-priority-set`; the estimate with `job:write`,
  * `job-estimate-set`), each changed value sent and the page read again; then its address with Change Address
  * (`JobAddressPanel`, with `job:write`). Without the client (an account that can't read it), neither its name nor the
@@ -142,6 +145,7 @@ export function JobSummary({
   client: clientPromise,
   mayPlan,
   mayWrite,
+  heading = true,
 }: JobSummaryProperties) {
   const job = use(jobPromise);
   const client = use(clientPromise);
@@ -167,79 +171,92 @@ export function JobSummary({
   const tag = localeTag(locale);
   return (
     <div className={styles.summary}>
-      <Card>
-        <div className={styles.head}>
-          <h1 className={styles.title}>
-            {job.number} · {job.title}
-          </h1>
-          <Values
-            rows={[
-              ...summaryRows(locale, job, client),
-              ...(job.canceledReason
-                ? [[say(JOB_WORDS.summary.canceledReason, locale), job.canceledReason] as [string, ReactNode]]
-                : []),
-            ]}
-          />
-          {counted > 0 && (
-            <ProgressBar
-              label={sayWork(WORK_WORDS.job.progress, locale)}
-              value={done}
-              max={counted}
-              valueText={`${done} ${sayWork(WORK_WORDS.job.of, locale)} ${counted}`}
+      {(heading || job.canceledReason || counted > 0) && (
+        <Card>
+          <div className={styles.head}>
+            {heading && (
+              <h1 className={styles.title}>
+                {job.number} · {job.title}
+              </h1>
+            )}
+            <Values
+              rows={[
+                // Under a detail's header, which already shows the name, the client and the state: none again.
+                ...(heading ? summaryRows(locale, job, client) : []),
+                ...(job.canceledReason
+                  ? [[say(JOB_WORDS.summary.canceledReason, locale), job.canceledReason] as [string, ReactNode]]
+                  : []),
+              ]}
             />
-          )}
-        </div>
-      </Card>
-      <EditablePanel
-        words={panelWords(locale)}
-        label={say(JOB_WORDS.summary.dates, locale)}
-        view={<Values rows={planRows(locale, job)} />}
-        editButton={({ onClick, ...button }) => (
-          <Button {...button} disabled={!plan} onClick={onClick}>
-            {say(JOB_WORDS.common.edit, locale)}
-          </Button>
-        )}
-        fields={
-          <div className={styles.fields}>
-            <DateField
-              label={say(JOB_WORDS.summary.start, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="start"
-              defaultValue={job.startOn ?? ""}
-            />
-            <DateField
-              label={say(JOB_WORDS.summary.deadline, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="deadline"
-              defaultValue={job.deadlineOn ?? ""}
-            />
-            <DateField
-              label={say(JOB_WORDS.summary.estimate, locale)}
-              words={dateWords(locale)}
-              locale={tag}
-              name="estimate"
-              defaultValue={job.finishEstimateOn ?? ""}
-              disabled={!write}
-            />
-            <NumberField
-              label={say(JOB_WORDS.summary.priority, locale)}
-              words={{
-                decrease: say(JOB_WORDS.common.decrease, locale),
-                increase: say(JOB_WORDS.common.increase, locale),
-              }}
-              name="priority"
-              defaultValue={job.priority}
-              min={-1000}
-              max={1000}
-              hint={say(JOB_WORDS.summary.priorityHint, locale)}
-            />
+            {counted > 0 && (
+              <ProgressBar
+                label={sayWork(WORK_WORDS.job.progress, locale)}
+                value={done}
+                max={counted}
+                valueText={`${done} ${sayWork(WORK_WORDS.job.of, locale)} ${counted}`}
+              />
+            )}
           </div>
-        }
-        onSave={onSave}
-      />
-      {client && <JobAddressPanel locale={locale} perform={perform} job={job} client={client} mayWrite={write} />}
+        </Card>
+      )}
+      <Card>
+        <EditablePanel
+          titled
+          note={say(JOB_WORDS.summary.datesText, locale)}
+          words={panelWords(locale)}
+          label={say(JOB_WORDS.summary.dates, locale)}
+          view={<Values rows={planRows(locale, job)} />}
+          editButton={({ onClick, ...button }) => (
+            <Button {...button} disabled={!plan} onClick={onClick}>
+              {say(JOB_WORDS.common.edit, locale)}
+            </Button>
+          )}
+          fields={
+            <div className={styles.fields}>
+              <DateField
+                label={say(JOB_WORDS.summary.start, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="start"
+                defaultValue={job.startOn ?? ""}
+              />
+              <DateField
+                label={say(JOB_WORDS.summary.deadline, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="deadline"
+                defaultValue={job.deadlineOn ?? ""}
+              />
+              <DateField
+                label={say(JOB_WORDS.summary.estimate, locale)}
+                words={dateWords(locale)}
+                locale={tag}
+                name="estimate"
+                defaultValue={job.finishEstimateOn ?? ""}
+                disabled={!write}
+              />
+              <NumberField
+                label={say(JOB_WORDS.summary.priority, locale)}
+                words={{
+                  decrease: say(JOB_WORDS.common.decrease, locale),
+                  increase: say(JOB_WORDS.common.increase, locale),
+                }}
+                name="priority"
+                defaultValue={job.priority}
+                min={-1000}
+                max={1000}
+                hint={say(JOB_WORDS.summary.priorityHint, locale)}
+              />
+            </div>
+          }
+          onSave={onSave}
+        />
+      </Card>
+      {client && (
+        <Card>
+          <JobAddressPanel locale={locale} perform={perform} job={job} client={client} mayWrite={write} />
+        </Card>
+      )}
     </div>
   );
 }

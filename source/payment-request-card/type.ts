@@ -34,7 +34,7 @@ export interface PaymentRequestCardProperties {
   perform: PlatformPerform;
   /** `staff` (Mark Sent, Cancel Request, as `allowed` says) or `client` (Pay, for the request's payer). */
   mode: "staff" | "client";
-  /** Its title in Title Case ("2027-0001 · Maria Fernandes"); "Payment Request <number>" unless told. */
+  /** Its title in Title Case ("1001 · Maria Fernandes"); "Payment Request <number>" unless told. */
   title?: string;
   /** Staff: what the account may do, or its promise (from `screen.may`); nothing unless told. */
   allowed?: Promise<PaymentRequestCardAllowed> | PaymentRequestCardAllowed;

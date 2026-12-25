@@ -46,7 +46,7 @@ export default function AppointmentCardFixture() {
         mode="staff"
         appointmentId="planned"
         appointment={visit("planned", "planned", 0)}
-        title="Curtain and Blackout Lining Installation in the Living Room · Job 2027-0012"
+        title="Curtain and Blackout Lining Installation in the Living Room · Job 1012"
         address="Rua da Igreja 14, 8135-157 Almancil"
         names={NAMES}
         mayWrite
@@ -56,7 +56,7 @@ export default function AppointmentCardFixture() {
         mode="staff"
         appointmentId="tentative"
         appointment={visit("tentative", "tentative", 3)}
-        title="Armchair Collection · Job 2027-0015"
+        title="Armchair Collection · Job 1015"
         names={NAMES}
         mayWrite={false}
       />
@@ -65,7 +65,7 @@ export default function AppointmentCardFixture() {
         mode="client"
         appointmentId="choice"
         appointment={visit("choice", "tentative", 3)}
-        title="Armchair Collection · Job 2027-0015"
+        title="Armchair Collection · Job 1015"
       />
     </>
   );

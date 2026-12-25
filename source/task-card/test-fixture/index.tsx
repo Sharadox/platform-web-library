@@ -11,7 +11,7 @@ export default function TaskCardFixture() {
         id="upholstery"
         name="Upholstery"
         state="started"
-        job={{ number: "LPD-2027-0012", href: "/en/job/job-1" }}
+        job={{ number: "1012", href: "/en/job/job-1" }}
         client="Hotel Quinta do Lago Residences, Lda."
         item="Three-seat sofa reupholstered in natural Belgian linen with contrast piping"
         photo={
@@ -45,7 +45,7 @@ export default function TaskCardFixture() {
         id="sewing"
         name="Sewing"
         state="blocked"
-        job={{ number: "LPD-2027-0013" }}
+        job={{ number: "1013" }}
         client="Maria Fernandes"
         item="Pair of lined curtains for the living room"
         blockers={[{ kind: "material", subject: "Velvet, Emerald", expectedOn: "2027-01-20" }]}

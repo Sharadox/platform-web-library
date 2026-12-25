@@ -6,7 +6,7 @@ import type { PlatformLocale } from "@sharadox/platform-web-library/platform-wor
 /** A visit task (a collection, delivery, installation or measuring) ready soon, and its appointment if it has one. */
 export interface VisitTask {
   taskId: string;
-  /** Its task type and job, in the reader's language ("Curtain Installation · Job 2027-0012"). */
+  /** Its task type and job, in the reader's language ("Curtain Installation · Job 1012"). */
   title: string;
   clientName: string;
   /** The day it can be done (`yyyy-mm-dd`), when known. */

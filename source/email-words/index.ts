@@ -484,7 +484,7 @@ export const PLATFORM_EMAIL_WORDS: Readonly<Record<"en" | "pt", EmailWords>> = {
  * The emails' words in a language: Portuguese for any Portuguese tag (`pt`, `pt-PT`), English otherwise.
  *
  * @example
- * readEmailWords("pt").emails["quotation-sent"].subject({ company, number }); // "O Seu Orçamento · LPD-2027-0001"
+ * readEmailWords("pt").emails["quotation-sent"].subject({ company, number }); // "O Seu Orçamento · 1001"
  */
 export function readEmailWords(locale: string): EmailWords {
   return locale.toLowerCase().startsWith("pt") ? PORTUGUESE : ENGLISH;

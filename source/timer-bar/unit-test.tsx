@@ -21,7 +21,7 @@ const TIMER: RunningTimer = {
   startedAt: new Date(STARTED).toISOString(),
   task: "Upholstery",
   item: "Three-seat sofa",
-  job: "LPD-2027-0012",
+  job: "1012",
 };
 
 const draw = async (
@@ -45,7 +45,7 @@ test("the running timer: its task, item and job, the time so far, and Stop Timer
   expect(bar.textContent).toContain("Running");
   expect(bar.textContent).toContain("Upholstery");
   expect(bar.textContent).toContain("Three-seat sofa");
-  expect(screen.getByRole("link", { name: "LPD-2027-0012" }).getAttribute("href")).toBe("/en/job/job-1");
+  expect(screen.getByRole("link", { name: "1012" }).getAttribute("href")).toBe("/en/job/job-1");
   expect(screen.getByRole("timer").textContent).toBe("0:42:13");
 });
 
@@ -105,7 +105,7 @@ test("a new reading of the timer (the page's data refreshed) replaces what showe
       </ToastProvider>,
     ),
   );
-  expect(screen.getByRole("region", { name: "Cronómetro a Contar" }).textContent).toContain("LPD-2027-0012");
+  expect(screen.getByRole("region", { name: "Cronómetro a Contar" }).textContent).toContain("1012");
   const next = Promise.resolve({ ...TIMER, task: "Costura" });
   await act(async () =>
     rerender(

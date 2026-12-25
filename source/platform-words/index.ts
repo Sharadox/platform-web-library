@@ -17,6 +17,7 @@ export const PLATFORM_WORDS = {
   area: {
     main: { en: "Platform", pt: "Plataforma" },
     sections: { en: "On This Page", pt: "Nesta Página" },
+    home: { en: "Home", pt: "Início" },
     feed: { en: "Feed", pt: "Tarefas" },
     scan: { en: "Scan", pt: "Ler Código" },
     job: { en: "Jobs", pt: "Trabalhos" },
@@ -33,6 +34,7 @@ export const PLATFORM_WORDS = {
   },
   /** What each area is, under its title: plain words, for someone new to applications. */
   areaText: {
+    home: { en: "What needs you today, at a glance.", pt: "O que precisa de si hoje, num relance." },
     feed: {
       en: "Your tasks for today and what comes next. Start, pause or finish each one as you work.",
       pt: "As suas tarefas de hoje e o que vem a seguir. Comece, pause ou termine cada uma enquanto trabalha.",
@@ -85,6 +87,45 @@ export const PLATFORM_WORDS = {
       en: "Recommend us to friends with your code, and see what you have earned.",
       pt: "Recomende-nos a amigos com o seu código, e veja o que já ganhou.",
     },
+  },
+  menu: {
+    collapse: { en: "Collapse the Menu", pt: "Recolher o Menu" },
+    expand: { en: "Expand the Menu", pt: "Expandir o Menu" },
+  },
+  search: {
+    open: { en: "Search", pt: "Procurar" },
+    title: { en: "Search Everything", pt: "Procurar Tudo" },
+    placeholder: { en: "A Number, a Name or an Action", pt: "Um Número, um Nome ou uma Ação" },
+    close: { en: "Close", pt: "Fechar" },
+    empty: { en: "Nothing Found", pt: "Nada Encontrado" },
+    loading: { en: "Searching…", pt: "A procurar…" },
+    results: { en: "Results", pt: "Resultados" },
+    job: { en: "Job", pt: "Trabalho" },
+    lead: { en: "Lead", pt: "Pedido" },
+    version: { en: "Version", pt: "Versão" },
+  },
+  searchGroup: {
+    action: { en: "Actions", pt: "Ações" },
+    job: { en: "Jobs", pt: "Trabalhos" },
+    party: { en: "Clients and Suppliers", pt: "Clientes e Fornecedores" },
+    lead: { en: "Leads", pt: "Pedidos" },
+    material: { en: "Materials", pt: "Materiais" },
+    document: { en: "Documents", pt: "Documentos" },
+  },
+  searchAction: {
+    jobAdd: { en: "Add Job", pt: "Adicionar Trabalho" },
+    leadAdd: { en: "Add Lead", pt: "Adicionar Pedido" },
+    clientAdd: { en: "Add Client", pt: "Adicionar Cliente" },
+    visitBook: { en: "Book a Visit", pt: "Marcar Visita" },
+    materialOrder: { en: "Order Material", pt: "Encomendar Material" },
+    arrivalRecord: { en: "Record Arrival", pt: "Registar Chegada" },
+    taskToday: { en: "Today's Tasks", pt: "Tarefas de Hoje" },
+  },
+  areaGroup: {
+    work: { en: "Work", pt: "Trabalho" },
+    client: { en: "Clients", pt: "Clientes" },
+    company: { en: "Company", pt: "Empresa" },
+    own: { en: "Your Space", pt: "O Seu Espaço" },
   },
   common: {
     loading: { en: "Loading…", pt: "A carregar…" },

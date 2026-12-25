@@ -35,13 +35,13 @@ test("what to order, one card per supplier with its lines and total, then those 
       ...toOrderLines(ITEMS)[0]!,
       stockItemId: "job-material",
       quantity: 4,
-      reason: { kind: "job", jobNumber: "2027-0012" },
+      reason: { kind: "job", jobNumber: "1012" },
     },
   ]);
   const fabric = screen.getByRole("region", { name: names[SUPPLIER.fabric] });
   expect(within(fabric).getAllByRole("listitem")).toHaveLength(2);
   expect(fabric.textContent).toContain("Below Minimum");
-  expect(fabric.textContent).toContain("Job 2027-0012");
+  expect(fabric.textContent).toContain("Job 1012");
   expect(fabric.textContent).toContain("€379.75");
   const none = screen.getByRole("region", { name: "No Supplier Yet" });
   expect(within(none).queryByRole("button")).toBeNull();

@@ -25,7 +25,7 @@ const SEWING = "0190aa00-0000-7000-8000-00000000000b";
 const TASK = {
   id: "task-1",
   jobId: "job-1",
-  jobNumber: "LPD-2027-0012",
+  jobNumber: "1012",
   clientId: "client-1",
   itemId: "item-1",
   itemPosition: 1,
@@ -99,7 +99,7 @@ test("the feed page: feed-read with every filter it takes (never a Role), the wo
   expect(screen.getByRole("button", { name: "Maria Fernandes" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Graça Magalhães" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.queryByRole("button", { name: "Someone Without an Account" })).toBeNull();
-  expect(screen.getByRole("link", { name: "LPD-2027-0012" }).getAttribute("href")).toBe("/en/job/job-1");
+  expect(screen.getByRole("link", { name: "Job 1012" }).getAttribute("href")).toBe("/en/job/job-1");
   expect(reads).toEqual([
     ["feed-read", { locale: "en", everyWorkType: true, assigneeIds: [GRACA], urgent: true }],
     ["work-type-list", {}],

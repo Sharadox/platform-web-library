@@ -20,7 +20,7 @@ export default function TimerBarFixture() {
         startedAt: STARTED,
         task: "Upholstery",
         item: "Three-seat sofa reupholstered in natural Belgian linen with contrast piping",
-        job: "LPD-2027-0012",
+        job: "1012",
       })}
     />
   );

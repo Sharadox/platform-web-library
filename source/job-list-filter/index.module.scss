@@ -1,15 +1,28 @@
 @use "style/platform" as *;
 
+/* The stage and the buttons on one line, the search and its filters under them. */
 .bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-width: 0;
+}
+.buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-width: 0;
+  justify-content: flex-end;
 }
 .filters {
-  flex: 1 1 280px;
   min-width: 0;
 }

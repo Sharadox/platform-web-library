@@ -7,6 +7,9 @@ import { JobQuotationSection } from "@sharadox/platform-web-library/job-quotatio
 import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
 import { JobReferralAction } from "@sharadox/platform-web-library/job-referral-action";
 import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
+import { JobDetail } from "@sharadox/platform-web-library/job-detail";
+import { JobHistory } from "@sharadox/platform-web-library/job-history";
+import { JobMaterialList } from "@sharadox/platform-web-library/job-material-list";
 import { JobSummary, JobSummaryFallback } from "@sharadox/platform-web-library/job-summary";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
 import { JobTimeSection } from "@sharadox/platform-web-library/job-time-section";
@@ -21,6 +24,8 @@ import { readShownMaterials } from "@sharadox/platform-web-library/feed-material
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import type { ReactNode } from "react";
+import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
+import type { JobHistoryEntry } from "@sharadox/platform-web-library/job-history/type";
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { Invoice } from "@sharadox/invoice-web-library/invoice/type";
 import type { Commission, ReferralCode } from "@sharadox/referral-web-library/referral/type";
@@ -97,6 +102,19 @@ export function readTaskExtras(screen: PlatformScreen, target: Promise<{ jobId: 
   };
 }
 
+/** Each section's line under its title (Summary has none: its title is hidden, the header names the job). */
+const SECTION_TEXT: Readonly<Record<string, PlatformText>> = {
+  items: JOB_WORDS.sectionText.items,
+  "job-tasks": JOB_WORDS.sectionText.jobTasks,
+  quotations: JOB_WORDS.sectionText.quotations,
+  approvals: JOB_WORDS.sectionText.approvals,
+  payments: JOB_WORDS.sectionText.payments,
+  invoices: JOB_WORDS.sectionText.invoices,
+  visits: JOB_WORDS.sectionText.visits,
+  referral: JOB_WORDS.sectionText.referral,
+  time: JOB_WORDS.sectionText.time,
+};
+
 /** One section, its words from the job's words. */
 function Section({
   screen,
@@ -112,12 +130,13 @@ function Section({
   children: ReactNode;
 }) {
   const { locale } = screen;
-  const { label, text } = JOB_SECTIONS.find((section) => section.key === id)!;
+  const label = JOB_SECTIONS.find((section) => section.key === id)!.label;
+  const text = SECTION_TEXT[id];
   return (
     <PlatformSection
       id={id}
       title={say(label, locale)}
-      description={say(text, locale)}
+      description={text ? say(text, locale) : null}
       {...(id === "summary" ? { hideTitle: true } : {})}
       loading={say(PLATFORM_WORDS.common.loading, locale)}
       unavailable={unavailable ?? say(PLATFORM_WORDS.common.unavailable, locale)}
@@ -275,164 +294,263 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
     jobId.then((id) => read<Page<TimeEntry>>("time-entry-list", { jobId: id })).then((page) => page.items),
   );
   const may = (action: string, way: "create" | "read" | "write" | "delete") => quiet(screen.may(action, way));
+  const loading = say(PLATFORM_WORDS.common.loading, locale);
+  const history = allowed("job-history-read", [["report", "read"]], () =>
+    jobId.then((id) => read<readonly JobHistoryEntry[]>("job-history-read", { jobId: id })),
+  );
+  const anyOf = (ways: [string, "read" | "write"][]) =>
+    quiet(Promise.all(ways.map(([action, way]) => screen.may(action, way))).then((answers) => answers.some(Boolean)));
+  const ways = quiet(
+    Promise.all([
+      anyOf([
+        ["quotation", "read"],
+        ["approval", "read"],
+        ["payment-request", "read"],
+        ["invoice", "read"],
+        ["referral", "read"],
+      ]),
+      anyOf([
+        ["report", "read"],
+        ["time-entry", "read"],
+      ]),
+      anyOf([
+        ["job", "write"],
+        ["assigned-task", "write"],
+      ]),
+      anyOf([["job", "write"]]),
+    ]).then(([money, history, note, write]) => ({ money, history, note, write })),
+  );
   return (
     <>
       <PageFollower />
-      <Section
-        screen={screen}
-        id="summary"
-        fallback={<JobSummaryFallback locale={locale} />}
-        unavailable={say(JOB_WORDS.summary.notFound, locale)}
-      >
-        <JobSummary
-          locale={locale}
-          perform={perform}
-          job={job}
-          // An account that can't read the client (the workshop's) still sees the job, the client left out.
-          client={quiet(client.catch(() => null))}
-          mayPlan={may("priority", "write")}
-          mayWrite={may("job", "write")}
-        />
-        <JobNoteList
-          locale={locale}
-          perform={perform}
-          job={job}
-          notes={jobNotes}
-          mayAdd={quiet(
-            Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) => ways.some(Boolean)),
-          )}
-        />
-      </Section>
-      <Section screen={screen} id="items">
-        <JobItemList
-          locale={locale}
-          jobId={id}
-          items={items}
-          tasks={tasks}
-          totals={totals}
-          taskTypes={taskTypes}
-          words={words}
-        />
-      </Section>
-      <Section screen={screen} id="job-tasks" fallback={<JobTaskListFallback locale={locale} />}>
-        <JobTaskList
-          locale={locale}
-          perform={perform}
-          jobId={jobId}
-          tasks={tasks}
-          taskTypes={taskTypes}
-          mayCreate={may("task", "create")}
-          mayWrite={may("task", "write")}
-          {...extras}
-        />
-      </Section>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("quotation", "read")}>
-        <Section screen={screen} id="quotations">
-          <JobQuotationSection
-            locale={locale}
-            {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
-            perform={perform}
-            currency={currency}
-            validityDays={validityDays}
-            job={job}
-            quotations={quotations}
-            items={items}
-            totals={totals}
-            itemTypes={itemTypes}
-            mayWrite={may("quotation", "write")}
-          />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("approval", "read")}>
-        <Section screen={screen} id="approvals">
-          <JobApprovalSection
-            locale={locale}
-            perform={perform}
-            jobId={jobId}
-            approvals={approvals}
-            mayCreate={may("approval", "create")}
-            mayWrite={may("approval", "write")}
-          />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("payment-request", "read")}>
-        <Section screen={screen} id="payments">
-          <JobPaymentSection
-            locale={locale}
-            perform={perform}
-            currency={currency}
-            requests={requests}
-            payments={payments}
-            maySend={may("payment-request", "write")}
-            mayCancel={may("payment-request", "delete")}
-            mayRefund={may("payment", "delete")}
-            mayRecord={may("payment", "create")}
-            mayCreate={may("payment-request", "create")}
-            jobId={id}
-            timeZone={timeZone}
-            {...(closures ? { closures } : {})}
-            payers={payers}
-          />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("invoice", "read")}>
-        <Section screen={screen} id="invoices">
-          <JobInvoiceSection locale={locale} invoices={invoices} />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("appointment", "read")}>
-        <Section screen={screen} id="visits">
-          <WorkEntryList
-            locale={locale}
-            label={say(JOB_WORDS.section.visits, locale)}
-            entries={visits}
-            empty={{ title: say(JOB_WORDS.visit.empty, locale), text: say(JOB_WORDS.visit.emptyText, locale) }}
-          />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("referral", "read")}>
-        <Section screen={screen} id="referral">
-          <JobReferralAction
-            locale={locale}
-            perform={perform}
-            job={job}
-            hasCode={quiet(referral.then((found) => found !== null))}
-            mayWrite={quiet(
-              Promise.all([may("referral", "write"), may("job", "write")]).then((ways) => ways.some(Boolean)),
-            )}
-          />
-          <WorkEntryList
-            locale={locale}
-            label={say(JOB_WORDS.section.referral, locale)}
-            entries={quiet(
-              referral.then((found) =>
-                found
-                  ? [
-                      {
-                        key: found.code.id,
-                        title: found.code.code,
-                        state: {
-                          text: say(JOB_WORDS.referral.arrived[found.arrived], locale),
-                          tone: "neutral" as const,
-                        },
-                      },
-                    ]
-                  : [],
-              ),
-            )}
-            empty={{ title: say(JOB_WORDS.referral.none, locale), text: say(JOB_WORDS.referral.noneText, locale) }}
-          />
-          <CommissionLedger
-            locale={locale}
-            commissions={quiet(referral.then((found) => (found?.commission ? [found.commission] : [])))}
-          />
-        </Section>
-      </Gated>
-      <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("time-entry", "read")}>
-        <Section screen={screen} id="time">
-          <JobTimeSection locale={locale} entries={time} tasks={tasks} taskTypes={taskTypes} />
-        </Section>
-      </Gated>
+      <JobDetail
+        locale={locale}
+        perform={perform}
+        job={quiet(job.catch(() => null))}
+        client={quiet(client.catch(() => null))}
+        ways={ways}
+        panels={{
+          overview: (
+            <>
+              <Section
+                screen={screen}
+                id="summary"
+                fallback={<JobSummaryFallback locale={locale} heading={false} />}
+                unavailable={say(JOB_WORDS.summary.notFound, locale)}
+              >
+                <JobSummary
+                  locale={locale}
+                  perform={perform}
+                  job={job}
+                  // An account that can't read the client (the workshop's) still sees the job, the client left out.
+                  client={quiet(client.catch(() => null))}
+                  mayPlan={may("priority", "write")}
+                  mayWrite={may("job", "write")}
+                  heading={false}
+                />
+              </Section>
+              <Section screen={screen} id="items">
+                <JobItemList
+                  locale={locale}
+                  jobId={id}
+                  items={items}
+                  tasks={tasks}
+                  totals={totals}
+                  taskTypes={taskTypes}
+                  words={words}
+                />
+              </Section>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("appointment", "read")}>
+                <Section screen={screen} id="visits">
+                  <WorkEntryList
+                    locale={locale}
+                    label={say(JOB_WORDS.section.visits, locale)}
+                    entries={visits}
+                    empty={{ title: say(JOB_WORDS.visit.empty, locale), text: say(JOB_WORDS.visit.emptyText, locale) }}
+                  />
+                </Section>
+              </Gated>
+            </>
+          ),
+          tasks: (
+            <>
+              <Section screen={screen} id="job-tasks" fallback={<JobTaskListFallback locale={locale} />}>
+                <JobTaskList
+                  locale={locale}
+                  perform={perform}
+                  jobId={jobId}
+                  tasks={tasks}
+                  taskTypes={taskTypes}
+                  mayCreate={may("task", "create")}
+                  mayWrite={may("task", "write")}
+                  {...extras}
+                />
+              </Section>
+            </>
+          ),
+          materials: (
+            <>
+              <PlatformSection
+                id="materials"
+                title={say(JOB_WORDS.material.title, locale)}
+                description={say(JOB_WORDS.material.description, locale)}
+                loading={loading}
+                unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+              >
+                <JobMaterialList
+                  locale={locale}
+                  materials={extras.materials}
+                  tasks={quiet(tasks.catch(() => []))}
+                  taskTypes={taskTypes}
+                />
+              </PlatformSection>
+            </>
+          ),
+          money: (
+            <>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("quotation", "read")}>
+                <Section screen={screen} id="quotations">
+                  <JobQuotationSection
+                    locale={locale}
+                    {...(screen.numberingStyle ? { numberingStyle: screen.numberingStyle } : {})}
+                    perform={perform}
+                    currency={currency}
+                    validityDays={validityDays}
+                    job={job}
+                    quotations={quotations}
+                    items={items}
+                    totals={totals}
+                    itemTypes={itemTypes}
+                    mayWrite={may("quotation", "write")}
+                  />
+                </Section>
+              </Gated>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("approval", "read")}>
+                <Section screen={screen} id="approvals">
+                  <JobApprovalSection
+                    locale={locale}
+                    perform={perform}
+                    jobId={jobId}
+                    approvals={approvals}
+                    mayCreate={may("approval", "create")}
+                    mayWrite={may("approval", "write")}
+                  />
+                </Section>
+              </Gated>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("payment-request", "read")}>
+                <Section screen={screen} id="payments">
+                  <JobPaymentSection
+                    locale={locale}
+                    perform={perform}
+                    currency={currency}
+                    requests={requests}
+                    payments={payments}
+                    maySend={may("payment-request", "write")}
+                    mayCancel={may("payment-request", "delete")}
+                    mayRefund={may("payment", "delete")}
+                    mayRecord={may("payment", "create")}
+                    mayCreate={may("payment-request", "create")}
+                    jobId={id}
+                    timeZone={timeZone}
+                    {...(closures ? { closures } : {})}
+                    payers={payers}
+                  />
+                </Section>
+              </Gated>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("invoice", "read")}>
+                <Section screen={screen} id="invoices">
+                  <JobInvoiceSection locale={locale} invoices={invoices} />
+                </Section>
+              </Gated>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("referral", "read")}>
+                <Section screen={screen} id="referral">
+                  <JobReferralAction
+                    locale={locale}
+                    perform={perform}
+                    job={job}
+                    hasCode={quiet(referral.then((found) => found !== null))}
+                    mayWrite={quiet(
+                      Promise.all([may("referral", "write"), may("job", "write")]).then((ways) => ways.some(Boolean)),
+                    )}
+                  />
+                  <WorkEntryList
+                    locale={locale}
+                    label={say(JOB_WORDS.section.referral, locale)}
+                    entries={quiet(
+                      referral.then((found) =>
+                        found
+                          ? [
+                              {
+                                key: found.code.id,
+                                title: found.code.code,
+                                state: {
+                                  text: say(JOB_WORDS.referral.arrived[found.arrived], locale),
+                                  tone: "neutral" as const,
+                                },
+                              },
+                            ]
+                          : [],
+                      ),
+                    )}
+                    empty={{
+                      title: say(JOB_WORDS.referral.none, locale),
+                      text: say(JOB_WORDS.referral.noneText, locale),
+                    }}
+                  />
+                  <CommissionLedger
+                    locale={locale}
+                    commissions={quiet(referral.then((found) => (found?.commission ? [found.commission] : [])))}
+                  />
+                </Section>
+              </Gated>
+            </>
+          ),
+          notes: (
+            <>
+              <PlatformSection
+                id="notes"
+                title={say(JOB_WORDS.note.notes, locale)}
+                description={null}
+                hideTitle
+                loading={loading}
+                unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+              >
+                <JobNoteList
+                  locale={locale}
+                  perform={perform}
+                  job={job}
+                  notes={jobNotes}
+                  mayAdd={quiet(
+                    Promise.all([may("job", "write"), may("assigned-task", "write")]).then((ways) =>
+                      ways.some(Boolean),
+                    ),
+                  )}
+                />
+              </PlatformSection>
+            </>
+          ),
+          history: (
+            <>
+              <Gated loading={loading} allowed={may("report", "read")}>
+                <PlatformSection
+                  id="history"
+                  title={say(JOB_WORDS.history.title, locale)}
+                  description={say(JOB_WORDS.history.description, locale)}
+                  loading={loading}
+                  unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+                >
+                  <JobHistory locale={locale} entries={history} timeZone={timeZone} />
+                </PlatformSection>
+              </Gated>
+              <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("time-entry", "read")}>
+                <Section screen={screen} id="time">
+                  <JobTimeSection locale={locale} entries={time} tasks={tasks} taskTypes={taskTypes} />
+                </Section>
+              </Gated>
+            </>
+          ),
+        }}
+      />
     </>
   );
 }

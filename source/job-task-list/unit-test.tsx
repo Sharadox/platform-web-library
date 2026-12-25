@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { Suspense } from "react";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { JobTaskList, JobTaskListFallback } from "@sharadox/platform-web-library/job-task-list";
@@ -36,17 +37,19 @@ const open = async ({
 } = {}) => {
   const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(async () => answer);
   await renderJob(
-    <JobTaskList
-      locale="en"
-      perform={perform}
-      jobId={Promise.resolve(JOB)}
-      {...(itemId ? { itemId } : {})}
-      tasks={Promise.resolve(tasks)}
-      taskTypes={Promise.resolve(names)}
-      mayCreate={Promise.resolve(create)}
-      mayWrite={Promise.resolve(write)}
-      dependencies={dependencies}
-    />,
+    inSection(
+      <JobTaskList
+        locale="en"
+        perform={perform}
+        jobId={Promise.resolve(JOB)}
+        {...(itemId ? { itemId } : {})}
+        tasks={Promise.resolve(tasks)}
+        taskTypes={Promise.resolve(names)}
+        mayCreate={Promise.resolve(create)}
+        mayWrite={Promise.resolve(write)}
+        dependencies={dependencies}
+      />,
+    ),
   );
   return perform;
 };
@@ -304,4 +307,12 @@ test("Add Material takes a quantity filled or pasted in at once (no need to leav
   expect(perform).toHaveBeenCalledWith("task-material-add", { taskId: MEASURING, stockItemId: "s1", quantity: 8 });
   expect(await screen.findByText("Material added.")).toBeTruthy();
   expect(row("Measuring").getByText("Linen")).toBeTruthy();
+});
+
+test("Add Task sits in its page section's heading row, before the tasks; the fallback's too", async () => {
+  await open();
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Add Task" }))).toBe(true);
+  cleanup();
+  await act(async () => render(inSection(<JobTaskListFallback locale="en" />)));
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Add Task" }))).toBe(true);
 });

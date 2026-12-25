@@ -15,7 +15,7 @@ const ENTRY = {
   manual: false,
   labor: true,
 };
-const TASK = { id: "task-1", jobId: "job-1", jobNumber: "LPD-2027-0012", itemId: "item-1", taskTypeId: "type-1" };
+const TASK = { id: "task-1", jobId: "job-1", jobNumber: "1012", itemId: "item-1", taskTypeId: "type-1" };
 const feed = (entries: object[]) => ({
   feed: { now: entries.map((task) => ({ task })), next: [], onHold: [], assignedToOthers: [] },
   names: { taskTypes: { "type-1": "Upholstery" }, items: { "item-1": "Three-seat sofa" } },
@@ -36,7 +36,7 @@ test("the running timer with its task, item and job, from the person's feed of t
     startedAt: ENTRY.startedAt,
     task: "Upholstery",
     item: "Three-seat sofa",
-    job: "LPD-2027-0012",
+    job: "1012",
   });
   expect(asked).toEqual({ filter: { jobIds: ["job-1"] }, locale: "en" });
 });
@@ -48,10 +48,10 @@ test("a task outside the person's feed: its task and job read on their own", asy
       "time-entry-running-read": ENTRY,
       "feed-read": feed([]),
       "task-read": { id: "task-1", taskTypeId: "type-1", itemId: null },
-      "job-read": { number: "LPD-2027-0099" },
+      "job-read": { number: "1099" },
     },
   });
-  expect(await readRunningTimer(screen)).toMatchObject({ task: "Upholstery", item: null, job: "LPD-2027-0099" });
+  expect(await readRunningTimer(screen)).toMatchObject({ task: "Upholstery", item: null, job: "1099" });
 });
 
 test("what the person may not read is left out; no timer, or none readable, is null", async () => {

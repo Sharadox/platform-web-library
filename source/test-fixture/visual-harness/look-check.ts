@@ -4,11 +4,17 @@ import { expect, test, type Page } from "@playwright/test";
 export interface ScreenOpening {
   theme?: "plain" | "decorated";
   path?: string;
+  /** The address's `#…`: a tab a panel opens on (`money`, a job's Money tab). */
+  hash?: string;
 }
 
 /** Opens a screen's fixture and waits until it is drawn, its data in. */
-export async function openScreen(page: Page, screen: string, { theme = "plain", path = "/en" }: ScreenOpening = {}) {
-  await page.goto(`/?screen=${screen}&theme=${theme}&path=${encodeURIComponent(path)}`);
+export async function openScreen(
+  page: Page,
+  screen: string,
+  { theme = "plain", path = "/en", hash }: ScreenOpening = {},
+) {
+  await page.goto(`/?screen=${screen}&theme=${theme}&path=${encodeURIComponent(path)}${hash ? `#${hash}` : ""}`);
   await page.locator("body[data-ready]").waitFor();
   await page.evaluate(() => document.fonts.ready);
 }

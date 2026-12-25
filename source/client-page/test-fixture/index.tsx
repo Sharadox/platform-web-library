@@ -19,7 +19,7 @@ export default function ClientPageFixture() {
           }),
           testPaymentRequest({
             id: "0193f0a0-0000-7000-8000-0000000000e2",
-            number: "2027-0002",
+            number: "2027/2",
             dueDate: "2027-02-10",
           }),
         ],

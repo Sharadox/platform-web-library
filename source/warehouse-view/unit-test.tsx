@@ -26,18 +26,27 @@ const draw = (mayDelete: boolean) =>
     ),
   );
 
-test("both warehouses with their shelves, each linked to its page, and their label sheets", async () => {
+/** Opens every warehouse's locations (each warehouse starts closed). */
+const openAll = () =>
+  act(async () => {
+    for (const button of screen.getAllByRole("button", { name: /Mostrar Localizações/ })) fireEvent.click(button);
+  });
+
+test("both warehouses, closed at first, then their shelves, each linked to its page, and their label sheets", async () => {
   await draw(true);
   expect(screen.getByText("Showroom and Office")).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
+  await openAll();
   const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
   expect(links).toContain("/pt/stock/location/7K3M9QXZ");
   expect(links).toContain(`/pt/stock/label/${WAREHOUSES[1]!.id}`);
-  expect(screen.getAllByRole("button", { name: /Eliminar/ }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole("button", { name: /^Mais para/ }).length).toBeGreaterThan(0);
 });
 
 test("an account that may not delete gets no Delete", async () => {
   await draw(false);
-  expect(screen.queryAllByRole("button", { name: /Eliminar/ })).toHaveLength(0);
+  await openAll();
+  expect(screen.queryAllByRole("button", { name: /^Mais para/ })).toHaveLength(0);
 });
 
 test("a change done reads the page again", async () => {
@@ -55,9 +64,9 @@ test("a change done reads the page again", async () => {
       </ToastProvider>,
     ),
   );
-  await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /Eliminar/ })[0]!));
-  const confirm = screen.queryAllByRole("button", { name: /Eliminar/ }).at(-1)!;
-  await act(async () => fireEvent.click(confirm));
+  await openAll();
+  await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /^Mais para/ })[0]!));
+  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: /Eliminar/ })));
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(perform).toHaveBeenCalled();
   expect(navigation.refresh).toHaveBeenCalled();

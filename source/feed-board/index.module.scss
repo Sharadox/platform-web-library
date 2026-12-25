@@ -52,3 +52,48 @@
 :where(.notes) {
   margin-top: 8px;
 }
+/* More Filters: a secondary button's look, its chips and the deadline under it once open. */
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+/* The interface's secondary button, its look read from the same theme properties. */
+.moreSummary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--interface-button-gap, 8px);
+  min-height: var(--interface-button-height, 40px);
+  padding: var(--interface-button-padding, 0 16px);
+  border-radius: var(--interface-button-radius, 8px);
+  box-shadow: inset 0 0 0 1px var(--interface-secondary-edge, #{$line});
+  color: $text;
+  font-size: var(--interface-button-size, 14px);
+  font-weight: var(--interface-button-weight, 600);
+  letter-spacing: var(--interface-button-spacing, normal);
+  text-transform: var(--interface-button-case, none);
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--interface-secondary-edge-hover, #{$soft});
+  }
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+}

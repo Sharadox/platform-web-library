@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const CLIENT = "0193f0a0-0000-7000-8000-0000000000a1";
 const job = (number: string, changes: Partial<JobSummary> = {}): JobSummary => ({
-  id: `0193f0a0-0000-7000-8000-00000000${number.slice(-4)}`,
+  id: `0193f0a0-0000-7000-8000-0000000${number.padStart(5, "0")}`,
   number,
   title: "Sofá e cortinas da sala",
   clientPartyId: CLIENT,
@@ -25,7 +25,7 @@ test("each job a card leading to its page, with its state and deadline; the next
   let give: () => void = () => {};
   const perform = vi.fn(async () => {
     await new Promise<void>((resolve) => (give = resolve));
-    return { result: { items: [job("LPD-2027-0002", { deadlineOn: null })], nextCursor: null } };
+    return { result: { items: [job("1002", { deadlineOn: null })], nextCursor: null } };
   });
   vi.stubGlobal(
     "IntersectionObserver",
@@ -44,7 +44,7 @@ test("each job a card leading to its page, with its state and deadline; the next
         locale="en"
         clientPartyId={CLIENT}
         allowed={Promise.resolve(true)}
-        jobs={Promise.resolve({ items: [job("LPD-2027-0001")], nextCursor: "next" })}
+        jobs={Promise.resolve({ items: [job("1001")], nextCursor: "next" })}
         perform={perform}
       />,
     ),
@@ -54,11 +54,11 @@ test("each job a card leading to its page, with its state and deadline; the next
   await act(async () => give());
   expect(perform).toHaveBeenCalledWith("job-list", { clientPartyId: CLIENT, cursor: "next" });
   expect(screen.getAllByRole("link", { name: /Open Job/ })[0]!.getAttribute("href")).toBe(
-    "/en/job/0193f0a0-0000-7000-8000-000000000001",
+    "/en/job/0193f0a0-0000-7000-8000-000000001001",
   );
   expect(screen.getAllByText("In Progress")).toHaveLength(2);
   expect(screen.getAllByText(/Deadline: 15 February 2027/)).toHaveLength(1);
-  expect(screen.getByText("LPD-2027-0002")).toBeTruthy();
+  expect(screen.getByText("1002")).toBeTruthy();
   vi.unstubAllGlobals();
 });
 

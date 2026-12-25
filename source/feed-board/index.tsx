@@ -214,6 +214,7 @@ export function FeedBoard({
   notes,
   filter: given,
   jobHref,
+  compact = false,
 }: FeedBoardProperties) {
   const answer = use(feed);
   const clientNames = use(clients);
@@ -234,7 +235,11 @@ export function FeedBoard({
     setRead(given);
     setFilter(given);
   }
-  const shown = useMemo(() => applyFeedFilter(answer.feed, filter), [answer, filter]);
+  const shown = useMemo(() => {
+    const filtered = applyFeedFilter(answer.feed, filter);
+    // Compact (a home): the person's own tasks only.
+    return compact ? { ...filtered, assignedToOthers: [] } : filtered;
+  }, [answer, filter, compact]);
   const shownFeed = useMemo(() => settled<Feed>(shown), [shown]);
 
   const change = (next: FeedFilterValue) =>
@@ -310,36 +315,48 @@ export function FeedBoard({
     return done;
   };
   const empty = Object.values(shown).every((section: unknown[]) => section.length === 0);
+  // How many of the rarer filters are on: More Filters says so, and starts open then.
+  const moreOn = chipsOf(filter).length + (filter.deadline.start || filter.deadline.end ? 1 : 0);
 
   return (
     <div ref={board} className={styles.board}>
-      <div className={styles.filters}>
-        <FilterBar
-          words={{
-            ...barWords(locale),
-            filters: FEED_WORDS.filter.workTypes[locale],
-            filtersClear: FEED_WORDS.filter.ownWorkTypes[locale],
-          }}
-          chips={workTypeChips}
-          selected={filter.everyWorkType ? [EVERY] : filter.workTypeIds}
-          onSelectedChange={(selected) => change(workTypesOf(selected, filter))}
-        />
-        {line ? <p className={styles.line}>{line}</p> : null}
-        <FilterBar
-          words={barWords(locale)}
-          chips={chips}
-          selected={chipsOf(filter)}
-          onSelectedChange={(selected) => change(filterOf(selected, filter))}
-        />
-        <DateRange
-          className={styles.range}
-          label={FEED_WORDS.filter.deadline[locale]}
-          words={rangeWords(locale)}
-          locale={localeTag(locale)}
-          value={filter.deadline}
-          onChange={(deadline) => change({ ...filter, deadline })}
-        />
-      </div>
+      {!compact && (
+        <div className={styles.filters}>
+          <FilterBar
+            words={{
+              ...barWords(locale),
+              filters: FEED_WORDS.filter.workTypes[locale],
+              filtersClear: FEED_WORDS.filter.ownWorkTypes[locale],
+            }}
+            chips={workTypeChips}
+            selected={filter.everyWorkType ? [EVERY] : filter.workTypeIds}
+            onSelectedChange={(selected) => change(workTypesOf(selected, filter))}
+          />
+          {line ? <p className={styles.line}>{line}</p> : null}
+          {/* A native disclosure (plain HTML on purpose: keyboard, screen readers and find-in-page work unaided). */}
+          <details className={styles.more} open={moreOn > 0 || undefined}>
+            <summary className={styles.moreSummary}>
+              {moreOn > 0 ? `${FEED_WORDS.filter.more[locale]} · ${moreOn}` : FEED_WORDS.filter.more[locale]}
+            </summary>
+            <div className={styles.moreBody}>
+              <FilterBar
+                words={barWords(locale)}
+                chips={chips}
+                selected={chipsOf(filter)}
+                onSelectedChange={(selected) => change(filterOf(selected, filter))}
+              />
+              <DateRange
+                className={styles.range}
+                label={FEED_WORDS.filter.deadline[locale]}
+                words={rangeWords(locale)}
+                locale={localeTag(locale)}
+                value={filter.deadline}
+                onChange={(deadline) => change({ ...filter, deadline })}
+              />
+            </div>
+          </details>
+        </div>
+      )}
       <div className={classNames(styles.feed, pending && styles.pending)} aria-busy={pending}>
         {empty && filtering(filter) ? (
           <EmptyState

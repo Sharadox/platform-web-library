@@ -11,6 +11,7 @@ import { methodWords } from "@sharadox/payment-web-library/payment-words";
 import { createPaymentOperations } from "@sharadox/payment-web-library/payment-operation";
 import { createWorkOperations } from "@sharadox/work-web-library/work-operation-create";
 import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
+import { authorOf, readAuthors } from "@sharadox/platform-web-library/author-read";
 import { writeCsv } from "@sharadox/platform-web-library/csv-write";
 import { FINANCE_WORDS } from "@sharadox/platform-web-library/finance-words";
 import { say } from "@sharadox/platform-web-library/platform-words";
@@ -35,7 +36,13 @@ const CSV = "text/csv; charset=utf-8" as const;
 export const JOB_HISTORY_MAXIMUM = 500;
 
 /** One thing that happened to a job, from the row it left: what, on which thing, when and by whom (null: the system). */
-const historyEntry = z.object({ event: z.string(), subjectId: id, at: z.date(), by: id.nullable() });
+const historyEntry = z.object({
+  event: z.string(),
+  subjectId: id,
+  at: z.date(),
+  by: id.nullable(),
+  byName: z.string().nullable(),
+});
 
 /**
  * The rows a job's changes leave, each named by its event (past tense): the job's own, its items, quotations,
@@ -203,14 +210,24 @@ export function createReportOperations(options: PlatformOptions, locales: readon
     "job-history-read": {
       name: "job-history-read",
       way: "read" as const,
-      description: `Reads what happened to one job, newest first (at most \`limit\`, ${JOB_HISTORY_MAXIMUM} unless given): every row its changes left (the job created, noted, delivered, closed or canceled; items, quotations, approvals, change orders, tasks, time entries, payment requests, payments received, refunds, invoices and appointments as they were created, sent, answered, started, finished…), each with its event, the thing it is on, when, and the Application Account that did it (null: the system). Something undone (a hold resumed) leaves no row.`,
+      description: `Reads what happened to one job, newest first (at most \`limit\`, ${JOB_HISTORY_MAXIMUM} unless given): every row its changes left (the job created, noted, delivered, closed or canceled; items, quotations, approvals, change orders, tasks, time entries, payment requests, payments received, refunds, invoices and appointments as they were created, sent, answered, started, finished…), each with its event, the thing it is on, when, and the Application Account that did it with its name (\`byName\`: the staff member's, else the Account's; both null: the system). Something undone (a hold resumed) leaves no row.`,
       input: z.object({ jobId: id, limit: z.number().int().min(1).max(JOB_HISTORY_MAXIMUM).optional() }),
       output: z.array(historyEntry),
       run: async (database: Database, { jobId, limit = JOB_HISTORY_MAXIMUM }: { jobId: string; limit?: number }) => {
         const { rows } = await sql<{ event: string; subject_id: string; at: Date; by: string | null }>`
           select * from (${historySources(jobId)}) as history (event, subject_id, at, by)
           order by at desc, subject_id desc, event desc limit ${limit}`.execute(database);
-        return rows.map((row) => ({ event: row.event, subjectId: row.subject_id, at: new Date(row.at), by: row.by }));
+        const authors = await readAuthors(
+          database,
+          rows.map((row) => row.by),
+        );
+        return rows.map((row) => ({
+          event: row.event,
+          subjectId: row.subject_id,
+          at: new Date(row.at),
+          by: row.by,
+          byName: authorOf(authors, row.by),
+        }));
       },
     },
     "report-profit-read": {

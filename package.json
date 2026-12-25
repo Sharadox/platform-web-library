@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/platform-web-library",
-  "version": "0.3.64",
+  "version": "0.4.0",
   "description": "A generic work-management platform for web applications: quotations, jobs, tasks, stock, payments, invoices and teams composed from the domain libraries, with its screens, API and migrations, configured per company.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -78,22 +78,22 @@
     "@sharadox/database-web-library": "0.8.1-development.60",
     "@sharadox/email-web-library": "0.10.1-development.99",
     "@sharadox/file-web-library": "0.1.15-development.50",
-    "@sharadox/interface-web-library": "0.5.13-development.94",
+    "@sharadox/interface-web-library": "0.6.0-development.99",
     "@sharadox/invoice-web-library": "0.2.16-development.54",
-    "@sharadox/lead-web-library": "0.1.14-development.52",
+    "@sharadox/lead-web-library": "0.1.15-development.57",
     "@sharadox/money-web-library": "0.1.12-development.42",
-    "@sharadox/party-web-library": "0.3.15-development.62",
-    "@sharadox/payment-web-library": "0.1.17-development.60",
+    "@sharadox/party-web-library": "0.4.0-development.67",
+    "@sharadox/payment-web-library": "0.2.0-development.65",
     "@sharadox/pdf-web-library": "0.1.2-development.10",
     "@sharadox/qr-code-web-library": "0.1.12-development.42",
     "@sharadox/referral-web-library": "0.1.17-development.57",
     "@sharadox/reminder-web-library": "0.2.2-development.15",
     "@sharadox/schedule-web-library": "0.2.17-development.62",
     "@sharadox/scroll-web-library": "0.7.5-development.82",
-    "@sharadox/stock-web-library": "0.1.17-development.64",
+    "@sharadox/stock-web-library": "0.2.0-development.70",
     "@sharadox/time-web-library": "0.5.1-development.68",
     "@sharadox/web-library": "0.12.1-development.75",
-    "@sharadox/work-web-library": "0.1.19-development.101",
+    "@sharadox/work-web-library": "0.2.0-development.106",
     "kysely": "^0.28.21",
     "zod": "^4.6.7"
   },
@@ -133,5 +133,17 @@
     "type": "git",
     "url": "git+https://github.com/Sharadox/platform-web-library.git"
   },
-  "homepage": "https://github.com/Sharadox/platform-web-library#readme"
+  "homepage": "https://github.com/Sharadox/platform-web-library#readme",
+  "pnpm": {
+    "overrides": {
+      "@sharadox/interface-web-library": "0.6.0-development.99",
+      "@sharadox/work-web-library": "0.2.0-development.106",
+      "@sharadox/payment-web-library": "0.2.0-development.65",
+      "@sharadox/lead-web-library": "0.1.15-development.57",
+      "@sharadox/stock-web-library": "0.2.0-development.70",
+      "@sharadox/party-web-library": "0.4.0-development.67",
+      "@sharadox/money-web-library": "0.1.12-development.42",
+      "@sharadox/qr-code-web-library": "0.1.12-development.42"
+    }
+  }
 }

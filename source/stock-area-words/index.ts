@@ -53,8 +53,8 @@ export const STOCK_AREA_WORDS = {
   },
   arrival: {
     recordText: {
-      en: "Each arrival adds to the stock and moves its order on.",
-      pt: "Cada chegada aumenta o stock e faz avançar a sua encomenda.",
+      en: "Choose the order a delivery belongs to, then count what came, line by line, so the stock stays right.",
+      pt: "Escolha a encomenda a que uma entrega pertence e conte o que chegou, linha a linha, para o stock ficar certo.",
     },
     order: { en: "Order", pt: "Encomenda" },
     choose: { en: "Choose an Order", pt: "Escolha uma Encomenda" },

@@ -8,12 +8,13 @@ import type { PlatformCallMemory } from "@sharadox/platform-web-library/platform
 
 /**
  * The areas an Access may read, in the menu's order: each whose read ways it may do any one of (the account
- * system's `may`), and a client's own areas only once its account is linked to a Party. Action-driven, so the menu
+ * system's `may`), and a client's own areas only once its account is linked to a Party; Home first, once it may read
+ * any other. Action-driven, so the menu
  * follows whatever the configuration's Roles allow. No Access reads none. With the request's `memory` (its page's
  * screen's), the page asks none of these ways again.
  *
  * @example
- * const allowed = await readPlatformAreaKeys(server, access); // ["feed", "scan", "job"]
+ * const allowed = await readPlatformAreaKeys(server, access); // ["home", "feed", "scan", "job"]
  * platformAreas({ locale, allowed });
  */
 export async function readPlatformAreaKeys(
@@ -29,7 +30,9 @@ export async function readPlatformAreaKeys(
     memory,
   );
   const linked = (await readCallerParties(server.database, access.accountId)).length > 0;
-  return PLATFORM_AREAS.filter(
+  const keys = PLATFORM_AREAS.filter(
     (area) => (!area.linkedParty || linked) && area.read.some(({ action, way }) => ways[`${action}:${way}`]),
   ).map((area) => area.key);
+  // Home is whoever may read another area's start.
+  return keys.length > 0 ? ["home", ...keys] : [];
 }

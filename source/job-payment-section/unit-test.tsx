@@ -86,15 +86,15 @@ test('a payment\'s requests are named "number · payer" even without Record Paym
   );
   expect(paymentSection!.onRecord).toBeUndefined();
   expect(paymentSection!.requests).toEqual([
-    { id: PAYMENT_REQUESTS[0]!.id, label: "2027-0001 · Ana Reis", payerPartyId: "" },
-    { id: PAYMENT_REQUESTS[1]!.id, label: "2027-0002 · Ana Reis", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[0]!.id, label: "2027/1 · Ana Reis", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[1]!.id, label: "2027/2 · Ana Reis", payerPartyId: "" },
   ]);
   cleanup();
   // Without the payers' names, the number alone.
   await open(false);
   expect(paymentSection!.requests).toEqual([
-    { id: PAYMENT_REQUESTS[0]!.id, label: "2027-0001", payerPartyId: "" },
-    { id: PAYMENT_REQUESTS[1]!.id, label: "2027-0002", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[0]!.id, label: "2027/1", payerPartyId: "" },
+    { id: PAYMENT_REQUESTS[1]!.id, label: "2027/2", payerPartyId: "" },
   ]);
 });
 
@@ -111,18 +111,18 @@ test("Record Payment for the job's client or another payer, on a request or the 
   );
   const OTHER = "01940000-0000-7000-8000-00000000b009";
   const [paid, draft] = PAYMENT_REQUESTS as unknown as { id: string; dueDate: string }[];
-  const later = { ...paid!, id: "01940000-0000-7000-8000-0000000ee003", number: "2027-0003", state: "sent" };
+  const later = { ...paid!, id: "01940000-0000-7000-8000-0000000ee003", number: "2027/3", state: "sent" };
   const sooner = {
     ...paid!,
     id: "01940000-0000-7000-8000-0000000ee004",
-    number: "2027-0004",
+    number: "2027/4",
     state: "overdue",
     dueDate: "2027-01-02",
   };
   const theirs = {
     ...paid!,
     id: "01940000-0000-7000-8000-0000000ee005",
-    number: "2027-0005",
+    number: "2027/5",
     state: "partly-paid",
     payerPartyId: OTHER,
   };
@@ -149,11 +149,11 @@ test("Record Payment for the job's client or another payer, on a request or the 
   ]);
   // The open ones with their payer (Record Payment offers them), then the others, only named: "number · payer".
   expect(paymentSection!.requests).toEqual([
-    { id: later.id, label: "2027-0003 · Ana Reis", payerPartyId: ANA },
-    { id: sooner.id, label: "2027-0004 · Ana Reis", payerPartyId: ANA },
-    { id: theirs.id, label: "2027-0005 · Hotel Mar", payerPartyId: OTHER },
-    { id: paid!.id, label: "2027-0001 · Ana Reis", payerPartyId: "" },
-    { id: draft!.id, label: "2027-0002 · Ana Reis", payerPartyId: "" },
+    { id: later.id, label: "2027/3 · Ana Reis", payerPartyId: ANA },
+    { id: sooner.id, label: "2027/4 · Ana Reis", payerPartyId: ANA },
+    { id: theirs.id, label: "2027/5 · Hotel Mar", payerPartyId: OTHER },
+    { id: paid!.id, label: "2027/1 · Ana Reis", payerPartyId: "" },
+    { id: draft!.id, label: "2027/2 · Ana Reis", payerPartyId: "" },
   ]);
   const money = { amount: { amount: 5000, currency: "EUR" }, method: "cash" as const, reference: "Shop" };
   expect(await paymentSection!.onRecord!({ ...money, payerPartyId: ANA })).toBeNull();

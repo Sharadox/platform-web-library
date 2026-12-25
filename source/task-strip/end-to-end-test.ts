@@ -3,10 +3,9 @@ import { checkScreenLook, openScreen } from "../test-fixture/visual-harness/look
 
 checkScreenLook("task-strip", { path: "/en/feed" });
 
-// On a desktop a strip longer than its card wraps onto more rows: nothing is cut off at the card's right edge, hidden
-// behind a sideways scroll (on a phone it scrolls sideways, under the finger).
-test("on a desktop, every task of a long strip shows, wrapped, none cut off at the right", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "a phone scrolls the strip sideways");
+// A strip longer than its card wraps onto more rows on a desktop and goes one task under another on a phone: nothing
+// is ever cut off at the card's right edge, hidden behind a sideways scroll.
+test("every task of a long strip shows, none cut off at the right, on a desktop and on a phone", async ({ page }) => {
   await openScreen(page, "task-strip", { path: "/en/feed" });
   const strips = page.locator("ol[aria-label]");
   expect(await strips.count()).toBe(2);

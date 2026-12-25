@@ -7,7 +7,7 @@ const euro = (amount: number) => ({ amount, currency: "EUR" });
 export const PROFITS: ReportProfit[] = [
   {
     jobId: "0195f2a4-0000-7000-8000-00000000a001",
-    number: "2026-0012",
+    number: "912",
     title: "Sofa",
     net: euro(100_000),
     labor: { minutes: 240, cost: euro(10_000), uncostedMinutes: 0 },
@@ -18,7 +18,7 @@ export const PROFITS: ReportProfit[] = [
   },
   {
     jobId: "0195f2a4-0000-7000-8000-00000000a002",
-    number: "2026-0013",
+    number: "913",
     title: "Chairs",
     net: euro(0),
     labor: { minutes: 30, cost: euro(0), uncostedMinutes: 30 },

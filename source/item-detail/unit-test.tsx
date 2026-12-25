@@ -20,7 +20,7 @@ const open = async (write = true) => {
     <ItemDetail
       locale="en"
       perform={perform}
-      job={Promise.resolve({ id: JOB, number: "2027-0012" })}
+      job={Promise.resolve({ id: JOB, number: "1012" })}
       item={Promise.resolve(ITEMS[0] as never)}
       tasks={Promise.resolve(TASKS as never)}
       words={WORDS}
@@ -33,7 +33,7 @@ const open = async (write = true) => {
 test("the item as the page's heading under its job, with its type, quantity and state", async () => {
   await open();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(ITEMS[0]!.description);
-  expect(screen.getByRole("link", { name: "2027-0012" }).getAttribute("href")).toBe(`/en/job/${JOB}`);
+  expect(screen.getByRole("link", { name: "1012" }).getAttribute("href")).toBe(`/en/job/${JOB}`);
   expect(screen.getByText("Sofa")).toBeTruthy();
   expect(screen.getByText("In Progress")).toBeTruthy();
 });

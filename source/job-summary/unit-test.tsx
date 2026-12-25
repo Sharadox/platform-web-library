@@ -22,7 +22,8 @@ const open = (
     client = CLIENT,
     plan = true,
     write = true,
-  }: { job?: Job; client?: JobClient; plan?: boolean; write?: boolean } = {},
+    heading = true,
+  }: { job?: Job; client?: JobClient; plan?: boolean; write?: boolean; heading?: boolean } = {},
   perform = vi.fn<(name: string, input?: unknown) => Promise<{ result: unknown } | { reason: string }>>(async () => ({
     result: null,
   })),
@@ -35,6 +36,7 @@ const open = (
       client={Promise.resolve(client)}
       mayPlan={Promise.resolve(plan)}
       mayWrite={Promise.resolve(write)}
+      heading={heading}
     />,
   );
   return done.then(() => perform);
@@ -42,7 +44,7 @@ const open = (
 
 test("shows the job as the page's heading, its client, state, address, progress, dates and priority", async () => {
   await open();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`2027-0012 · ${JOB.title}`);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`1012 · ${JOB.title}`);
   expect(screen.getByText("Ana Margarida Ferreira dos Santos")).toBeTruthy();
   expect(screen.getByText("In Progress")).toBeTruthy();
   expect(screen.getByText("Rua das Amendoeiras, 14, 8135-107 Almancil")).toBeTruthy();
@@ -51,6 +53,35 @@ test("shows the job as the page's heading, its client, state, address, progress,
   expect(screen.getByText("15 February 2027")).toBeTruthy();
   expect(screen.getByText("10 February 2027")).toBeTruthy();
   expect(screen.getByText("2")).toBeTruthy();
+});
+
+test("under a detail's header: never its name again, no client nor state again, Dates and Priority its own card", async () => {
+  await open({ heading: false });
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  expect(screen.queryByText(`1012 · ${JOB.title}`)).toBeNull();
+  expect(screen.queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
+  expect(screen.queryByText("In Progress")).toBeNull();
+  expect(screen.getByText("3 of 10")).toBeTruthy();
+  const dates = screen.getByRole("heading", { name: "Dates and Priority" });
+  const row = dates.closest("[data-part=title-row]") as HTMLElement;
+  expect(within(row).getByRole("button", { name: "Edit" })).toBeTruthy();
+  expect(row.closest("[data-card]")).toBeTruthy();
+  expect(
+    screen.getByText("When the work starts, when it is due, when it should be ready, and how urgent it is."),
+  ).toBeTruthy();
+  // The address too: its own card, its heading and Change Address on one line.
+  const address = screen.getByRole("heading", { name: "Address" });
+  const addressRow = address.closest("[data-part=title-row]") as HTMLElement;
+  expect(within(addressRow).getByRole("button", { name: "Change Address" })).toBeTruthy();
+  expect(addressRow.closest("[data-card]")).toBeTruthy();
+  expect(screen.getByText("Where the work is collected, done or delivered.")).toBeTruthy();
+});
+
+test("without the client (an account that may not read it): no Client row and no address", async () => {
+  await open({ client: null as unknown as JobClient });
+  expect(screen.queryByText("Client")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Address" })).toBeNull();
+  expect(screen.getByText("In Progress")).toBeTruthy();
 });
 
 test("a job without dates, address or tasks says so, and a canceled one says why", async () => {
@@ -164,6 +195,18 @@ test("Change Address picks one of the client's addresses, or adds one typed; onl
   cleanup();
   await open({ write: false });
   expect((screen.getByRole("button", { name: "Change Address" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("under a detail's header, a job with nothing more to say (no progress, not canceled) has no first card at all", async () => {
+  await open({
+    heading: false,
+    job: { ...JOB, counts: { ...JOB.counts, tasks: 0, openTasks: 0 }, canceledReason: null },
+  });
+  expect(document.querySelectorAll("[data-card]")).toHaveLength(2);
+  cleanup();
+  render(<JobSummaryFallback locale="en" heading={false} />);
+  expect(document.querySelectorAll("[data-card]")).toHaveLength(2);
+  expect(screen.queryByText("Client")).toBeNull();
 });
 
 test("the fallback is the real cards without data, accepting nothing", () => {

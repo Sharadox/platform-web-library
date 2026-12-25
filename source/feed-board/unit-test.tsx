@@ -91,7 +91,7 @@ const entry = (id: string, fields: Partial<FeedEntry["task"]>, more: Partial<Fee
       id,
       taskTypeId: UPHOLSTERY,
       jobId: JOB,
-      jobNumber: "LPD-2027-0012",
+      jobNumber: "1012",
       clientId: CLIENT,
       itemId: "item-1",
       state: "ready",
@@ -110,7 +110,7 @@ const FEED: Feed = {
     entry("sewing-task", {
       taskTypeId: SEWING,
       jobId: OTHER_JOB,
-      jobNumber: "LPD-2027-0013",
+      jobNumber: "1013",
       clientId: "c2",
       itemId: "item-2",
     }),
@@ -173,8 +173,8 @@ test("the feed with its filters: work types, then task types, jobs, named client
   expect(chipsIn("Filters")).toEqual([
     "Sewing",
     "Upholstery",
-    "LPD-2027-0012",
-    "LPD-2027-0013",
+    "1012",
+    "1013",
     "Ana Costa",
     "Maria Fernandes",
     "Graça Magalhães",
@@ -194,6 +194,27 @@ test("the feed with its filters: work types, then task types, jobs, named client
   ]);
   expect(view.last!.names).toBe(NAMES);
   expect(view.last!.jobHref).toBe("/en/job/");
+});
+
+test("the rarer filters fold under More Filters (open once one is on), so the tasks come first on a phone", async () => {
+  await draw();
+  const more = screen.getByText("More Filters").closest("details")!;
+  expect(more.open).toBe(false);
+  expect(more.textContent).toContain("Urgent");
+  expect(more.textContent).toContain("Deadline");
+  cleanup();
+  await draw({ filter: { ...EMPTY_FEED_FILTER, urgent: true } });
+  const on = screen.getByText("More Filters · 1").closest("details")!;
+  expect(on.open).toBe(true);
+});
+
+test("compact (a home): the person's own tasks without the filters, and nothing of others'", async () => {
+  await draw({ compact: true });
+  expect(screen.queryByRole("group", { name: "Work Types" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
+  const feed = await view.last!.feed;
+  expect(feed.assignedToOthers).toEqual([]);
+  expect(feed.now.length).toBeGreaterThan(0);
 });
 
 test("work types: chosen ones, or every one, kept in the address; clearing goes back to the person's own", async () => {
@@ -238,7 +259,7 @@ test("task types, jobs, clients, people, urgency and priority go to the address 
   await clickWorkType("Sewing");
   // The task type's chip, not the work type's: the second "Sewing".
   await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Sewing" })[1]!));
-  await click("LPD-2027-0012");
+  await click("1012");
   await click("Maria Fernandes");
   await click("Nilson Tavares");
   await click("Urgent");
@@ -299,8 +320,8 @@ test("a new address (a shared link, Back) replaces the filter shown; chips seen 
   });
   await act(async () => rerender(board({ ...EMPTY_FEED_FILTER, jobIds: [OTHER_JOB] }, narrowed)));
   expect(shown()).toEqual(["sewing-task"]);
-  expect(pressed("LPD-2027-0013")).toBe("true");
-  expect(pressed("LPD-2027-0012")).toBe("false");
+  expect(pressed("1013")).toBe("true");
+  expect(pressed("1012")).toBe("false");
 });
 
 test("each change goes through the registry by name, and the page's data is read again once done", async () => {
@@ -345,10 +366,10 @@ test("Start Timer starts the person's timer and shows it on top at once; refused
     jobId: JOB,
     task: "Upholstery",
     item: "Sofa",
-    job: "LPD-2027-0012",
+    job: "1012",
   });
   await view.last!.onTimerStart!("sewing-task");
-  expect(heard[1]).toMatchObject({ task: "Sewing", item: null, job: "LPD-2027-0013" });
+  expect(heard[1]).toMatchObject({ task: "Sewing", item: null, job: "1013" });
   await view.last!.onTimerStart!("covered-task");
   expect(heard[2]).toMatchObject({ task: null, item: "Sofa" });
   cleanup();

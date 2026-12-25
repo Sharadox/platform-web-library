@@ -6,27 +6,6 @@
   min-width: 0;
   scroll-margin-top: calc(#{$bar} + 24px);
 }
-.header {
-  display: grid;
-  gap: 6px;
-  text-align: start;
-}
-.title {
-  margin: 0;
-  font-family: $display;
-  font-size: 24px;
-  font-weight: 600;
-}
-/* As wide as the section: a line breaks only at its end. */
-.description {
-  width: 100%;
-  margin: 0;
-  color: $soft;
-  font-size: 14px;
-  p {
-    margin: 0;
-  }
-}
 .notice {
   margin: 0;
   color: $soft;

@@ -97,7 +97,7 @@ test("every section of the client's job, from its own reads", async () => {
   expect(screen.getByText("Strip Old Fabric")).toBeTruthy();
   expect(screen.getAllByText("Waiting for Your Approval").length).toBe(2);
   expect(screen.getByText("Terms and Conditions")).toBeTruthy();
-  expect(screen.getAllByText(/2027-0004/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/2027\/4/).length).toBeGreaterThan(0);
   // This job's own lists, from what the operations really answer (`{ items, nextCursor }`): its payment requests,
   // its invoices and its visits (one to choose a time for); none says it couldn't be loaded.
   expect(screen.queryByText(/couldn.t be loaded/)).toBeNull();

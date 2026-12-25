@@ -14,7 +14,7 @@ const euro = (amount: number) => ({ amount, currency: "EUR" });
 const REQUEST: PaymentRequest = {
   id: "018f0000-0000-7000-8000-000000000001",
   payerPartyId: "018f0000-0000-7000-8000-000000000002",
-  number: "2027-0001",
+  number: "2027/1",
   amount: euro(60000),
   dueDate: "2027-01-15",
   kind: { type: "percentage", basisPoints: 5000, baseAmount: euro(120000) },
@@ -139,7 +139,7 @@ test("without prices: the state, due day and gates, and no amount at all (never 
     kind: { type: "percentage", basisPoints: 5000, baseAmount: null },
   };
   await draw(<PaymentRequestCard locale="en" mode="staff" request={Promise.resolve(hidden)} perform={vi.fn()} />);
-  expect(screen.getByText("Payment Request 2027-0001")).toBeTruthy();
+  expect(screen.getByText("Payment Request 2027/1")).toBeTruthy();
   expect(screen.getByText("Sent")).toBeTruthy();
   expect(screen.getByText("Unblocks the Start")).toBeTruthy();
   expect(screen.getByText("Due By")).toBeTruthy();

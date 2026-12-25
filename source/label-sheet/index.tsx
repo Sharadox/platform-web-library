@@ -18,7 +18,7 @@ export function itemLabelAddress(siteAddress: string, labelCode: string): string
  * job's number), the words under it and the code to type when the camera can't read it, with Print.
  *
  * @example
- * <LabelSheet locale="en" siteAddress="https://platform.example.com" labels={[{ labelCode: "7K3M9QXZ", title: "2027-0012", subtitle: "Ferreira · Sofa" }]} />
+ * <LabelSheet locale="en" siteAddress="https://platform.example.com" labels={[{ labelCode: "7K3M9QXZ", title: "1012", subtitle: "Ferreira · Sofa" }]} />
  */
 export function LabelSheet({ locale, siteAddress, labels, title }: LabelSheetProperties) {
   return (

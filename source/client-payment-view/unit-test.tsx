@@ -27,9 +27,9 @@ const draw = (requestsAllowed: boolean, paymentsAllowed: boolean, numberingStyle
 
 test("the party's payment requests and the payments received, read-only", async () => {
   await draw(true, true);
-  expect(document.body.textContent).toContain("2027-0001");
+  expect(document.body.textContent).toContain("2027/1");
   expect(document.body.textContent).toContain("TRF 2027/0106 Maria Fernandes");
-  expect(document.body.textContent).toContain("Payment Request 2027-0001: €845.00");
+  expect(document.body.textContent).toContain("Payment Request 2027/1: €845.00");
   expect(document.body.textContent).not.toContain("0000000000e1");
   expect(screen.queryByRole("button", { name: /Record|Add Request/ })).toBeNull();
 });
@@ -41,5 +41,5 @@ test("each part an account may not read says so", async () => {
 
 test("the requests' numbers with their code when the numbering style says so", async () => {
   await draw(true, true, "code");
-  expect(document.body.textContent).toContain("PP 2027-0001: €845.00");
+  expect(document.body.textContent).toContain("PP 2027/1: €845.00");
 });

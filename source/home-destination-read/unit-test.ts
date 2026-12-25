@@ -30,9 +30,12 @@ test("signed out, the welcome page stays (no destination)", async () => {
   expect(await readHomeDestination(test_.server, null, { locale: "en" })).toBeNull();
 });
 
-test("staff go on to their first area, the feed", async () => {
+test("staff go on to their Home (or, on a site without one, their first area)", async () => {
   const rita = await test_.createCaller("rita", { roles: ["worker-test"] });
-  expect(await readHomeDestination(test_.server, await access(rita), { locale: "en" })).toBe("/en/feed");
+  expect(await readHomeDestination(test_.server, await access(rita), { locale: "en" })).toBe("/en/home");
+  expect(await readHomeDestination(test_.server, await access(rita), { locale: "en", areas: ["feed", "scan"] })).toBe(
+    "/en/feed",
+  );
   // Only the areas the site has pages for count.
   const office = await test_.createCaller("office", { roles: ["office-test"] });
   expect(await readHomeDestination(test_.server, await access(office), { locale: "pt", areas: ["job"] })).toBe(
@@ -40,12 +43,12 @@ test("staff go on to their first area, the feed", async () => {
   );
 });
 
-test("a signed-in client goes to Your Work, linked to a Party yet or not", async () => {
+test("a signed-in client goes to Home once linked to a Party, to Your Work (which says how) before", async () => {
   const eva = await test_.createCaller("eva");
   expect(await readHomeDestination(test_.server, await access(eva), { locale: "en" })).toBe("/en/work");
   const partyId = await createParty(test_.platform.database, { name: "Eva", kind: "person", roles: ["client"] });
   await linkParty(test_.platform.database, { partyId, accountId: eva.accountId });
-  expect(await readHomeDestination(test_.server, await access(eva), { locale: "pt" })).toBe("/pt/work");
+  expect(await readHomeDestination(test_.server, await access(eva), { locale: "pt" })).toBe("/pt/home");
 });
 
 test("a person whose Parties are only referrers goes to Your Referrals, not to an empty Your Work", async () => {
@@ -61,7 +64,7 @@ test("a person whose Parties are only referrers goes to Your Referrals, not to a
     roles: ["referrer", "client"],
   });
   await linkParty(test_.platform.database, { partyId: client, accountId: both.accountId });
-  expect(await readHomeDestination(test_.server, await access(both), { locale: "en" })).toBe("/en/work");
+  expect(await readHomeDestination(test_.server, await access(both), { locale: "en" })).toBe("/en/home");
 });
 
 // The seed's referrer (Rui Costa, the test-referrer account's Email) isn't linked when the account first comes home:

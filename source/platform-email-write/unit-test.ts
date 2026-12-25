@@ -7,11 +7,11 @@ test("writes an email in the company's look, with its rows, its action row and i
   const email = writePlatformEmail(EXAMPLE_PLATFORM_CONFIGURATION, {
     identifier: "payment-requested",
     locale: "pt",
-    values: { number: "2027-0007", amount: "451,25 €", date: "28/12/2026" },
+    values: { number: "2027/7", amount: "451,25 €", date: "28/12/2026" },
     rows: [{ label: "Valor", value: "451,25 €" }],
     address: "https://platform.example.com/pt/payment-request/1?link=abc",
   });
-  expect(email.subject).toBe("Pedido de Pagamento · 2027-0007");
+  expect(email.subject).toBe("Pedido de Pagamento · 2027/7");
   expect(email.html).toContain('lang="pt-PT"');
   expect(email.html).toContain("Pedimos 451,25 € até 28/12/2026.");
   expect(email.html).toContain('href="https://platform.example.com/pt/payment-request/1?link=abc"');

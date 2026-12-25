@@ -32,7 +32,7 @@ test("one card per entry, with its state, details, amount and button", async () 
   await draw([
     {
       key: "a",
-      title: "Payment 2027-0001",
+      title: "Payment 1001",
       href: "/en/payment-request/a",
       state: { text: "To Pay", tone: "warning" },
       details: ["Due by 4 January 2027"],
@@ -67,4 +67,10 @@ test("a document's file link never prefetches; a page's link does as usual", asy
   expect(screen.getByRole("link", { name: /PDF/ }).getAttribute("href")).toBe("/file/f1.pdf");
   expect(prefetched.get("/file/f1.pdf")).toBe(false);
   expect(prefetched.get("/en/work/b")).toBeUndefined();
+});
+
+test("an empty list says so bare and centered, with no card around it", async () => {
+  await draw([]);
+  expect(screen.getByRole("heading", { name: "Nothing to Do" })).toBeTruthy();
+  expect(document.querySelector("[data-card]")).toBeNull();
 });

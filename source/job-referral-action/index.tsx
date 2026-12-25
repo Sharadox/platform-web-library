@@ -1,5 +1,6 @@
 "use client";
 import { use, useState } from "react";
+import { SectionAction } from "@sharadox/interface-web-library/section";
 import { Button } from "@sharadox/interface-web-library/button";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { useJobAction } from "@sharadox/platform-web-library/job-action";
@@ -49,11 +50,11 @@ export function JobReferralAction({ locale, perform, job, hasCode, mayWrite }: J
     );
   if (!open)
     return (
-      <div className={styles.action}>
+      <SectionAction>
         <Button look="secondary" icon="plus" onClick={() => setOpen(true)}>
           {say(words.set, locale)}
         </Button>
-      </div>
+      </SectionAction>
     );
   const apply = async () => {
     const typed = code.trim().toUpperCase();

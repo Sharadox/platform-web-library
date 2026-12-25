@@ -49,19 +49,25 @@ export function JobNoteList({ locale, perform, job: jobPromise, notes: signed, m
     } else setOpen(true);
   };
   return (
-    <Card title={say(words.notes, locale)} description={say(JOB_WORDS.note.notesText, locale)}>
+    <Card
+      title={say(words.notes, locale)}
+      description={say(words.notesText, locale)}
+      {...(may && !open
+        ? {
+            action: (
+              <Button look="secondary" icon="plus" disabled={saving !== null} onClick={() => setOpen(true)}>
+                {say(words.add, locale)}
+              </Button>
+            ),
+            actionPlace: "head" as const,
+          }
+        : {})}
+    >
       <div className={styles.notes}>
         {shown.length === 0 && !saving ? (
           <p className={styles.meta}>{say(words.none, locale)}</p>
         ) : (
           <NoteList locale={locale} notes={shown} saving={saving} />
-        )}
-        {may && !open && (
-          <div className={styles.buttons}>
-            <Button look="secondary" icon="plus" disabled={saving !== null} onClick={() => setOpen(true)}>
-              {say(words.add, locale)}
-            </Button>
-          </div>
         )}
         {open && (
           <>

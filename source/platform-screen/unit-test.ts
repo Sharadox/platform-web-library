@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { readAccess } from "@sharadox/account-web-library/access-read";
+import { createParty } from "@sharadox/party-web-library/party-create";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { createPlatformRegistry } from "@sharadox/platform-web-library/platform-registry";
 import {
@@ -17,6 +18,7 @@ let test_: TestPlatformServer;
 let registry: PlatformRegistry;
 let owner: Access;
 let worker: Access;
+let readCaller: (identifier: string) => Promise<Access>;
 
 beforeAll(async () => {
   test_ = await createTestPlatformServer({
@@ -32,6 +34,7 @@ beforeAll(async () => {
   };
   owner = await read("office", ["administration"]);
   worker = await read("worker", ["installer"]);
+  readCaller = (identifier) => read(identifier, ["installer"]);
 });
 afterAll(() => test_.close());
 
@@ -178,4 +181,27 @@ test("a screen writes document numbers in the configuration's numbering style, t
     perform,
   });
   expect(plain.numberingStyle).toBe("name");
+});
+
+test("a screen says whether the account is linked to a client Party: never signed out, unlinked or a referrer only", async () => {
+  const perform = async () => ({ result: null });
+  const screenOf = (access: Access | null) =>
+    createPlatformScreen({ server: test_.server, registry, access, locale: "en", perform });
+  const partyOf = (name: string, roles: ("client" | "referrer")[]) =>
+    createParty(test_.platform.database, { name, kind: "person", roles });
+  const link = (partyId: string, access: Access) =>
+    test_.platform.database
+      .insertInto("party_account")
+      .values({ party_id: partyId, account_id: access.accountId })
+      .execute();
+  expect(await screenOf(null).linkedClient()).toBe(false);
+  expect(await screenOf(owner).linkedClient()).toBe(false);
+  await link(await partyOf("Rita", ["client"]), worker);
+  const linked = screenOf(worker);
+  expect(await linked.linkedClient()).toBe(true);
+  // Asked once a page.
+  expect(linked.linkedClient()).toBe(linked.linkedClient());
+  const referrer = await readCaller("referrer-only");
+  await link(await partyOf("Referrer", ["referrer"]), referrer);
+  expect(await screenOf(referrer).linkedClient()).toBe(false);
 });

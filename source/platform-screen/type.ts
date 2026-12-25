@@ -26,6 +26,11 @@ export interface PlatformScreen {
   /** The configuration's identifier words in every locale, by locale (a lead's requests named whatever language wrote them). */
   allWords?: Readonly<Record<string, IdentifierWords>>;
   may: (action: string, way: Way) => Promise<boolean>;
+  /**
+   * Whether the account is linked to a Party that is a client (its own, or a company it speaks for): only then does a
+   * staff member's home show a client's sections, whatever their Roles let them read of their own work.
+   */
+  linkedClient: () => Promise<boolean>;
   /** How document numbers are written (`writeDocumentNumber`): the configuration's `quotation.numbering.style`, `name` unless told. */
   numberingStyle?: NumberingStyle;
 }

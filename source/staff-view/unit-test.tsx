@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { ToastProvider } from "@sharadox/interface-web-library/toast";
 import { StaffView } from "@sharadox/platform-web-library/staff-view";
 import { CONFIGURATION_FIXTURE_WORDS } from "@sharadox/platform-web-library/test-fixture/configuration-fixture";
@@ -27,17 +28,19 @@ const draw = async (
   await act(async () => {
     render(
       <ToastProvider label="Notifications" dismissLabel="Dismiss">
-        <StaffView
-          locale="en"
-          words={CONFIGURATION_FIXTURE_WORDS}
-          currency="EUR"
-          today="2027-01-05"
-          staff={Promise.resolve(staff)}
-          writable={Promise.resolve(writable)}
-          workTypes={Promise.resolve(testWorkTypes())}
-          linkable={Promise.resolve(linkable)}
-          perform={perform}
-        />
+        {inSection(
+          <StaffView
+            locale="en"
+            words={CONFIGURATION_FIXTURE_WORDS}
+            currency="EUR"
+            today="2027-01-05"
+            staff={Promise.resolve(staff)}
+            writable={Promise.resolve(writable)}
+            workTypes={Promise.resolve(testWorkTypes())}
+            linkable={Promise.resolve(linkable)}
+            perform={perform}
+          />,
+        )}
       </ToastProvider>,
     );
   });
@@ -147,4 +150,17 @@ test("a manager (without `staff-access:write`) neither links nor unlinks; a refu
   await act(async () => fireEvent.click(within(card("Gelson Tavares")).getByRole("button", { name: "Unlink" })));
   expect(screen.getAllByText("Please confirm it's you first, then try again.").length).toBeGreaterThan(0);
   expect(refresh).not.toHaveBeenCalled();
+});
+
+test("Add Staff Member is a button in its page section's heading row; its form opens under the heading only once pressed", async () => {
+  await draw();
+  const add = screen.getByRole("button", { name: "Add Staff Member" });
+  expect(sectionHead().contains(add)).toBe(true);
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  fireEvent.click(add);
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Save" }))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Add Staff Member" })).toBeTruthy();
 });

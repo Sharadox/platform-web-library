@@ -76,7 +76,7 @@ test("Finance: every section in its place, each reading through the registry", a
   expect(results["invoice-list"]).toHaveBeenCalledWith({ states: ["draft"], limit: 100 });
   expect(results["invoice-list"]).toHaveBeenCalledWith({ limit: 25 });
   expect(
-    screen.getAllByText(`Payment Request 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`).length,
+    screen.getAllByText(`Payment Request 2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`).length,
   ).toBeGreaterThan(0);
   expect(may).toHaveBeenCalledWith("payment", "delete");
   expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
@@ -84,7 +84,7 @@ test("Finance: every section in its place, each reading through the registry", a
 });
 
 test("a payment placed on a request already paid names it by number and payer, as the open ones", async () => {
-  const paid = { ...SENT_REQUEST, id: "018f0000-0000-7000-8000-00000000b0aa", number: "2026-0030", state: "paid" };
+  const paid = { ...SENT_REQUEST, id: "018f0000-0000-7000-8000-00000000b0aa", number: "2026/30", state: "paid" };
   const placed = {
     ...PAYMENTS[0]!,
     id: "018f0000-0000-7000-8000-00000000c0aa",
@@ -111,7 +111,7 @@ test("a payment placed on a request already paid names it by number and payer, a
       </ToastProvider>,
     ),
   );
-  expect(screen.getByText(new RegExp(`^2026-0030 · ${PARTY_NAMES[paid.payerPartyId]}: `))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^2026/30 · ${PARTY_NAMES[paid.payerPartyId]}: `))).toBeTruthy();
   // Only the requests no longer open are read.
   expect(read).toHaveBeenCalledTimes(1);
   expect(read).toHaveBeenCalledWith({ paymentRequestId: paid.id });
@@ -129,7 +129,7 @@ test("a part the account can't read says so in its place, the rest stays", async
     ),
   );
   expect(screen.getAllByText("This part couldn't be loaded. Please refresh the page.").length).toBeGreaterThan(0);
-  expect(screen.getByText(`Payment Request 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
+  expect(screen.getByText(`Payment Request 2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
 });
 
 test("the requests refused: Owed says so, the payments still show with their payers", async () => {
@@ -214,5 +214,5 @@ test("Owed names each request by its code when the screen's numbering style says
       </ToastProvider>,
     ),
   );
-  expect(screen.getByText(`PP 2026-0041 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
+  expect(screen.getByText(`PP 2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
 });

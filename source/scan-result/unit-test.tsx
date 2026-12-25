@@ -42,7 +42,7 @@ const entry = (id: string, state: string, more: Partial<FeedEntry["task"]> = {},
       id,
       itemId: "item-1",
       jobId: "job-1",
-      jobNumber: "LPD-2027-0012",
+      jobNumber: "1012",
       taskTypeId: `type-${id}`,
       state,
       ...more,
@@ -110,7 +110,7 @@ test("a scanned item: its card, the person's open tasks of it with Start and Fin
   const card = screen.getByRole("region", { name: ITEM.description });
   expect(card.textContent).toContain("Sofa");
   expect(card.textContent).toContain("7K3MQXZ9");
-  expect(within(card).getByRole("link", { name: "LPD-2027-0012" }).getAttribute("href")).toBe("/en/job/job-1");
+  expect(within(card).getByRole("link", { name: "1012" }).getAttribute("href")).toBe("/en/job/job-1");
   expect(
     within(card)
       .getByRole("link", { name: /Open the Item/ })
@@ -166,7 +166,7 @@ test("without the way to work on tasks, no buttons; with no open task of the per
   expect(screen.getByRole("heading", { name: "Nothing for You Here" })).toBeTruthy();
   expect(screen.getByRole("region", { name: ITEM.description }).textContent).toContain("chair");
   expect(screen.queryByRole("list", { name: "Every Task of the Item" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "LPD-2027-0012" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "1012" })).toBeNull();
 });
 
 test("a scanned storage location: what is there, and its page opens", async () => {

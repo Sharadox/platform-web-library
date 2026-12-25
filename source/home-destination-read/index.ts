@@ -56,9 +56,9 @@ async function referrerOnly(server: PlatformServer, access: Access): Promise<boo
 
 /**
  * Where the platform's home (`/<locale>`) sends an account, for the site's route to redirect to (307): signed out,
- * nowhere (null: the welcome page with Sign In stays); signed in, its first area (`firstPlatformArea`: the feed for
- * staff, Your Work for a client, Your Referrals for someone who only refers clients, linked yet or about to be by
- * their Email), among the areas the site has pages for when given; a signed-in account with no
+ * nowhere (null: the welcome page with Sign In stays); signed in, its first area (`firstPlatformArea`: Home, each
+ * Role's own start; Your Referrals for someone who only refers clients, linked yet or about to be by their Email),
+ * among the areas the site has pages for when given; a signed-in account with no
  * area yet (a client whose account isn't linked to their Party) goes to Your Work, which says how it gets linked.
  * A signed-in account never sees the signed-out page.
  *
@@ -80,7 +80,7 @@ export async function readHomeDestination(
   // their first visit, before their Account is linked to the Party their Email names (it is, after that answer).
   const referrals = !built || built.has("yourReferral");
   if (referrals && (await referrerOnly(server, access))) {
-    const others = allowed.filter((key) => key !== "work" && key !== "yourReferral");
+    const others = allowed.filter((key) => key !== "work" && key !== "yourReferral" && key !== "home");
     return firstPlatformArea({ locale, allowed: ["yourReferral", ...others] })!;
   }
   return firstPlatformArea({ locale, allowed }) ?? `/${locale}/work`;

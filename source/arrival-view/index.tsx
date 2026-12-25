@@ -101,7 +101,7 @@ function View({
     setError(answer && QUANTITY_REFUSALS.includes(answer.reason) ? explainStockRefusal(answer, locale) : null);
   };
   return (
-    <Card title={say(STOCK_WORDS.arrival.title, locale)} description={say(STOCK_AREA_WORDS.arrival.recordText, locale)}>
+    <Card title={say(STOCK_WORDS.arrival.title, locale)} description={say(WORDS.recordText, locale)}>
       <div className={styles.arrival}>
         {!given && <span role="status" aria-label={say(PLATFORM_WORDS.common.loading, locale)} />}
         <Select

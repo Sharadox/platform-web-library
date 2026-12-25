@@ -36,8 +36,8 @@ export function arrangeTaskStrip(tasks: readonly StripPlace[]): string[][] {
 
 /**
  * An item's tasks and their dependencies, left to right: each step a column (what can be done together), each task
- * its name, state and what it comes after, the one being looked at marked. On a phone it scrolls sideways inside
- * itself. Safe on the server and in the browser.
+ * its name, state and what it comes after, the one being looked at marked. On a phone one task goes under another
+ * (nothing cut off). Safe on the server and in the browser.
  *
  * @example
  * <TaskStrip locale="en" tasks={[{ id, name: "Sewing", state: "ready", requiredTaskIds: [cuttingId] }, …]} currentId={id} />
