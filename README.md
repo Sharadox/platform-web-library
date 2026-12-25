@@ -771,7 +771,7 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   requests' payers, on a chosen request or Oldest Open First (that payer's open requests, due first first), every
   method; a refusal reverts the row with an error notification; Refund, whose fresh-Authentication refusal opens
   Confirm It's You, **`identity-confirm`** `useIdentityConfirm(locale)` → `{ dialog, confirming(run) }`: the account
-  site's own confirmation, `/<locale>/authentication?confirm` at `accountSiteAddress(origin)`, in a new tab, then Try
+  site's own confirmation, `/<locale>/authentication?confirm` at `accountSiteAddress(origin)` (the host's `application`, or older `platform`, label becomes `account`), in a new tab, then Try
   Again runs it once more; Cancel shows the platform's words; each payment's request named "number · payer", also
   once no longer open), To Invoice (draft documents waiting for the invoicing program; a records-only company's drafts
   each with Record, **`draft-invoice-record`** `DraftInvoiceRecord({ locale, perform, currency, today, invoices, names,

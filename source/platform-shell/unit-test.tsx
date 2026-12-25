@@ -73,7 +73,7 @@ const security = () => (
 test("the areas in the side menu's groups, the area's heading, and its sections to jump to", () => {
   path = "/en/feed";
   render(security());
-  const areas = screen.getByRole("navigation", { name: "Platform" });
+  const areas = screen.getByRole("navigation", { name: "Application" });
   expect(
     within(areas)
       .getAllByRole("link")
@@ -389,14 +389,14 @@ test("with the site's phone menu showing, the areas and the search live in it, n
   document.body.append(toggle);
   render(security());
   // The toggle shows: the side menu hides (a phone has no room beside the page).
-  const row = document.querySelector<HTMLElement>('nav[aria-label="Platform"]')!.closest("aside")!;
+  const row = document.querySelector<HTMLElement>('nav[aria-label="Application"]')!.closest("aside")!;
   expect(row.hidden).toBe(true);
   // The menu opens, with its slot: the areas come into it.
   const slot = document.createElement("div");
   slot.setAttribute("data-menu-slot", "");
   toggle.setAttribute("aria-expanded", "true");
   await act(async () => document.body.append(slot));
-  const inMenu = within(slot).getByRole("navigation", { name: "Platform" });
+  const inMenu = within(slot).getByRole("navigation", { name: "Application" });
   expect(
     within(inMenu)
       .getAllByRole("link")
@@ -411,7 +411,7 @@ test("with the site's phone menu showing, the areas and the search live in it, n
   toggle.style.display = "none";
   await act(async () => slot.remove());
   expect(row.hidden).toBe(false);
-  expect(screen.getAllByRole("navigation", { name: "Platform" })).toHaveLength(1);
+  expect(screen.getAllByRole("navigation", { name: "Application" })).toHaveLength(1);
   toggle.remove();
 });
 
@@ -438,7 +438,7 @@ test("Home draws its own heading: the shell adds none", () => {
   );
   expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["Good Morning"]);
   expect(
-    within(screen.getByRole("navigation", { name: "Platform" }))
+    within(screen.getByRole("navigation", { name: "Application" }))
       .getByRole("link", { name: "Home" })
       .getAttribute("aria-current"),
   ).toBe("page");

@@ -79,8 +79,8 @@ export const REFUSAL_WORDS = {
     pt: "Dois destes têm o mesmo identificador: dê a cada um o seu.",
   },
   "role-unknown": {
-    en: "That Role isn't one of the platform's.",
-    pt: "Essa função não é uma das da plataforma.",
+    en: "That Role isn't one of the application's.",
+    pt: "Essa função não é uma das da aplicação.",
   },
   "template-loop": {
     en: "These tasks wait for each other in a circle: one of them must come first.",

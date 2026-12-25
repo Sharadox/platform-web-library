@@ -34,5 +34,5 @@ test("something that isn't a label says so, and opens nothing", async () => {
   render(<ScanCamera locale="pt" />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Escrever o Código" })));
   expect(navigation.push).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert").textContent).toContain("Isso não é uma etiqueta da plataforma.");
+  expect(screen.getByRole("alert").textContent).toContain("Isso não é uma etiqueta da aplicação.");
 });

@@ -15,7 +15,7 @@ import type { PlatformLocale, PlatformText } from "@sharadox/platform-web-librar
  */
 export const PLATFORM_WORDS = {
   area: {
-    main: { en: "Platform", pt: "Plataforma" },
+    main: { en: "Application", pt: "Aplicação" },
     sections: { en: "On This Page", pt: "Nesta Página" },
     home: { en: "Home", pt: "Início" },
     feed: { en: "Feed", pt: "Tarefas" },
@@ -76,8 +76,8 @@ export const PLATFORM_WORDS = {
       pt: "As pessoas que o recomendam, os seus códigos e as comissões que ganham.",
     },
     configuration: {
-      en: "The settings the platform works with: prices, tasks, payments, taxes, terms and the team.",
-      pt: "As definições com que a plataforma trabalha: preços, tarefas, pagamentos, impostos, termos e a equipa.",
+      en: "The settings the application works with: prices, tasks, payments, taxes, terms and the team.",
+      pt: "As definições com que a aplicação trabalha: preços, tarefas, pagamentos, impostos, termos e a equipa.",
     },
     work: {
       en: "Your jobs with us: what needs your answer, how each job is going, and your documents.",
@@ -143,7 +143,7 @@ export const PLATFORM_WORDS = {
     },
   },
   refusal: {
-    operation: { en: "That isn't something the platform does.", pt: "Isso não é algo que a plataforma faça." },
+    operation: { en: "That isn't something the application does.", pt: "Isso não é algo que a aplicação faça." },
     access: { en: "Please sign in again.", pt: "Inicie sessão novamente." },
     input: { en: "Something in the form isn't right.", pt: "Algo no formulário não está certo." },
     limit: { en: "Too many at once. Please narrow it down.", pt: "Demasiados de uma vez. Restrinja a procura." },

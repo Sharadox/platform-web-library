@@ -125,5 +125,8 @@ test("each refusal shows on its field, once, and as a notification", async () =>
   perform.mockImplementation(async () => ({ reason: "role-unknown" }));
   await act(async () => fireEvent.click(within(installation).getByRole("button", { name: "Save" })));
   expect(within(installation).getByRole("spinbutton", { name: "Duration" }).getAttribute("aria-invalid")).toBeNull();
-  expectRefusedOn(within(installation).getByRole("group", { name: "Roles" }), "That Role isn't one of the platform's.");
+  expectRefusedOn(
+    within(installation).getByRole("group", { name: "Roles" }),
+    "That Role isn't one of the application's.",
+  );
 });
