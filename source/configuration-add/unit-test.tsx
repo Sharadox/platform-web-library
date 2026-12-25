@@ -27,7 +27,7 @@ const type = (value: string) => fireEvent.change(screen.getByRole("textbox", { n
 const save = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
 test("the button in the heading's row opens the form under the heading; Save sends it, closes and says so", async () => {
-  const onSave = vi.fn(async () => null);
+  const onSave = vi.fn<(form: FormData) => Promise<string | null>>(async () => null);
   draw(onSave);
   fireEvent.click(screen.getByRole("button", { name: "Add Work Type" }));
   expect(sectionHead().contains(screen.queryByRole("button", { name: "Add Work Type" }))).toBe(false);
