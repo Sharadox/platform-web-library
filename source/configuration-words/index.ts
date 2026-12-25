@@ -139,8 +139,8 @@ export const CONFIGURATION_WORDS = {
       pt: "Alguém que trabalha nos trabalhos; associado à sua Conta quando a tiver.",
     },
     readOnly: {
-      en: "Set in the company's configuration for now: the platform has no way to change it here yet.",
-      pt: "Definido na configuração da empresa por agora: a plataforma ainda não o permite alterar aqui.",
+      en: "Set in the company's configuration for now: the application has no way to change it here yet.",
+      pt: "Definido na configuração da empresa por agora: a aplicação ainda não o permite alterar aqui.",
     },
     paymentSchedule: {
       en: "The payment schedule (how much is asked at acceptance, before and on delivery) is read from the company's configuration; changing it here comes later.",

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.2
+
+The screens call the product the Application (the side menu's name, the settings' description, the refusals, the scan's wrong label), as Luis Pires Decor's platform moves to application.luispiresdecor.com; accountSiteAddress also maps an application.<domain> host to the account site; interface-web-library 0.6.3-development.110 (the ButtonGroup tip follows its words) and account-web-library 0.31.17-development.330.
+
 ## 0.4.1
 
 Polish: the phone's section menu fades the edge with more past it; the feed's work types shown are the chips on (filled, aria-pressed), the person's own by default, with no Clear that changes nothing; download buttons and a warehouse's buttons never wrap their words (interface ButtonGroup); home tiles are cards drawn as links. The screens' browser checks use test-web-library's findCutProblems (scrolling rows and closed folds left out) and check that no button's words wrap at 1280, 390 and 320 px. Pins interface 0.6.1-development.103, stock 0.2.1-development.73, schedule 0.2.18-development.65.

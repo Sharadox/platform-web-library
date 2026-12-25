@@ -11,9 +11,9 @@ for (const size of [
     await page.setViewportSize(size);
     await openScreen(page, "phone-menu-read", { path: "/en/feed" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
-    await expect(page.getByRole("navigation", { name: "Platform" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Application" })).toHaveCount(0);
     await page.getByRole("button", { name: "Menu" }).click();
-    const menu = page.locator("#menu").getByRole("navigation", { name: "Platform" });
+    const menu = page.locator("#menu").getByRole("navigation", { name: "Application" });
     await expect(menu.getByRole("link", { name: "Feed" })).toHaveAttribute("aria-current", "page");
     const jobs = menu.getByRole("link", { name: "Jobs" });
     await expect(jobs).toBeInViewport();
@@ -28,5 +28,5 @@ for (const size of [
 test("on a wide screen the areas stay across the page, and the menu's toggle is gone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openScreen(page, "phone-menu-read", { path: "/en/feed" });
-  await expect(page.getByRole("navigation", { name: "Platform" }).getByRole("link", { name: "Jobs" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Application" }).getByRole("link", { name: "Jobs" })).toBeVisible();
 });

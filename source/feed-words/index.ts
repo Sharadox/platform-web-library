@@ -105,8 +105,8 @@ export const FEED_WORDS = {
       pt: "Leia a etiqueta de um artigo para ver as suas tarefas, ou a de uma prateleira para ver o que lá está.",
     },
     unknown: {
-      en: "That isn't one of the platform's labels. Scan an item's or a shelf's label.",
-      pt: "Isso não é uma etiqueta da plataforma. Leia a etiqueta de um artigo ou de uma prateleira.",
+      en: "That isn't one of the application's labels. Scan an item's or a shelf's label.",
+      pt: "Isso não é uma etiqueta da aplicação. Leia a etiqueta de um artigo ou de uma prateleira.",
     },
     item: { en: "Item Type", pt: "Tipo de Artigo" },
     opening: { en: "Opening…", pt: "A abrir…" },
