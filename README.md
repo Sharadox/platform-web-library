@@ -1066,6 +1066,10 @@ row, a link. Without `server.email` (`{ sender, from }`) nothing is emailed; bel
   `DOCUMENT_LINK_DAYS`, 60; an optional email, a reminder or the review request, is not sent when the Party's account
   turned it off for that Contact); a staff message goes to the bells of the Roles it concerns, and by email where they
   keep it on (**`staff-communication-send`** `sendStaffCommunication`).
+- **`staff-communication-role`** `staffCommunicationRoles(configuration)` → `Record<PlatformStaffIdentifier,
+string[]>`: the configuration's Roles (never `index`) each staff Communication reaches: those holding a way it is
+  about (`STAFF_COMMUNICATION_ACCESS`), and for `task-ready` every Role a task type is performed by. The account
+  site's Communications page leaves out the ones none of an account's Roles reaches (a client sees none of them).
 - **`platform-reminder-send`** `createPlatformReminderSend()` → the reminder rules' `PlatformReminderSend`: the
   reminder's email, written to the outbox in the transaction that records the reminder sent.
 - **The readers** (`ClientEmailRead`): **`quotation-email-read`** (`quotation-sent` with its PDF, `-follow-up`,
