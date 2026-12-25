@@ -1,5 +1,6 @@
 "use client";
 import { use, useRef, useState } from "react";
+import { SectionAction } from "@sharadox/interface-web-library/section";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -45,11 +46,11 @@ interface AddedMaterial {
 export function JobTaskListFallback({ locale }: JobTaskListFallbackProperties) {
   return (
     <Card>
-      <div className={styles.top}>
+      <SectionAction>
         <Button look="secondary" icon="plus" disabled>
           {say(JOB_WORDS.task.add, locale)}
         </Button>
-      </div>
+      </SectionAction>
       <Skeleton label={say(PLATFORM_WORDS.common.loading, locale)} shape="list" rows={2} />
     </Card>
   );
@@ -189,11 +190,11 @@ export function JobTaskList({
     <Card>
       <div className={styles.list}>
         {!adding && (
-          <div className={styles.top}>
+          <SectionAction>
             <Button look="secondary" icon="plus" disabled={!create} onClick={() => setAdding(true)}>
               {say(JOB_WORDS.task.add, locale)}
             </Button>
-          </div>
+          </SectionAction>
         )}
         {adding && (
           <div className={styles.add}>

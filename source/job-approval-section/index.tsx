@@ -1,5 +1,6 @@
 "use client";
 import { use, useState } from "react";
+import { SectionAction } from "@sharadox/interface-web-library/section";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { EmptyState } from "@sharadox/interface-web-library/empty-state";
@@ -84,13 +85,13 @@ export function JobApprovalSection({
   const waiting = added !== null && entries.length === added.count ? added : null;
   return (
     <div className={styles.section}>
-      <div className={styles.bar}>
+      <SectionAction>
         {!adding && (
           <Button look="secondary" icon="plus" disabled={!create} onClick={() => setAdding(true)}>
             {say(JOB_WORDS.approval.add, locale)}
           </Button>
         )}
-      </div>
+      </SectionAction>
       {adding && (
         <Card title={say(JOB_WORDS.approval.add, locale)} description={say(JOB_WORDS.approval.addText, locale)}>
           <div className={styles.form}>

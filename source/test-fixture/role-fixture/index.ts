@@ -118,5 +118,5 @@ export function createRoleScreen(role: FixtureRole, locale: PlatformLocale = "en
       ...(role === "client" ? CLIENT_RESULTS : {}),
     },
   });
-  return { ...screen, may: async (action, way) => MAY[role](action, way) };
+  return { ...screen, may: async (action, way) => MAY[role](action, way), linkedClient: async () => role === "client" };
 }

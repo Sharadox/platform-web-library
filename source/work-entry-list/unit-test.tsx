@@ -68,3 +68,9 @@ test("a document's file link never prefetches; a page's link does as usual", asy
   expect(prefetched.get("/file/f1.pdf")).toBe(false);
   expect(prefetched.get("/en/work/b")).toBeUndefined();
 });
+
+test("an empty list says so bare and centered, with no card around it", async () => {
+  await draw([]);
+  expect(screen.getByRole("heading", { name: "Nothing to Do" })).toBeTruthy();
+  expect(document.querySelector("[data-card]")).toBeNull();
+});

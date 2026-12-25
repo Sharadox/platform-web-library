@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { JobApprovalSection } from "@sharadox/platform-web-library/job-approval-section";
 import { renderJob } from "../test-fixture/job-render";
 import { APPROVALS, CHANGE_ORDER, JOB } from "../test-fixture/job-fixture";
@@ -22,14 +23,16 @@ const ENTRIES = [
 const open = async ({ create = true, write = true, entries = ENTRIES, answer = { result: null } as Answer } = {}) => {
   const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(async () => answer);
   await renderJob(
-    <JobApprovalSection
-      locale="en"
-      perform={perform}
-      jobId={Promise.resolve(JOB)}
-      approvals={Promise.resolve(entries)}
-      mayCreate={Promise.resolve(create)}
-      mayWrite={Promise.resolve(write)}
-    />,
+    inSection(
+      <JobApprovalSection
+        locale="en"
+        perform={perform}
+        jobId={Promise.resolve(JOB)}
+        approvals={Promise.resolve(entries)}
+        mayCreate={Promise.resolve(create)}
+        mayWrite={Promise.resolve(write)}
+      />,
+    ),
   );
   return perform;
 };
@@ -128,4 +131,9 @@ test("Add shows the new approval at once, marked as adding, and takes it back wh
   expect((screen.getByRole("textbox", { name: "What the Client Approves" }) as HTMLInputElement).value).toBe(
     "Oak legs",
   );
+});
+
+test("Add Approval sits in its page section's heading row, before the approvals", async () => {
+  await open();
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Add Approval" }))).toBe(true);
 });

@@ -42,7 +42,8 @@ const draw = (denied: string[] = [], numberingStyle?: "name" | "code") =>
 test("Details, Account, Jobs, Payments and Notes, the party read once, each list of the party", async () => {
   await draw();
   for (const name of ["Details", "Account", "Jobs", "Payments", "Notes"])
-    expect(screen.getByRole("region", { name })).toBeTruthy();
+    // The page's section first (Payments holds its own Payments sub-section).
+    expect(screen.getAllByRole("region", { name })[0]!.id).toBe(name.toLowerCase());
   expect(results["party-read"]).toHaveBeenCalledTimes(1);
   expect(results["job-list"]).toHaveBeenCalledWith({ clientPartyId: party.id });
   expect(results["payment-request-list"]).toHaveBeenCalledWith({ payerPartyId: party.id });
@@ -76,5 +77,7 @@ test("reading the page again keeps what is being typed in Add Note's form", asyn
 
 test("the payments name their requests by code when the screen's numbering style says so", async () => {
   await draw([], "code");
-  expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(`PP ${testPaymentRequest().number}`);
+  expect(screen.getAllByRole("region", { name: "Payments" })[0]!.textContent).toContain(
+    `PP ${testPaymentRequest().number}`,
+  );
 });

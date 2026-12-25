@@ -78,22 +78,22 @@
     "@sharadox/database-web-library": "0.8.1-development.60",
     "@sharadox/email-web-library": "0.10.1-development.99",
     "@sharadox/file-web-library": "0.1.13-development.44",
-    "@sharadox/interface-web-library": "0.6.0-platform-redesign.91",
+    "@sharadox/interface-web-library": "0.6.0-platform-redesign.96",
     "@sharadox/invoice-web-library": "0.2.14-development.47",
     "@sharadox/lead-web-library": "0.1.14-platform-redesign.50",
     "@sharadox/money-web-library": "0.1.10-development.36",
-    "@sharadox/party-web-library": "0.4.0-platform-redesign.59",
-    "@sharadox/payment-web-library": "0.2.0-platform-redesign.57",
+    "@sharadox/party-web-library": "0.4.0-platform-redesign.61",
+    "@sharadox/payment-web-library": "0.2.0-platform-redesign.58",
     "@sharadox/pdf-web-library": "0.1.2-development.10",
     "@sharadox/qr-code-web-library": "0.1.10-development.36",
     "@sharadox/referral-web-library": "0.1.15-development.50",
     "@sharadox/reminder-web-library": "0.2.2-development.15",
     "@sharadox/schedule-web-library": "0.2.15-development.56",
     "@sharadox/scroll-web-library": "0.7.5-development.82",
-    "@sharadox/stock-web-library": "0.2.0-platform-redesign.59",
+    "@sharadox/stock-web-library": "0.2.0-platform-redesign.61",
     "@sharadox/time-web-library": "0.5.1-development.68",
     "@sharadox/web-library": "0.12.1-development.75",
-    "@sharadox/work-web-library": "0.2.0-platform-redesign.98",
+    "@sharadox/work-web-library": "0.2.0-platform-redesign.99",
     "kysely": "^0.28.21",
     "zod": "^4.6.7"
   },
@@ -136,12 +136,12 @@
   "homepage": "https://github.com/Sharadox/platform-web-library#readme",
   "pnpm": {
     "overrides": {
-      "@sharadox/interface-web-library": "0.6.0-platform-redesign.91",
-      "@sharadox/work-web-library": "0.2.0-platform-redesign.98",
-      "@sharadox/payment-web-library": "0.2.0-platform-redesign.57",
+      "@sharadox/interface-web-library": "0.6.0-platform-redesign.96",
+      "@sharadox/work-web-library": "0.2.0-platform-redesign.99",
+      "@sharadox/payment-web-library": "0.2.0-platform-redesign.58",
       "@sharadox/lead-web-library": "0.1.14-platform-redesign.50",
-      "@sharadox/stock-web-library": "0.2.0-platform-redesign.59",
-      "@sharadox/party-web-library": "0.4.0-platform-redesign.59"
+      "@sharadox/stock-web-library": "0.2.0-platform-redesign.61",
+      "@sharadox/party-web-library": "0.4.0-platform-redesign.61"
     }
   }
 }

@@ -70,7 +70,6 @@ test("without a fallback a skeleton says it is loading", () => {
 });
 
 test("data that couldn't be read says so in the section, keeping its heading", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
   const data = Promise.reject(new Error("refused"));
   data.catch(() => {});
   render(
@@ -80,7 +79,8 @@ test("data that couldn't be read says so in the section, keeping its heading", a
   );
   await act(async () => {});
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Jobs");
-  expect(screen.getByRole("note").textContent).toBe("Couldn't load.");
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect((await screen.findByRole("note")).textContent).toBe("Couldn't load.");
   vi.restoreAllMocks();
 });
 
@@ -90,4 +90,43 @@ test("every section says what it is: a description is required beside its title"
   const missing = <PlatformSection {...titled} />;
   render(missing);
   expect(screen.getByRole("region", { name: "Roles" })).toBeTruthy();
+});
+
+test("a section's Add sits in its heading's row, given to it or drawn deep in its content", async () => {
+  const { SectionAction } = await import("@sharadox/interface-web-library/section");
+  await act(async () =>
+    render(
+      <PlatformSection
+        id="approvals"
+        title="Approvals"
+        description="Choices the client approves."
+        action={<button type="button">Export</button>}
+        loading="Loading…"
+        unavailable="Couldn't load this."
+      >
+        <div>
+          <SectionAction>
+            <button type="button">Add Approval</button>
+          </SectionAction>
+        </div>
+      </PlatformSection>,
+    ),
+  );
+  const head = screen.getByRole("heading", { level: 2, name: "Approvals" }).closest("header")!;
+  expect(head.contains(screen.getByRole("button", { name: "Export" }))).toBe(true);
+  expect(head.contains(screen.getByRole("button", { name: "Add Approval" }))).toBe(true);
+});
+
+test("a hidden title still gives its content's Add a row", async () => {
+  const { SectionAction } = await import("@sharadox/interface-web-library/section");
+  await act(async () =>
+    render(
+      <PlatformSection id="notes" title="Notes" description={null} hideTitle loading="Loading…" unavailable="No.">
+        <SectionAction>
+          <button type="button">Add Note</button>
+        </SectionAction>
+      </PlatformSection>,
+    ),
+  );
+  expect(screen.getByRole("region", { name: "Notes" }).querySelector("header")!.textContent).toBe("Add Note");
 });

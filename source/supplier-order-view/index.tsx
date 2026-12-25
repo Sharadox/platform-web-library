@@ -45,6 +45,7 @@ function LoadedView({
         />
       </div>
       <SupplierOrderSection
+        hideTitle
         locale={locale}
         orders={orders}
         supplierName={supplierName}

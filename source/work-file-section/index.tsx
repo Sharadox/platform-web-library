@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, use, useState } from "react";
+import { SectionAction } from "@sharadox/interface-web-library/section";
 import { Button } from "@sharadox/interface-web-library/button";
 import { Card } from "@sharadox/interface-web-library/card";
 import { Select } from "@sharadox/interface-web-library/select";
@@ -83,13 +84,13 @@ function LoadedFiles({ locale, perform, groups, send }: WorkFileSectionPropertie
 
   return (
     <div className={styles.section}>
-      <div className={styles.bar}>
+      <SectionAction>
         {!adding && (
           <Button look="secondary" icon="plus" onClick={() => setAdding(true)}>
             {say(WORDS.add, locale)}
           </Button>
         )}
-      </div>
+      </SectionAction>
       {adding && (
         <Card>
           <div className={styles.form}>

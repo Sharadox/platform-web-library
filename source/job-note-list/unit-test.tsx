@@ -96,3 +96,13 @@ test("the first note of a job without any shows at once, says Note added, and st
   expect(screen.queryByText("Saving…")).toBeNull();
   expect(screen.queryByText("No notes yet.", { exact: false })).toBeNull();
 });
+
+test("Add Note sits in the Notes card's heading row, before the notes", async () => {
+  await open(true);
+  const add = screen.getByRole("button", { name: "Add Note" });
+  // The card's own action, beside its heading (`actionPlace="head"`), not a row under the notes.
+  expect(add.parentElement!.parentElement!.hasAttribute("data-card")).toBe(true);
+  expect(
+    add.compareDocumentPosition(screen.getByText("Client prefers mornings.")) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});

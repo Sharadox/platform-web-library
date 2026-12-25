@@ -777,6 +777,7 @@ export function createJobScreen({
         : { result: change ?? null };
     },
     may: async (action, way) => !denied.includes(`${action}:${way}`),
+    linkedClient: async () => false,
   };
   return screen;
 }

@@ -89,15 +89,17 @@ const panelWords = (locale: PlatformLocale) => ({
  * @example
  * <PlatformSection … fallback={<JobSummaryFallback locale="en" />}>…</PlatformSection>
  */
-export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
+export function JobSummaryFallback({ locale, heading = true }: JobSummaryFallbackProperties) {
   return (
     <div className={styles.summary}>
-      <Card>
-        <div className={styles.head}>
-          <SkeletonValue label={say(JOB_WORDS.section.summary, locale)} width="24ch" />
-          <Values rows={summaryRows(locale)} />
-        </div>
-      </Card>
+      {heading && (
+        <Card>
+          <div className={styles.head}>
+            <SkeletonValue label={say(JOB_WORDS.section.summary, locale)} width="24ch" />
+            <Values rows={summaryRows(locale)} />
+          </div>
+        </Card>
+      )}
       <Card
         title={say(JOB_WORDS.summary.dates, locale)}
         description={say(JOB_WORDS.summary.datesText, locale)}
@@ -126,7 +128,8 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
 
 /**
  * A job's summary: its number and title as the page's heading, its client, state and how many of its tasks are
- * done; then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
+ * done (under a detail's header, `heading={false}`: never its name, client or state again, and no first card at all
+ * unless it has progress or a canceled reason); then its dates and priority (start, deadline, estimated finish, priority) read-only with Edit, for
  * an account that may plan (`job-start-set`, `job-deadline-set`, `job-priority-set`; the estimate with `job:write`,
  * `job-estimate-set`), each changed value sent and the page read again; then its address with Change Address
  * (`JobAddressPanel`, with `job:write`). Without the client (an account that can't read it), neither its name nor the
@@ -168,37 +171,34 @@ export function JobSummary({
   const tag = localeTag(locale);
   return (
     <div className={styles.summary}>
-      <Card>
-        <div className={styles.head}>
-          {heading ? (
-            <h1 className={styles.title}>
-              {job.number} · {job.title}
-            </h1>
-          ) : (
-            // Under a detail's header, whose title is cut at two lines: the whole of it, once.
-            <p className={styles.whole}>
-              {job.number} · {job.title}
-            </p>
-          )}
-          <Values
-            rows={[
-              // The header already shows the client and the state.
-              ...(heading ? summaryRows(locale, job, client) : []),
-              ...(job.canceledReason
-                ? [[say(JOB_WORDS.summary.canceledReason, locale), job.canceledReason] as [string, ReactNode]]
-                : []),
-            ]}
-          />
-          {counted > 0 && (
-            <ProgressBar
-              label={sayWork(WORK_WORDS.job.progress, locale)}
-              value={done}
-              max={counted}
-              valueText={`${done} ${sayWork(WORK_WORDS.job.of, locale)} ${counted}`}
+      {(heading || job.canceledReason || counted > 0) && (
+        <Card>
+          <div className={styles.head}>
+            {heading && (
+              <h1 className={styles.title}>
+                {job.number} · {job.title}
+              </h1>
+            )}
+            <Values
+              rows={[
+                // Under a detail's header, which already shows the name, the client and the state: none again.
+                ...(heading ? summaryRows(locale, job, client) : []),
+                ...(job.canceledReason
+                  ? [[say(JOB_WORDS.summary.canceledReason, locale), job.canceledReason] as [string, ReactNode]]
+                  : []),
+              ]}
             />
-          )}
-        </div>
-      </Card>
+            {counted > 0 && (
+              <ProgressBar
+                label={sayWork(WORK_WORDS.job.progress, locale)}
+                value={done}
+                max={counted}
+                valueText={`${done} ${sayWork(WORK_WORDS.job.of, locale)} ${counted}`}
+              />
+            )}
+          </div>
+        </Card>
+      )}
       <Card>
         <EditablePanel
           titled

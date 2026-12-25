@@ -77,9 +77,20 @@ const STAFF: FixtureResults = {
   "task-note-list": page([]),
 };
 
-const draw = async (denied: string[], results: FixtureResults = STAFF, locale: "en" | "pt" = "en") => {
+const draw = async (
+  denied: string[],
+  results: FixtureResults = STAFF,
+  locale: "en" | "pt" = "en",
+  linkedClient = false,
+) => {
   await act(async () =>
-    render(<HomePage screen={createFixtureScreen({ results, denied, locale })} timeZone="Europe/Lisbon" now={NOW} />),
+    render(
+      <HomePage
+        screen={createFixtureScreen({ results, denied, locale, linkedClient })}
+        timeZone="Europe/Lisbon"
+        now={NOW}
+      />,
+    ),
   );
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 };
@@ -156,18 +167,53 @@ test("a manufacturer: today's tasks with their buttons one tap away; nothing of 
 });
 
 test("a client: what to do next, their jobs with their progress, and their documents", async () => {
-  await draw(CLIENT, {
-    "job-list": page(WORK_JOBS),
-    "quotation-list": page(WORK_QUOTATIONS),
-    "payment-request-list": page(WORK_REQUESTS),
-    "approval-list": page([]),
-    "appointment-client-list": page([]),
-  });
+  await draw(CLIENT, OWN_WORK, "en", true);
   expect(screen.getByRole("region", { name: "What to Do Next" })).toBeTruthy();
   expect(screen.getByRole("region", { name: "Your Jobs" }).textContent).toContain("Living Room");
   expect(screen.getByRole("region", { name: "Your Documents" })).toBeTruthy();
   expect(screen.queryByRole("region", { name: "Needs Your Action" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Your Tasks Today" })).toBeNull();
+});
+
+/** A client's own work, as their home reads it. */
+const OWN_WORK: FixtureResults = {
+  "job-list": page(WORK_JOBS),
+  "quotation-list": page(WORK_QUOTATIONS),
+  "payment-request-list": page(WORK_REQUESTS),
+  "approval-list": page([]),
+  "appointment-client-list": page([]),
+};
+const CLIENT_SECTIONS = ["What to Do Next", "Your Jobs", "Your Documents"];
+const clientSections = () => CLIENT_SECTIONS.filter((name) => screen.queryByRole("region", { name }));
+
+// Every account may read its own work (Luis Pires Decor's index Role gives it to all): staff see a client's sections
+// only when their account is linked to a client Party.
+test.each([
+  ["an administrator", ADMIN.filter((way) => way !== "own-work:read")],
+  ["a manager", MANAGER.filter((way) => way !== "own-work:read")],
+  ["a manufacturer", MANUFACTURER.filter((way) => way !== "own-work:read")],
+])(
+  "%s not linked to a client Party sees no client sections, though they may read their own work",
+  async (_, denied) => {
+    await draw(denied, { ...STAFF, ...OWN_WORK, "job-list": STAFF["job-list"] });
+    expect(clientSections()).toEqual([]);
+  },
+);
+
+test("a workshop member linked to a client Party (their own sofa): their tasks, then their own work", async () => {
+  await draw(
+    MANUFACTURER.filter((way) => way !== "own-work:read"),
+    { ...STAFF, ...OWN_WORK },
+    "en",
+    true,
+  );
+  expect(screen.getByRole("region", { name: "Your Tasks Today" })).toBeTruthy();
+  expect(clientSections()).toEqual(CLIENT_SECTIONS);
+});
+
+test("a client not linked yet sees none of a client's sections (Your Work says how to be linked)", async () => {
+  await draw(CLIENT, OWN_WORK, "en", false);
+  expect(clientSections()).toEqual([]);
 });
 
 test("a figure the account can't read is left out, never an error", async () => {

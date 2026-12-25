@@ -14,6 +14,8 @@ export interface FixtureScreenInput {
   allWords?: Readonly<Record<string, IdentifierWords>>;
   /** The ways the account may not do (`job:create`); every other is allowed. */
   denied?: readonly string[];
+  /** Whether the account is linked to a client Party (`PlatformScreen.linkedClient`); not unless told. */
+  linkedClient?: boolean;
 }
 
 /**
@@ -29,6 +31,7 @@ export function createFixtureScreen({
   words = {},
   allWords,
   denied = [],
+  linkedClient = false,
 }: FixtureScreenInput = {}): PlatformScreen {
   return {
     locale,
@@ -44,5 +47,6 @@ export function createFixtureScreen({
       return { result: null };
     },
     may: async (action, way) => !denied.includes(`${action}:${way}`),
+    linkedClient: async () => linkedClient,
   };
 }

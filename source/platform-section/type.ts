@@ -9,6 +9,8 @@ export interface PlatformSectionProperties {
    * application (the owner's rule): required; `null` only when the title is hidden or the content titles itself.
    */
   description: ReactNode;
+  /** The section's Add or primary action, in the heading's row at its end (full width under the line on a phone). */
+  action?: ReactNode;
   /** The title only for screen readers (a section whose content names itself). */
   hideTitle?: boolean;
   /**

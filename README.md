@@ -617,8 +617,8 @@ sections? })` → the menu's links in order (each with its `description`, `PLATF
   (`memory`: the request's, when its menu shares it; else its own)
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
   site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `numberingStyle`,
-  the configuration's `quotation.numbering.style` (`name` unless told); `may(action,
-way)`), and
+  the configuration's `quotation.numbering.style` (`name` unless told); `may(action, way)`; `linkedClient()`, whether
+  the account is linked to a Party with the role client, read once per page: the home's client blocks need it), and
   `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
@@ -641,8 +641,9 @@ way)`), and
   `platformSearchSuggestions(screen)` → the actions alone, before anything is typed.
 - **`platform-area`** also `PLATFORM_AREA_GROUPS` and `platformAreaGroups(areas, locale)`: the side menu's groups in
   the reader's language, Home first in the first one with an area (a client's Your Space), empty groups left out.
-  **`platform-section`** `PlatformSection({ id, title, description, fallback?, loading, unavailable, … })`: one section
-  of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
+  **`platform-section`** `PlatformSection({ id, title, description, action?, fallback?, loading, unavailable, … })`:
+  one section of a page, drawn by interface-web-library's `Section` (its Add or primary action, `action` or a
+  `SectionAction` from inside its content, in the heading's row; full width under the line on a phone), its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
   `untitled`: content that is its own titled section (no region around it). Every section says what it is
   (`description` is required, `null` only with `hideTitle` or `untitled`), and every page's sections list carries

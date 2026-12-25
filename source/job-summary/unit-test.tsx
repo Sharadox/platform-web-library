@@ -55,10 +55,10 @@ test("shows the job as the page's heading, its client, state, address, progress,
   expect(screen.getByText("2")).toBeTruthy();
 });
 
-test("under a detail's header: the whole title first, no client nor state again, Dates and Priority its own card", async () => {
+test("under a detail's header: never its name again, no client nor state again, Dates and Priority its own card", async () => {
   await open({ heading: false });
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-  expect(screen.getByText(`1012 · ${JOB.title}`)).toBeTruthy();
+  expect(screen.queryByText(`1012 · ${JOB.title}`)).toBeNull();
   expect(screen.queryByText("Ana Margarida Ferreira dos Santos")).toBeNull();
   expect(screen.queryByText("In Progress")).toBeNull();
   expect(screen.getByText("3 of 10")).toBeTruthy();
@@ -195,6 +195,18 @@ test("Change Address picks one of the client's addresses, or adds one typed; onl
   cleanup();
   await open({ write: false });
   expect((screen.getByRole("button", { name: "Change Address" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("under a detail's header, a job with nothing more to say (no progress, not canceled) has no first card at all", async () => {
+  await open({
+    heading: false,
+    job: { ...JOB, counts: { ...JOB.counts, tasks: 0, openTasks: 0 }, canceledReason: null },
+  });
+  expect(document.querySelectorAll("[data-card]")).toHaveLength(2);
+  cleanup();
+  render(<JobSummaryFallback locale="en" heading={false} />);
+  expect(document.querySelectorAll("[data-card]")).toHaveLength(2);
+  expect(screen.queryByText("Client")).toBeNull();
 });
 
 test("the fallback is the real cards without data, accepting nothing", () => {

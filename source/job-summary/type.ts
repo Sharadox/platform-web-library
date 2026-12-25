@@ -29,10 +29,15 @@ export interface JobSummaryProperties {
   mayPlan: Promise<boolean>;
   /** Whether it may change the job (`job:write`: the estimated finish). */
   mayWrite: Promise<boolean>;
-  /** Whether it draws the number and title as the page's heading (a page with its own header, the job's `JobDetail`, says no); yes unless told. */
+  /**
+   * Whether it draws the number and title as the page's heading; yes unless told. A page with its own header (the
+   * job's `JobDetail`) says no: the name is then never repeated.
+   */
   heading?: boolean;
 }
 
 export interface JobSummaryFallbackProperties {
   locale: PlatformLocale;
+  /** As the summary's `heading`: `false` under a detail's header, whose name is never repeated (no first card). */
+  heading?: boolean;
 }

@@ -15,12 +15,7 @@ import type { WorkEntryListProperties } from "@sharadox/platform-web-library/wor
 /** The list once its entries are in. */
 function LoadedList({ locale, entries, label, empty }: WorkEntryListProperties) {
   const shown = use(entries);
-  if (shown.length === 0)
-    return (
-      <Card>
-        <EmptyState title={empty.title} description={empty.text} headingLevel={3} compact />
-      </Card>
-    );
+  if (shown.length === 0) return <EmptyState title={empty.title} description={empty.text} headingLevel={3} compact />;
   return (
     <ul className={styles.list} aria-label={label}>
       {shown.map((entry) => (

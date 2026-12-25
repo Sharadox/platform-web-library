@@ -99,3 +99,16 @@ test("follows what others change: the page is read again once the window has the
 test("reading the page again keeps what is being typed in Add Item's form", async () => {
   await expectTypingKept(<PageFixture />, "Add Item");
 });
+
+test("each section says its name once, its Add in that heading's row: Add Item, New Supplier Order, Add Warehouse", async () => {
+  await draw();
+  for (const [section, add] of [
+    ["Items", "Add Item"],
+    ["Supplier Orders", "New Supplier Order"],
+    ["Warehouses and Locations", "Add Warehouse"],
+  ] as const) {
+    expect(screen.getAllByRole("heading", { name: section })).toHaveLength(1);
+    const head = screen.getByRole("heading", { name: section }).closest("header")!;
+    expect(head.contains(screen.getByRole("button", { name: add }))).toBe(true);
+  }
+});

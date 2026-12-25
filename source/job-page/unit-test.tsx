@@ -20,7 +20,8 @@ afterEach(() => {
 const open = (options: JobScreenOptions = {}) =>
   renderJob(<JobPage screen={createJobScreen(options)} jobId={JOB} currency="EUR" validityDays={30} />);
 /** A section, in whichever tab it is (the tabs keep every panel drawn, the others hidden). */
-const region = (name: string) => screen.queryByRole("region", { name, hidden: true });
+/** The page's section of that name (the outer one: Money's Payments holds its own Payments sub-section). */
+const region = (name: string) => screen.queryAllByRole("region", { name, hidden: true })[0] ?? null;
 const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 const panelOf = (name: string) => region(name)!.closest('[role="tabpanel"]')!;
 

@@ -1,6 +1,8 @@
 import { runPlatformOperation } from "@sharadox/platform-web-library/platform-operation-run";
 import { createPlatformCallMemory } from "@sharadox/platform-web-library/platform-call-memory";
 import { readPlatformWays } from "@sharadox/platform-web-library/platform-way-read";
+import { readParty } from "@sharadox/party-web-library/party-read";
+import { readCallerParties } from "@sharadox/platform-web-library/caller-party-read";
 import type { PlatformCall } from "@sharadox/platform-web-library/platform-operation-run/type";
 import type { PlatformScreenAnswer } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { PlatformScreen, PlatformScreenInput } from "@sharadox/platform-web-library/platform-screen/type";
@@ -34,7 +36,8 @@ export async function performPlatformOperation(call: PlatformCall): Promise<Plat
 /**
  * A page body's `PlatformScreen`, on the server: reads through the registry with the session's Access (rejecting
  * with `PlatformScreenRefusal` when refused, so a section's boundary shows it couldn't load), the site's action,
- * the configuration's words in the locale, its numbering style and `may`.
+ * the configuration's words in the locale, its numbering style, `may`, and whether the account is linked to a client
+ * Party (`linkedClient`, read once a page).
  *
  * @example
  * const screen = createPlatformScreen({ server, registry, access, locale, perform });
@@ -49,6 +52,7 @@ export function createPlatformScreen({
   memory = createPlatformCallMemory(),
 }: PlatformScreenInput): PlatformScreen {
   // One page, one request, one Access: who calls and each way are asked once for all of its reads.
+  let linkedClient: Promise<boolean> | undefined;
   return {
     locale,
     perform,
@@ -62,5 +66,11 @@ export function createPlatformScreen({
     },
     may: async (action, way) =>
       (await readPlatformWays(server, access, [{ action, way }], memory))[`${action}:${way}`]!,
+    linkedClient: () =>
+      (linkedClient ??= access
+        ? readCallerParties(server.database, access.accountId)
+            .then((partyIds) => Promise.all(partyIds.map((partyId) => readParty(server.database, partyId))))
+            .then((parties) => parties.some((party) => party?.roles.includes("client")))
+        : Promise.resolve(false)),
   };
 }

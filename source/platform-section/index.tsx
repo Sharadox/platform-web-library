@@ -1,6 +1,7 @@
 "use client";
 import { Component, Suspense, type ReactNode } from "react";
 import { Skeleton } from "@sharadox/interface-web-library/skeleton";
+import { Section } from "@sharadox/interface-web-library/section";
 import styles from "./index.module.scss";
 import type { PlatformSectionProperties } from "@sharadox/platform-web-library/platform-section/type";
 
@@ -22,7 +23,9 @@ class SectionBoundary extends Component<{ notice: string; children: ReactNode },
 }
 
 /**
- * One section of an area's page, the place its side menu glides to: a heading, the line under it saying what the section is (required; `null` with a hidden title), and its
+ * One section of an area's page, the place its side menu glides to, drawn by interface-web-library's `Section`: a
+ * heading, the line under it saying what the section is (required; `null` with a hidden title), its Add or primary
+ * action in the heading's row (`action`, or an Add drawn deep in the content with `SectionAction`), and its
  * content in its own `Suspense` (its fallback the real card without the data, or a skeleton), so the page shows at
  * once and each section fills in by itself. A read that fails (refused, or the server down) says so in its place,
  * keeping the rest of the page (`untitled`: content that is its own titled section, with no region around it). It stops below the site's fixed bar when jumped to.
@@ -36,6 +39,7 @@ export function PlatformSection({
   id,
   title,
   description,
+  action,
   hideTitle,
   untitled,
   fallback,
@@ -43,7 +47,6 @@ export function PlatformSection({
   loading,
   children,
 }: PlatformSectionProperties) {
-  const titleId = `${id}-title`;
   const content = (
     <SectionBoundary notice={unavailable}>
       <Suspense fallback={fallback ?? <Skeleton label={loading} shape="card" />}>{children}</Suspense>
@@ -56,20 +59,15 @@ export function PlatformSection({
       </div>
     );
   return (
-    <section
+    <Section
       id={id}
+      title={title}
+      description={description}
+      action={action}
+      {...(hideTitle ? { hideTitle } : {})}
       className={styles.section}
-      {...(hideTitle ? { "aria-label": title } : { "aria-labelledby": titleId })}
     >
-      {!hideTitle && (
-        <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          {description && <div className={styles.description}>{description}</div>}
-        </header>
-      )}
       {content}
-    </section>
+    </Section>
   );
 }

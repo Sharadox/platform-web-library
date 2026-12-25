@@ -81,7 +81,7 @@ function tiles(
  * (`staff-access:read`), the business at a glance (open jobs, what is owed, new leads, materials to order); for the
  * office (`job:read` or `lead:read`), what needs action (leads to answer, quotations waiting, payments overdue,
  * materials to order) and today's schedule (`appointment:read`); for the workshop (`assigned-task:write` without
- * `job:read`), its tasks with Start, Hold and Finish (the feed's `FeedBoard`); for a client (`own-work:read`), what to
+ * `job:read`), its tasks with Start, Hold and Finish (the feed's `FeedBoard`); for a client (`own-work:read`, linked to a client Party: `linkedClient`), what to
  * do next, their jobs with their progress, and their documents (`readWorkEntries`). Every figure is read through the
  * registry with the session's Access (a refused one is left out): `job-list`, `payment-request-list`, `lead-list`,
  * `stock-item-list`, `appointment-list`, `task-visit-list`, the feed's reads, and Your Work's.
@@ -203,8 +203,11 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
       shown ? screen.read<PlatformFeed>("feed-read", operationFeedInput(filter, locale)) : refused("feed-read"),
     ),
   );
-  // A client's home: their own work, never staff's (staff who read jobs have the office's).
-  const client = Promise.all([may("own-work", "read"), may("job", "read")]).then(([own, jobs]) => own && !jobs);
+  // A client's home: their own work, only for an account linked to a client Party (every account may read its own
+  // work), never for staff who read every job (theirs is the office's).
+  const client = Promise.all([may("own-work", "read"), may("job", "read"), screen.linkedClient()]).then(
+    ([own, jobs, linked]) => own && !jobs && linked,
+  );
   const entries = quiet(client.then((shown) => (shown ? readWorkEntries(screen) : refused("own-work"))));
   const greeting = homeGreeting(now, timeZone);
   const date = new Intl.DateTimeFormat(tag, {

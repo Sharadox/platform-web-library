@@ -335,7 +335,7 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
               <Section
                 screen={screen}
                 id="summary"
-                fallback={<JobSummaryFallback locale={locale} />}
+                fallback={<JobSummaryFallback locale={locale} heading={false} />}
                 unavailable={say(JOB_WORDS.summary.notFound, locale)}
               >
                 <JobSummary

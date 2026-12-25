@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { WorkFileSection } from "@sharadox/platform-web-library/work-file-section";
 import { renderJob } from "../test-fixture/job-render";
 import type { WorkFileGroup } from "@sharadox/platform-web-library/work-file-section/type";
@@ -45,7 +46,9 @@ const answering = (refusal?: { at: string; reason: string }) =>
 
 const open = async (perform = answering(), groups: readonly WorkFileGroup[] = GROUPS) => {
   const send = vi.fn(async () => true);
-  await renderJob(<WorkFileSection locale="en" perform={perform} groups={Promise.resolve(groups)} send={send} />);
+  await renderJob(
+    inSection(<WorkFileSection locale="en" perform={perform} groups={Promise.resolve(groups)} send={send} />),
+  );
   return { perform, send };
 };
 const choose = (name = "sofa.jpg", type = "image/jpeg") =>
@@ -149,4 +152,9 @@ test("viewing a photo reads its address again, as a listed one lasts a minute; o
   await open(answering({ at: "file-read", reason: "file-missing" }));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "View window.jpg" })));
   expect(screen.getByRole("img", { name: "window.jpg" }).getAttribute("src")).toBe("https://bucket.invalid/f1");
+});
+
+test("Add File sits in its page section's heading row, before the files", async () => {
+  await open();
+  expect(sectionHead().contains(screen.getByRole("button", { name: /^Add/ }))).toBe(true);
 });

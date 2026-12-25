@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inSection, sectionHead } from "../test-fixture/section-frame";
 import { JobReferralAction } from "@sharadox/platform-web-library/job-referral-action";
 import { renderJob } from "../test-fixture/job-render";
 
@@ -15,13 +16,15 @@ type Answer = { result: unknown } | { reason: string };
 const open = async (has: boolean, write = true, answer: Answer = { result: null }, state = "quoted") => {
   const perform = vi.fn<(name: string, input?: unknown) => Promise<Answer>>(async () => answer);
   await renderJob(
-    <JobReferralAction
-      locale="en"
-      perform={perform}
-      job={Promise.resolve({ id: "job", state } as never)}
-      hasCode={Promise.resolve(has)}
-      mayWrite={Promise.resolve(write)}
-    />,
+    inSection(
+      <JobReferralAction
+        locale="en"
+        perform={perform}
+        job={Promise.resolve({ id: "job", state } as never)}
+        hasCode={Promise.resolve(has)}
+        mayWrite={Promise.resolve(write)}
+      />,
+    ),
   );
   return perform;
 };
@@ -64,4 +67,9 @@ test("once the job is accepted its code stays: no Set Code, no Remove Code", asy
   cleanup();
   await open(false, true, { result: null }, "accepted");
   expect(screen.queryByRole("button", { name: "Set Code" })).toBeNull();
+});
+
+test("Set Code sits in its page section's heading row", async () => {
+  await open(false);
+  expect(sectionHead().contains(screen.getByRole("button", { name: "Set Code" }))).toBe(true);
 });
