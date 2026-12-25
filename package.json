@@ -74,7 +74,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
-    "@sharadox/account-web-library": "0.31.15-development.323",
+    "@sharadox/account-web-library": "0.31.16-development.327",
     "@sharadox/database-web-library": "0.8.1-development.60",
     "@sharadox/email-web-library": "0.10.1-development.99",
     "@sharadox/file-web-library": "0.1.15-development.50",
