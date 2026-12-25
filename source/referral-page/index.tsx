@@ -14,9 +14,13 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Referrals page's sections, in order, for its side menu. */
 export const REFERRAL_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "code", label: REFERRAL_AREA_WORDS.section.code },
-  { key: "commission", label: REFERRAL_AREA_WORDS.section.commission },
-  { key: "payout", label: REFERRAL_AREA_WORDS.section.payout },
+  { key: "code", label: REFERRAL_AREA_WORDS.section.code, text: REFERRAL_AREA_WORDS.description.code },
+  {
+    key: "commission",
+    label: REFERRAL_AREA_WORDS.section.commission,
+    text: REFERRAL_AREA_WORDS.description.commission,
+  },
+  { key: "payout", label: REFERRAL_AREA_WORDS.section.payout, text: REFERRAL_AREA_WORDS.description.payout },
 ];
 
 const LIMIT = 100;

@@ -11,8 +11,8 @@ import type { ReportProfit } from "@sharadox/platform-web-library/report-profit-
 
 /** The Reports page's sections, in order, for its side menu. */
 export const REPORT_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "profit", label: REPORT_WORDS.section.profit },
-  { key: "export", label: REPORT_WORDS.section.export },
+  { key: "profit", label: REPORT_WORDS.section.profit, text: REPORT_WORDS.description.profit },
+  { key: "export", label: REPORT_WORDS.section.export, text: REPORT_WORDS.description.export },
 ];
 
 /** How many of the latest jobs the profit table shows (and Download Profit exports). */
@@ -67,7 +67,13 @@ export function ReportPage({ screen, currency, today }: ReportPageProperties) {
       >
         <ReportProfitTable locale={locale} currency={currency} profits={profits} />
       </PlatformSection>
-      <PlatformSection id="export" title={title("export")} hideTitle={false} {...words}>
+      <PlatformSection
+        id="export"
+        title={title("export")}
+        description={say(REPORT_WORDS.description.export, locale)}
+        hideTitle={false}
+        {...words}
+      >
         <ReportExport locale={locale} perform={screen.perform} today={today} jobIds={jobIds} allowed={allowed} />
       </PlatformSection>
     </>

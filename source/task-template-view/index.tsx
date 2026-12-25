@@ -47,7 +47,7 @@ function TemplateCards({ locale, words, configuration, writable, perform }: Task
     <ul className={styles.list}>
       {itemTypes.map((type) => (
         <li key={type.identifier} className={styles.item}>
-          <Card title={configurationWord(words, "item_type")(type.identifier)}>
+          <Card title={configurationWord(words, "item_type")(type.identifier)} description={null}>
             {type.tasks.length === 0 ? (
               <p className={styles.notice}>{say(CONFIGURATION_WORDS.notice.noTasks, locale)}</p>
             ) : (

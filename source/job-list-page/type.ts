@@ -6,6 +6,8 @@ import type { PlatformText } from "@sharadox/platform-web-library/platform-words
 export interface JobListGroup {
   key: string;
   label: PlatformText;
+  /** What the jobs of this stage are, under its title, in plain words. */
+  text: PlatformText;
   states: readonly JobState[];
   /** Only open states (`OPEN_JOB_STATES`): readable with `open-job:read` too; the others need `job:read`. */
   open: boolean;

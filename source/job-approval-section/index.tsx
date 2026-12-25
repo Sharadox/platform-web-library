@@ -92,7 +92,7 @@ export function JobApprovalSection({
         )}
       </div>
       {adding && (
-        <Card title={say(JOB_WORDS.approval.add, locale)}>
+        <Card title={say(JOB_WORDS.approval.add, locale)} description={say(JOB_WORDS.approval.addText, locale)}>
           <div className={styles.form}>
             <TextField
               label={say(JOB_WORDS.approval.title, locale)}

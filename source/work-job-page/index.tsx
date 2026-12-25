@@ -169,6 +169,7 @@ export function WorkJobPage({ screen, jobId, signInHref, methods, timeZone = "UT
       <PlatformSection
         id="status"
         title={sectionTitle(WORK_JOB_SECTIONS, "status", locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

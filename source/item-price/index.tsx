@@ -156,7 +156,7 @@ export function ItemPrice({ locale, perform, currency, item: itemPromise, totals
           </Button>
         </div>
       )}
-      <Card title={say(JOB_WORDS.item.discounts, locale)}>
+      <Card title={say(JOB_WORDS.item.discounts, locale)} description={say(JOB_WORDS.item.discountsText, locale)}>
         <div className={styles.discounts}>
           {!adding && (
             <div className={styles.top}>

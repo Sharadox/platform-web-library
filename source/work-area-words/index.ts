@@ -27,6 +27,10 @@ export const WORK_AREA_WORDS = {
     visits: { en: "Visits", pt: "Visitas" },
   },
   description: {
+    status: {
+      en: "How the job is going, step by step.",
+      pt: "Como está o trabalho, passo a passo.",
+    },
     toDo: {
       en: "What is waiting for you: quotations to answer, payments due, choices to approve and visit times to choose.",
       pt: "O que está à sua espera: orçamentos para responder, pagamentos a fazer, escolhas para aprovar e horas de visita para escolher.",
@@ -279,22 +283,22 @@ export const WORK_AREA_WORDS = {
 
 /** The Your Work page's sections, in order, for its side menu. */
 export const WORK_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "to-do", label: WORK_AREA_WORDS.section.toDo },
-  { key: "active", label: WORK_AREA_WORDS.section.active },
-  { key: "past", label: WORK_AREA_WORDS.section.past },
-  { key: "quotation", label: WORK_AREA_WORDS.section.quotation },
+  { key: "to-do", label: WORK_AREA_WORDS.section.toDo, text: WORK_AREA_WORDS.description.toDo },
+  { key: "active", label: WORK_AREA_WORDS.section.active, text: WORK_AREA_WORDS.description.active },
+  { key: "past", label: WORK_AREA_WORDS.section.past, text: WORK_AREA_WORDS.description.past },
+  { key: "quotation", label: WORK_AREA_WORDS.section.quotation, text: WORK_AREA_WORDS.description.quotation },
 ];
 
 /** A client's job page's sections, in order, for its side menu. */
 export const WORK_JOB_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "status", label: WORK_AREA_WORDS.section.status },
-  { key: "item", label: WORK_AREA_WORDS.section.item },
-  { key: "approval", label: WORK_AREA_WORDS.section.approval },
-  { key: "payment", label: WORK_AREA_WORDS.section.payment },
-  { key: "invoice", label: WORK_AREA_WORDS.section.invoice },
-  { key: "visits", label: WORK_AREA_WORDS.section.visits },
-  { key: "document", label: WORK_AREA_WORDS.section.document },
-  { key: "file", label: WORK_AREA_WORDS.section.file },
+  { key: "status", label: WORK_AREA_WORDS.section.status, text: WORK_AREA_WORDS.description.status },
+  { key: "item", label: WORK_AREA_WORDS.section.item, text: WORK_AREA_WORDS.description.item },
+  { key: "approval", label: WORK_AREA_WORDS.section.approval, text: WORK_AREA_WORDS.description.approval },
+  { key: "payment", label: WORK_AREA_WORDS.section.payment, text: WORK_AREA_WORDS.description.payment },
+  { key: "invoice", label: WORK_AREA_WORDS.section.invoice, text: WORK_AREA_WORDS.description.invoice },
+  { key: "visits", label: WORK_AREA_WORDS.section.visits, text: WORK_AREA_WORDS.description.visits },
+  { key: "document", label: WORK_AREA_WORDS.section.document, text: WORK_AREA_WORDS.description.document },
+  { key: "file", label: WORK_AREA_WORDS.section.file, text: WORK_AREA_WORDS.description.file },
 ];
 
 /**

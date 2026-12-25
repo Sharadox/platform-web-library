@@ -129,6 +129,7 @@ function TaxRateCards({ locale, words, configuration, writable, perform }: TaxRa
             <li key={rate.identifier} className={styles.item} aria-busy={pending || undefined}>
               <Card
                 title={configurationWord(words, "tax_rate")(rate.identifier)}
+                description={null}
                 {...(rate.identifier === defaultTaxRate
                   ? {
                       description: (

@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.3.58
+
+Every area, section and titled card of the platform says what it is under its title, in plain words (English and Portuguese): PlatformSection's description is required, every sections list carries its text, areas carry a description; a unit test checks none goes without. One copy of each library: interface 0.5.11, account 0.31.11, party 0.3.13, schedule 0.2.15, lead 0.1.12, stock 0.1.15, payment 0.1.15, invoice 0.2.14, referral 0.1.15, work 0.1.17.
+
 ## 0.3.57
 
 Document numbers "<full name> <year>/<number>" (Orçamento 2027/1, Pedido de Pagamento 2027/1) on every screen, PDF and attachment through writeDocumentNumber, one counter per type and year (payment requests too), and the one option quotation.numbering.style (name or code).

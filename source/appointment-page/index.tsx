@@ -37,6 +37,7 @@ export function AppointmentPage({
       <PlatformSection
         id="visit"
         title={say(WORK_AREA_WORDS.section.visit, locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}

@@ -18,9 +18,9 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Your Referrals page's sections, in order, for its side menu. */
 export const YOUR_REFERRAL_SECTIONS: readonly PlatformPageSection[] = [
-  { key: "code", label: REFERRAL_AREA_WORDS.own.code },
-  { key: "commission", label: REFERRAL_AREA_WORDS.own.commission },
-  { key: "payout", label: REFERRAL_AREA_WORDS.own.payout },
+  { key: "code", label: REFERRAL_AREA_WORDS.own.code, text: REFERRAL_AREA_WORDS.ownDescription.code },
+  { key: "commission", label: REFERRAL_AREA_WORDS.own.commission, text: REFERRAL_AREA_WORDS.ownDescription.commission },
+  { key: "payout", label: REFERRAL_AREA_WORDS.own.payout, text: REFERRAL_AREA_WORDS.ownDescription.payout },
 ];
 
 /**
@@ -50,7 +50,12 @@ export function YourReferralPage({ screen, referrerPartyId, linkHome }: YourRefe
   return (
     <>
       <PageFollower />
-      <PlatformSection id="code" title={title("code")} {...words}>
+      <PlatformSection
+        id="code"
+        title={title("code")}
+        description={say(REFERRAL_AREA_WORDS.ownDescription.code, locale)}
+        {...words}
+      >
         <YourReferralView
           locale={locale}
           perform={screen.perform}
@@ -61,10 +66,20 @@ export function YourReferralPage({ screen, referrerPartyId, linkHome }: YourRefe
           allowed={allowed}
         />
       </PlatformSection>
-      <PlatformSection id="commission" title={title("commission")} {...words}>
+      <PlatformSection
+        id="commission"
+        title={title("commission")}
+        description={say(REFERRAL_AREA_WORDS.ownDescription.commission, locale)}
+        {...words}
+      >
         <CommissionLedger locale={locale} commissions={items<Commission>("commission-list")} />
       </PlatformSection>
-      <PlatformSection id="payout" title={title("payout")} {...words}>
+      <PlatformSection
+        id="payout"
+        title={title("payout")}
+        description={say(REFERRAL_AREA_WORDS.ownDescription.payout, locale)}
+        {...words}
+      >
         <PayoutLedger locale={locale} payouts={items<CommissionPayout>("commission-payout-list")} />
       </PlatformSection>
     </>

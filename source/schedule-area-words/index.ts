@@ -1,4 +1,5 @@
 import type { PlatformText } from "@sharadox/platform-web-library/platform-words/type";
+import { SCHEDULE_WORDS } from "@sharadox/schedule-web-library/schedule-words";
 import type { AreaSection } from "@sharadox/platform-web-library/stock-area-words/type";
 
 /**
@@ -18,6 +19,9 @@ export const SCHEDULE_AREA_WORDS = {
       en: "Collections, deliveries, installations and measuring visits, by day, week or month.",
       pt: "Recolhas, entregas, instalações e medições, por dia, semana ou mês.",
     },
+    team: SCHEDULE_WORDS.team.teamsText,
+    vehicle: SCHEDULE_WORDS.vehicle.vehiclesText,
+    absence: SCHEDULE_WORDS.absence.absencesText,
     "to-schedule": {
       en: "Visits ready soon without a confirmed time: offer slots for the client to pick, or set the time.",
       pt: "Visitas prontas em breve sem hora confirmada: ofereça horários para o cliente escolher, ou marque a hora.",
@@ -50,4 +54,4 @@ export const SCHEDULE_AREA_WORDS = {
  */
 export const SCHEDULE_SECTIONS: readonly AreaSection[] = (
   ["calendar", "to-schedule", "team", "vehicle", "absence"] as const
-).map((key) => ({ key, label: SCHEDULE_AREA_WORDS.section[key] }));
+).map((key) => ({ key, label: SCHEDULE_AREA_WORDS.section[key], text: SCHEDULE_AREA_WORDS.description[key] }));

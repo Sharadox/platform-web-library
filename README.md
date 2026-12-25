@@ -600,7 +600,8 @@ does, so the screens follow whatever the configuration's Roles allow.
   a group of checkboxes).
 - **`platform-area`** `PLATFORM_AREAS` (each area's segment and the ways that let an account read it, any one
   enough; Your Work and Your Referrals only for an account linked to a Party), `platformAreas({ locale, allowed,
-sections? })` → the menu's links in order, `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
+sections? })` → the menu's links in order (each with its `description`, `PLATFORM_WORDS.areaText`, shown under the
+  area's title), `platformAreaOfPath(path)` (`/en/job/12` → `job`, `/en/quotation/…` →
   `work`), `firstPlatformArea(…)` (where `/<locale>` answers 307 to; undefined: the signed-out explanation).
 - **`platform-area-read`** `readPlatformAreaKeys(server, access, memory?)` → the areas the Access may read (the account
   system's `may`; with the page's `PlatformCallMemory`, the page asks none of them again); **`platform-way-read`**
@@ -626,10 +627,13 @@ way)`), and
   timer bar). The area's sections show on its own page (`/<locale>/<area>`) only; a job's page (`/<locale>/job/<id>`)
   lists `JOB_SECTIONS` and a client's job page (`/<locale>/work/<id>`) `WORK_JOB_SECTIONS`, those the page drew,
   and a job's and an item's pages keep their own main heading (no area heading over it); any other page of one thing
-  has no side menu. **`platform-section`** `PlatformSection({ id, title, fallback?, loading, unavailable, … })`: one section
+  has no side menu. **`platform-section`** `PlatformSection({ id, title, description, fallback?, loading, unavailable, … })`: one section
   of a page, its own `Suspense` and a boundary saying when its data couldn't be read. No screen hands a fallback a
   promise that never settles (the server's HTML stream would never end): a fallback waits on the section's own data.
-  `untitled`: content that is its own titled section (no region around it). A stored file's link (`/file/…`) never
+  `untitled`: content that is its own titled section (no region around it). Every section says what it is
+  (`description` is required, `null` only with `hideTitle` or `untitled`), and every page's sections list carries
+  each section's `text` beside its `label`; a unit test runs interface-web-library's `checkHeadingDescriptions` over
+  the source, so no titled card or section goes without one. A stored file's link (`/file/…`) never
   prefetches: file-web-library's `FileLink` (`@sharadox/file-web-library/file-link`, for `Button`'s `link`) and
   `isFileAddress(href)` (`@sharadox/file-web-library/file-address`).
 

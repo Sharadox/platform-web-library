@@ -217,7 +217,12 @@ export function PlatformShell({ locale, areas, top, children }: PlatformShellPro
           </nav>
         )}
         <div key={key} ref={content} className={styles.content}>
-          {heading && <h1 className={styles.title}>{open.label}</h1>}
+          {heading && (
+            <>
+              <h1 className={styles.title}>{open.label}</h1>
+              <p className={styles.description}>{open.description}</p>
+            </>
+          )}
           {children}
         </div>
       </div>

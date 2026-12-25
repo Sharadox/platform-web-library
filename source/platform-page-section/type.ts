@@ -7,4 +7,6 @@ import type { PlatformText } from "@sharadox/platform-web-library/platform-words
 export interface PlatformPageSection {
   key: string;
   label: PlatformText;
+  /** What the section is, under its title, in plain words (the owner's rule: every section says what it is). */
+  text: PlatformText;
 }

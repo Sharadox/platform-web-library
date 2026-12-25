@@ -100,6 +100,7 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       </Card>
       <Card
         title={say(JOB_WORDS.summary.dates, locale)}
+        description={null}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.common.edit, locale)}
@@ -110,6 +111,7 @@ export function JobSummaryFallback({ locale }: JobSummaryFallbackProperties) {
       </Card>
       <Card
         title={say(JOB_WORDS.summary.address, locale)}
+        description={null}
         action={
           <Button look="secondary" icon="pencil" disabled>
             {say(JOB_WORDS.address.change, locale)}

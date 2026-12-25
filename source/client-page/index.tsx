@@ -85,6 +85,7 @@ export function ClientPage({ screen, partyId, timeZone, currency, now = new Date
           key={section.key}
           id={section.key}
           title={say(section.label, locale)}
+          description={say(section.text, locale)}
           loading={say(PLATFORM_WORDS.common.loading, locale)}
           unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
         >

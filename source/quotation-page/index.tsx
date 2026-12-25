@@ -38,6 +38,7 @@ export function QuotationPage({ screen, quotationId, signInHref, termsHref }: Qu
       <PlatformSection
         id="quotation"
         title={say(WORK_AREA_WORDS.section.oneQuotation, locale)}
+        description={null}
         hideTitle
         loading={say(PLATFORM_WORDS.common.loading, locale)}
         unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
