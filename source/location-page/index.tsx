@@ -6,6 +6,8 @@ import { readScreenWays } from "@sharadox/platform-web-library/screen-way-read";
 import { STOCK_ACCESS } from "@sharadox/platform-web-library/stock-access";
 import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
 import type { LocationPageProperties } from "@sharadox/platform-web-library/location-page/type";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /**
@@ -21,35 +23,42 @@ import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 export function LocationPage({ screen, labelCode }: LocationPageProperties) {
   const { locale, words, perform } = screen;
   const ways = readScreenWays(screen, { move: STOCK_ACCESS.move });
-  const location = screen
-    .read<StorageLocationStock>("storage-location-read", { labelCode })
-    .catch((error: { reason?: string }) => {
-      if (error.reason === "storage-location-missing") return null;
-      throw error;
-    });
+  // The place only for an account that may read it (stock, or receiving goods): otherwise hidden, never asked.
+  const seen = screen.mayRead?.("storage-location-read") ?? Promise.resolve(true);
+  const location = readAllowed(
+    seen,
+    () =>
+      screen.read<StorageLocationStock>("storage-location-read", { labelCode }).catch((error: { reason?: string }) => {
+        if (error.reason === "storage-location-missing") return null;
+        throw error;
+      }),
+    null,
+  );
   const stockItems = ways.then((way) =>
     way.move ? screen.read<{ items: StockItem[] }>("stock-item-list", { limit: 100 }).then((page) => page.items) : [],
   );
   return (
     <>
       <PageFollower />
-      <PlatformSection
-        id="location"
-        title={say(STOCK_AREA_WORDS.section.location, locale)}
-        description={null}
-        hideTitle
-        loading={say(PLATFORM_WORDS.common.loading, locale)}
-        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-      >
-        <LocationView
-          locale={locale}
-          words={words}
-          location={location}
-          stockItems={stockItems}
-          mayMove={ways.then((way) => way.move)}
-          perform={perform}
-        />
-      </PlatformSection>
+      <MayShow allowed={seen} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+        <PlatformSection
+          id="location"
+          title={say(STOCK_AREA_WORDS.section.location, locale)}
+          description={null}
+          hideTitle
+          loading={say(PLATFORM_WORDS.common.loading, locale)}
+          unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+        >
+          <LocationView
+            locale={locale}
+            words={words}
+            location={location}
+            stockItems={stockItems}
+            mayMove={ways.then((way) => way.move)}
+            perform={perform}
+          />
+        </PlatformSection>
+      </MayShow>
     </>
   );
 }

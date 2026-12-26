@@ -15,6 +15,7 @@ import type { Item } from "@sharadox/work-web-library/item-select/type";
 import type { ItemPageProperties } from "@sharadox/platform-web-library/item-page/type";
 import type { JobPageSection } from "@sharadox/platform-web-library/job-page/type";
 import type { PlatformLocale } from "@sharadox/platform-web-library/platform-words/type";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** An item's page's sections, in order, with the way each needs. */
@@ -82,16 +83,24 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
     screen,
     jobId.then(() => ({ itemId })),
   );
+  // The piece only for an account that may read it (staff, or the workshop on an open job): otherwise the page shows
+  // nothing and never asks, so no refusal is sent with it; its value is then never drawn.
+  const seen = screen.mayRead?.("item-read") ?? Promise.resolve(true);
   const item = quiet(
-    jobId.then(async (id) => {
-      const found = await screen.read<Item>("item-read", { itemId });
-      if (found.jobId !== id) throw new JobReadRefusal("item-read", "item-missing");
-      return found;
-    }),
+    readAllowed(
+      seen,
+      () =>
+        jobId.then(async (id) => {
+          const found = await screen.read<Item>("item-read", { itemId });
+          if (found.jobId !== id) throw new JobReadRefusal("item-read", "item-missing");
+          return found;
+        }),
+      undefined as never,
+    ),
   );
   const may = (action: string, way: "create" | "read" | "write") => quiet(screen.may(action, way));
   return (
-    <>
+    <MayShow allowed={seen} loading={say(PLATFORM_WORDS.common.loading, locale)}>
       <PageFollower />
       <Section locale={locale} id="details" unavailable={say(JOB_WORDS.item.notFound, locale)}>
         <ItemDetail
@@ -149,6 +158,6 @@ export function ItemPage({ screen, jobId: id, itemId, currency, siteAddress }: I
           siteAddress={siteAddress}
         />
       </Section>
-    </>
+    </MayShow>
   );
 }

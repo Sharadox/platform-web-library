@@ -617,9 +617,22 @@ sections? })` → the menu's links in order (each with its `description`, `PLATF
   (`memory`: the request's, when its menu shares it; else its own)
   (`locale`, `read(name, input)` through the registry, rejecting with `PlatformScreenRefusal`; `perform`, the
   site's server action; the configuration's `words` in the locale, and `allWords` in every locale; `numberingStyle`,
-  the configuration's `quotation.numbering.style` (`name` unless told); `may(action, way)`; `linkedClient()`, whether
-  the account is linked to a Party with the role client, read once per page: the home's client blocks need it), and
-  `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's one server action.
+  the configuration's `quotation.numbering.style` (`name` unless told); `may(action, way)`; `mayRead(name)`, whether
+  any of the operation's access alternatives in the registry is one of the account's ways (scopes aside);
+  `linkedClient()`, whether the account is linked to a Party with the role client, read once per page: the home's
+  client blocks need it), and `performPlatformOperation(call)` → `{ result }` or `{ reason }`, the body of the site's
+  one server action.
+- **Every page asks only what its Role may read.** A read the account may not do is refused by the server, and a
+  refused promise sent with the page is an error the browser gets and the server logs on every visit
+  (`PlatformScreenRefusal`), so a page reads a part only when the account may see it, and a hidden part holds an empty
+  value: **`reached-read`** `readReached(screen, name, input, empty)` (asks only when `screen.mayRead(name)`; a screen
+  without `mayRead`, a fixture's, reads) and **`allowed-read`** `readAllowed(allowed, read, empty)` (asks only when
+  `allowed`, a boolean or its Promise, says so), both marking an allowed read's refusal handled for its section. A
+  unit test draws every page for every kind of account (`administrator`, `manager`, office staff, `manufacturer`, a
+  client, staff who is a client too, and an account without a Role) on a strict screen that refuses what the registry
+  would, and fails on any refused read or rejected promise; another hydrates every page drawn on a UTC server in a
+  Singapore browser and fails on any mismatch (dates and times are written on the company's clock, `timeZone`; the
+  running timer's time only once in the browser).
 - **`platform-screen-answer`** (safe in the browser) `toScreenAnswer(answer)` (what the domain libraries' screens
   take), `isRefusal`, `resultOf`; types `PlatformScreenAnswer`, `PlatformPerform`.
 - **`platform-shell`** `PlatformShell({ locale, areas, top?, search?, suggestions?, children })`: in the site's
@@ -754,7 +767,7 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
   Cancel Visit for `appointment:write`) or `client` (pick an offered time).
 - Helpers: `stockHandlers(perform)`, `scheduleHandlers(perform)`, `appointmentHandlers(perform, id, appointment)` (the
   domain screens' callbacks bound to their operations), `toOrderLines(items)`, `scheduleResources(…)`,
-  `calendarWindow(date)` (its `from` and `to` as ISO text, as `appointment-list` takes them), `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`.
+  `calendarWindow(date)` (its `from` and `to` as ISO text, as `appointment-list` takes them), `configurationWord(words, kind)`, `platformActionWords(locale)`, `handled(promise)`, `readAllowed(allowed, read, empty)`, `readReached(screen, name, input, empty)`.
 
 ```tsx
 // src/app/[locale]/(platform)/stock/page.tsx

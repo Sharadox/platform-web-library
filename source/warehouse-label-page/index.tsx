@@ -3,6 +3,8 @@ import type { StorageLocationLabel } from "@sharadox/platform-web-library/label-
 import { PlatformSection } from "@sharadox/platform-web-library/platform-section";
 import { PLATFORM_WORDS, say } from "@sharadox/platform-web-library/platform-words";
 import { STOCK_AREA_WORDS } from "@sharadox/platform-web-library/stock-area-words";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
 import type { WarehouseLabelPageProperties } from "@sharadox/platform-web-library/warehouse-label-page/type";
 
 /**
@@ -16,23 +18,34 @@ import type { WarehouseLabelPageProperties } from "@sharadox/platform-web-librar
  */
 export function WarehouseLabelPage({ screen, warehouseId }: WarehouseLabelPageProperties) {
   const { locale, words } = screen;
+  // The labels only for an account that may read stock: otherwise hidden, never asked.
+  const seen = screen.may("stock", "read");
   return (
-    <PlatformSection
-      id="label"
-      title={say(STOCK_AREA_WORDS.section.label, locale)}
-      description={null}
-      hideTitle
-      loading={say(PLATFORM_WORDS.common.loading, locale)}
-      unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-    >
-      <LabelView
-        locale={locale}
-        words={words}
-        warehouse={screen.read<{ identifier: string }>("warehouse-read", { warehouseId })}
-        labels={screen
-          .read<{ items: StorageLocationLabel[] }>("warehouse-label-read", { warehouseId })
-          .then((page) => page.items)}
-      />
-    </PlatformSection>
+    <MayShow allowed={seen} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+      <PlatformSection
+        id="label"
+        title={say(STOCK_AREA_WORDS.section.label, locale)}
+        description={null}
+        hideTitle
+        loading={say(PLATFORM_WORDS.common.loading, locale)}
+        unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+      >
+        <LabelView
+          locale={locale}
+          words={words}
+          warehouse={readAllowed(seen, () => screen.read<{ identifier: string }>("warehouse-read", { warehouseId }), {
+            identifier: "",
+          })}
+          labels={readAllowed(
+            seen,
+            () =>
+              screen
+                .read<{ items: StorageLocationLabel[] }>("warehouse-label-read", { warehouseId })
+                .then((page) => page.items),
+            [],
+          )}
+        />
+      </PlatformSection>
+    </MayShow>
   );
 }

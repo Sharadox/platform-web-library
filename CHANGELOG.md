@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.5
+
+Every page asks only what its Role may read (screen.mayRead, readReached, readAllowed; a table-driven check draws every page for every kind of account), every page hydrates as the server drew it (the job's time on the company's clock, the running timer's time only in the browser), and interface-web-library 0.6.4-development.113 (SectionAction hydrates without a mismatch).
+
 ## 0.4.4
 
 Uses account-web-library 0.31.19-development.336.

@@ -4,7 +4,9 @@ import { JobInvoiceSection } from "@sharadox/platform-web-library/job-invoice-se
 import { JobItemList } from "@sharadox/platform-web-library/job-item-list";
 import { JobPaymentSection } from "@sharadox/platform-web-library/job-payment-section";
 import { JobQuotationSection } from "@sharadox/platform-web-library/job-quotation-section";
-import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
+import { quiet } from "@sharadox/platform-web-library/job-read";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
+import { readReached } from "@sharadox/platform-web-library/reached-read";
 import { JobReferralAction } from "@sharadox/platform-web-library/job-referral-action";
 import { JobNoteList } from "@sharadox/platform-web-library/job-note-list";
 import { JobDetail } from "@sharadox/platform-web-library/job-detail";
@@ -48,6 +50,9 @@ import type { StockItemName } from "@sharadox/stock-web-library/arrival-form/typ
 import type { NoteEntry } from "@sharadox/platform-web-library/note-list/type";
 import type { TaskNote } from "@sharadox/platform-web-library/feed-note-read/type";
 
+/** What a list the account may not read holds instead, never asked. */
+const NO_PAGE: Page<never> = { items: [], nextCursor: null };
+
 /** A job's page's sections, in order, with the way each needs (`JOB_SECTIONS` of `job-words`, the shell's too). */
 export { JOB_SECTIONS };
 
@@ -63,18 +68,27 @@ export function readJobParts(screen: PlatformScreen, id: string) {
     tasks: quiet(jobId.then((id) => read<Page<TaskSummary>>("task-list", { jobId: id })).then((page) => page.items)),
     // The task types' names (no operation lists the task types with their ids but the feed's names).
     taskTypes: quiet(
-      read<{ names: { taskTypes: Record<string, string> } }>("feed-read", { locale: screen.locale }).then(
+      readReached<{ names: { taskTypes: Record<string, string> } }>(
+        screen,
+        "feed-read",
+        { locale: screen.locale },
+        { names: { taskTypes: {} } },
+      ).then(
         (feed) => feed.names.taskTypes,
         () => ({}),
       ),
     ),
     // Null while an item has no price (`item-unpriced`), or when the account can't read the totals.
-    totals: quiet(jobId.then((id) => read<JobTotals>("job-total-read", { jobId: id })).catch(() => null)),
+    totals: quiet(
+      jobId
+        .then((id) => readReached<JobTotals | null>(screen, "job-total-read", { jobId: id }, null))
+        .catch(() => null),
+    ),
     // The job's notes with their authors; null when the account may not read them (its own then show, unsigned).
     jobNotes: quiet(
       jobId
-        .then((id) => read<Page<NoteEntry>>("job-note-list", { jobId: id }))
-        .then((page): readonly NoteEntry[] | null => page.items)
+        .then((id) => readReached<Page<NoteEntry> | null>(screen, "job-note-list", { jobId: id }, null))
+        .then((page): readonly NoteEntry[] | null => page?.items ?? null)
         .catch(() => null),
     ),
   };
@@ -82,20 +96,26 @@ export function readJobParts(screen: PlatformScreen, id: string) {
 
 /**
  * What a job's or an item's task list shows under each task: its notes with their authors, its materials, and the
- * catalogue Add Material chooses from (none for an account that can't read the stock); each refused read shows none.
+ * catalogue Add Material chooses from (none for an account that can't read the stock); each read only when the account
+ * may do it (`readReached`), and each refused read shows none.
  */
 export function readTaskExtras(screen: PlatformScreen, target: Promise<{ jobId: string } | { itemId: string }>) {
-  const read: JobRead = screen.read;
   return {
     notes: quiet(
       target
-        .then((input) => read<Page<TaskNote>>("task-note-list", input))
+        .then((input) => readReached<Page<TaskNote>>(screen, "task-note-list", input, NO_PAGE))
         .then((page) => page.items)
         .catch((): TaskNote[] => []),
     ),
-    materials: quiet(target.then((input) => readShownMaterials(screen, input)).catch(() => ({}))),
+    materials: quiet(
+      readAllowed(
+        screen.mayRead?.("task-material-list") ?? true,
+        () => target.then((input) => readShownMaterials(screen, input)),
+        {},
+      ).catch(() => ({})),
+    ),
     stockItems: quiet(
-      read<Page<StockItemName>>("stock-item-list", { limit: 100 })
+      readReached<Page<StockItemName>>(screen, "stock-item-list", { limit: 100 }, NO_PAGE)
         .then((page) => page.items)
         .catch((): StockItemName[] => []),
     ),
@@ -194,22 +214,26 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
   );
   /**
    * Starts a read only once the caller may do every way it needs (the screen's memory asks each way once), so a role
-   * never asks what it can't read: otherwise it is refused here, as the server would, without asking.
+   * never asks what it can't read: otherwise its section is hidden and it holds `empty`, never a refusal sent with the
+   * page (an error the browser gets and the server logs on every visit).
    */
-  const allowed = <Result,>(name: string, ways: [string, "read"][], start: () => Promise<Result>) =>
+  const allowed = <Result,>(ways: [string, "read"][], start: () => Promise<Result>, empty: Result) =>
     quiet(
-      Promise.all(ways.map(([action, way]) => screen.may(action, way))).then((answers) =>
-        answers.every(Boolean) ? start() : Promise.reject(new JobReadRefusal(name, "authorization")),
+      readAllowed(
+        Promise.all(ways.map(([action, way]) => screen.may(action, way))).then((answers) => answers.every(Boolean)),
+        start,
+        empty,
       ),
     );
   const items = quiet(jobId.then((id) => read<Page<Item>>("item-list", { jobId: id })).then((page) => page.items));
   const clientPartyId = quiet(job.then((value) => value.clientPartyId));
-  const quotations = allowed("quotation-list", [["quotation", "read"]], () =>
-    jobId.then((id) => read<Page<QuotationSummary>>("quotation-list", { jobId: id })).then((page) => page.items),
+  const quotations = allowed(
+    [["quotation", "read"]],
+    () => jobId.then((id) => read<Page<QuotationSummary>>("quotation-list", { jobId: id })).then((page) => page.items),
+    [],
   );
   // The item types are only the Quotations section's.
   const itemTypes = allowed(
-    "configuration-read",
     [
       ["quotation", "read"],
       ["configuration", "read"],
@@ -221,25 +245,32 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
           name: configurationName(words, "item_type", identifier),
         })),
       ),
+    [],
   );
-  const approvals = allowed("approval-list", [["approval", "read"]], () =>
-    jobId
-      .then((id) => read<Page<ApprovalSummary>>("approval-list", { jobId: id }))
-      .then((page) =>
-        Promise.all(
-          page.items.map(async (summary): Promise<JobApprovalEntry> => ({
-            approval: await read("approval-read", { approvalId: summary.id }),
-            changeOrder: summary.changeOrderId
-              ? await read<ChangeOrder>("change-order-read", { changeOrderId: summary.changeOrderId })
-              : null,
-          })),
+  const approvals = allowed(
+    [["approval", "read"]],
+    () =>
+      jobId
+        .then((id) => read<Page<ApprovalSummary>>("approval-list", { jobId: id }))
+        .then((page) =>
+          Promise.all(
+            page.items.map(async (summary): Promise<JobApprovalEntry> => ({
+              approval: await read("approval-read", { approvalId: summary.id }),
+              changeOrder: summary.changeOrderId
+                ? await read<ChangeOrder>("change-order-read", { changeOrderId: summary.changeOrderId })
+                : null,
+            })),
+          ),
         ),
-      ),
+    [],
   );
-  const requests = allowed("job-payment-request-list", [["payment-request", "read"]], () =>
-    jobId
-      .then((id) => read<Page<{ request: PaymentRequest }>>("job-payment-request-list", { jobId: id }))
-      .then((page) => page.items.map(({ request }) => request)),
+  const requests = allowed(
+    [["payment-request", "read"]],
+    () =>
+      jobId
+        .then((id) => read<Page<{ request: PaymentRequest }>>("job-payment-request-list", { jobId: id }))
+        .then((page) => page.items.map(({ request }) => request)),
+    [],
   );
   // Who may pay the job, for Record Payment: its client first, then its requests' other payers, each named.
   const payers = quiet(
@@ -253,11 +284,17 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
     }),
   );
   // The client's payments that paid this job's requests (no operation lists one job's payments).
+  // Read only with the Payments section (`payment-request:read`) and when the account may list payments.
   const payments = quiet(
     Promise.all([
       requests,
-      requests.then(() =>
-        clientPartyId.then((payerPartyId) => read<Page<Payment>>("payment-list", { payerPartyId, limit: 100 })),
+      allowed(
+        [["payment-request", "read"]],
+        () =>
+          clientPartyId.then((payerPartyId) =>
+            readReached<Page<Payment>>(screen, "payment-list", { payerPartyId, limit: 100 }, NO_PAGE),
+          ),
+        NO_PAGE,
       ),
     ]).then(([own, page]) => {
       const ids = new Set(own.map(({ id }) => id));
@@ -266,15 +303,21 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       );
     }),
   );
-  const invoices = allowed("job-invoice-list", [["invoice", "read"]], () =>
-    jobId
-      // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
-      .then((id) => read<Page<Invoice>>("job-invoice-list", { jobId: id })),
+  const invoices = allowed(
+    [["invoice", "read"]],
+    () =>
+      jobId
+        // One page with all of them (`{ items, nextCursor: null }`); an invoice is its summary and its lines.
+        .then((id) => read<Page<Invoice>>("job-invoice-list", { jobId: id })),
+    NO_PAGE,
   );
   const visits = quiet(
     Promise.all([
-      allowed("job-appointment-list", [["appointment", "read"]], () =>
-        jobId.then((id) => read<Page<JobVisit>>("job-appointment-list", { jobId: id })).then((page) => page.items),
+      allowed(
+        [["appointment", "read"]],
+        () =>
+          jobId.then((id) => read<Page<JobVisit>>("job-appointment-list", { jobId: id })).then((page) => page.items),
+        [],
       ),
       tasks.catch(() => null),
       taskTypes,
@@ -282,21 +325,28 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
       writeVisitEntries(list, locale, { timeZone, tasks: jobTasks, taskTypes: names }),
     ),
   );
-  const referral = allowed("job-referral-read", [["referral", "read"]], () =>
-    jobId.then((id) =>
-      read<{ arrived: "link" | "coupon" | "manual"; code: ReferralCode; commission: Commission | null } | null>(
-        "job-referral-read",
-        { jobId: id },
+  const referral = allowed(
+    [["referral", "read"]],
+    () =>
+      jobId.then((id) =>
+        read<{ arrived: "link" | "coupon" | "manual"; code: ReferralCode; commission: Commission | null } | null>(
+          "job-referral-read",
+          { jobId: id },
+        ),
       ),
-    ),
+    null,
   );
-  const time = allowed("time-entry-list", [["time-entry", "read"]], () =>
-    jobId.then((id) => read<Page<TimeEntry>>("time-entry-list", { jobId: id })).then((page) => page.items),
+  const time = allowed(
+    [["time-entry", "read"]],
+    () => jobId.then((id) => read<Page<TimeEntry>>("time-entry-list", { jobId: id })).then((page) => page.items),
+    [],
   );
   const may = (action: string, way: "create" | "read" | "write" | "delete") => quiet(screen.may(action, way));
   const loading = say(PLATFORM_WORDS.common.loading, locale);
-  const history = allowed("job-history-read", [["report", "read"]], () =>
-    jobId.then((id) => read<readonly JobHistoryEntry[]>("job-history-read", { jobId: id })),
+  const history = allowed(
+    [["report", "read"]],
+    () => jobId.then((id) => read<readonly JobHistoryEntry[]>("job-history-read", { jobId: id })),
+    [],
   );
   const anyOf = (ways: [string, "read" | "write"][]) =>
     quiet(Promise.all(ways.map(([action, way]) => screen.may(action, way))).then((answers) => answers.some(Boolean)));
@@ -544,7 +594,13 @@ export function JobPage({ screen, jobId: id, currency, validityDays, timeZone = 
               </Gated>
               <Gated loading={say(PLATFORM_WORDS.common.loading, locale)} allowed={may("time-entry", "read")}>
                 <Section screen={screen} id="time">
-                  <JobTimeSection locale={locale} entries={time} tasks={tasks} taskTypes={taskTypes} />
+                  <JobTimeSection
+                    locale={locale}
+                    timeZone={timeZone}
+                    entries={time}
+                    tasks={tasks}
+                    taskTypes={taskTypes}
+                  />
                 </Section>
               </Gated>
             </>

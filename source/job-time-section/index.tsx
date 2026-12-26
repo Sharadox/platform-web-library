@@ -30,13 +30,13 @@ export function writeMinutes(minutes: number, locale: PlatformLocale): string {
 }
 
 /**
- * The time spent on a job: each entry's person, task, start and length (Running while its timer runs, Typed when
+ * The time spent on a job: each entry's person, task, start (on the company's clock, `timeZone`) and length (Running while its timer runs, Typed when
  * written afterwards), sortable, and the total.
  *
  * @example
- * <JobTimeSection locale="en" entries={entries} tasks={tasks} taskTypes={names} />
+ * <JobTimeSection locale="en" timeZone="Europe/Lisbon" entries={entries} tasks={tasks} taskTypes={names} />
  */
-export function JobTimeSection({ locale, entries, tasks, taskTypes }: JobTimeSectionProperties) {
+export function JobTimeSection({ locale, timeZone, entries, tasks, taskTypes }: JobTimeSectionProperties) {
   const rows = use(entries);
   const all = use(tasks);
   const names = use(taskTypes);
@@ -44,7 +44,8 @@ export function JobTimeSection({ locale, entries, tasks, taskTypes }: JobTimeSec
     const task = all.find((one) => one.id === entry.taskId);
     return (task && names[task.taskTypeId]) ?? say(JOB_WORDS.time.task, locale);
   };
-  const started = new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeStyle: "short" });
+  // On the company's clock: the server and the browser write the same (else hydration fails).
+  const started = new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeStyle: "short", timeZone });
   const total = rows.reduce((sum, entry) => sum + entry.minutes, 0);
   const columns: DataTableColumn<TimeEntry>[] = [
     { key: "person", label: say(JOB_WORDS.time.person, locale), cell: (entry) => entry.staffMemberName },

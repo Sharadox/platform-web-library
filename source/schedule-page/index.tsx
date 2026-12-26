@@ -1,4 +1,5 @@
 import type { Absence, Appointment, Team, Vehicle } from "@sharadox/schedule-web-library/schedule/type";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
 import { AbsenceView } from "@sharadox/platform-web-library/absence-view";
 import { AppointmentCalendarView } from "@sharadox/platform-web-library/appointment-calendar-view";
 import { calendarWindow } from "@sharadox/platform-web-library/calendar-window";
@@ -53,9 +54,15 @@ export function SchedulePage({ screen, timeZone, scheduling, today = todayIn(tim
   const staffList = <Item,>(name: string, input: object = {}) =>
     ways.then((way) => (way.staff ? list<Item>(name, input) : []));
   const window = calendarWindow(today);
-  const visits = list<VisitTask>("task-visit-list");
+  const appointmentSeen = ways.then((way) => way.appointment);
+  const staffSeen = ways.then((way) => way.staff);
+  // Each part's reads only for an account that sees it (`appointment:read` for visits and vans): a hidden part holds
+  // an empty list, never a refusal sent with the page.
+  const appointmentList = <Item,>(name: string, input: object = {}) =>
+    readAllowed(appointmentSeen, () => list<Item>(name, input), []);
+  const visits = appointmentList<VisitTask>("task-visit-list");
   const teams = staffList<Team>("team-list");
-  const vehicles = list<Vehicle>("vehicle-list", { includeRetired: true });
+  const vehicles = appointmentList<Vehicle>("vehicle-list", { includeRetired: true });
   const resources = Promise.all([
     teams.catch((): Team[] => []),
     ways.then((way) => (way.staff ? names<StaffName>("staff-list") : [])),
@@ -72,8 +79,6 @@ export function SchedulePage({ screen, timeZone, scheduling, today = todayIn(tim
     loading: say(PLATFORM_WORDS.common.loading, locale),
     unavailable: say(PLATFORM_WORDS.common.unavailable, locale),
   });
-  const appointmentSeen = ways.then((way) => way.appointment);
-  const staffSeen = ways.then((way) => way.staff);
   const loading = say(PLATFORM_WORDS.common.loading, locale);
   return (
     <>
@@ -84,7 +89,7 @@ export function SchedulePage({ screen, timeZone, scheduling, today = todayIn(tim
             locale={locale}
             timeZone={timeZone}
             today={today}
-            appointments={list<Appointment>("appointment-list", { from: window.from, to: window.to })}
+            appointments={appointmentList<Appointment>("appointment-list", { from: window.from, to: window.to })}
             titles={visits
               .then((tasks) =>
                 Object.fromEntries(
