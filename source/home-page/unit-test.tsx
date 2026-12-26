@@ -9,7 +9,10 @@ import { WORK_JOBS, WORK_QUOTATIONS, WORK_REQUESTS } from "../test-fixture/work-
 import { JOBS } from "../test-fixture/job-fixture";
 import type { FixtureResults } from "../test-fixture/screen-fixture";
 import PageFixture from "./test-fixture";
-import { settlePage } from "../test-fixture/page-settle";
+import { promisesIn, settlePage } from "../test-fixture/page-settle";
+import { createRoleScreen, ROLE_NOW } from "../test-fixture/role-fixture";
+import { strictScreen } from "../test-fixture/strict-screen";
+import type { FixtureRole } from "../test-fixture/role-fixture";
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<object>()),
@@ -242,4 +245,30 @@ test("nothing owed reads zero; refused payments leave their figure out; visits w
 // The page is drawn on the server and its promises sent with it: one that never settles keeps the response open.
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });
+});
+
+// A home asks only what its Role may read: a refused read (even one the page refuses itself, without asking) is sent
+// to the browser as an error, and logged on the server on every visit.
+test.each<FixtureRole>(["client", "manufacturer", "manager", "administrator"])(
+  "a %s's home asks nothing it is refused, and sends no refused promise",
+  async (role) => {
+    const drawn = strictScreen(createRoleScreen(role));
+    await act(async () => render(<HomePage screen={drawn} timeZone="Europe/Lisbon" now={ROLE_NOW} />));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(drawn.refusals).toEqual([]);
+    const sent = strictScreen(createRoleScreen(role));
+    const outcomes = await Promise.allSettled(
+      promisesIn(<HomePage screen={sent} timeZone="Europe/Lisbon" now={ROLE_NOW} />),
+    );
+    const rejected = outcomes.flatMap((outcome) =>
+      outcome.status === "rejected" ? [String((outcome.reason as Error).message)] : [],
+    );
+    expect({ rejected, refusals: sent.refusals }).toEqual({ rejected: [], refusals: [] });
+  },
+);
+
+test("a workshop home whose running timer can't be read still shows its tasks, without a timer", async () => {
+  await draw(MANUFACTURER, { ...STAFF, "time-entry-running-read": () => Promise.reject(new Error("refused")) });
+  const tasks = screen.getByRole("region", { name: "Your Tasks Today" });
+  expect(within(tasks).getAllByRole("button", { name: /Start|Finish|Hold|Resume/ }).length).toBeGreaterThan(0);
 });

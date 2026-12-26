@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import PageFixture, { WORK_JOB_LISTS } from "./test-fixture";
-import { settlePage } from "../test-fixture/page-settle";
+import { promisesIn as sentPromisesIn, settlePage } from "../test-fixture/page-settle";
+import { strictScreen } from "../test-fixture/strict-screen";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { WorkJobPage } from "@sharadox/platform-web-library/work-job-page";
@@ -195,4 +196,25 @@ test("the screen's numbering style reaches the documents and the payments: codes
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(screen.getByRole("region", { name: "Documents" }).textContent).toContain(`OR ${WORK_QUOTATIONS[1]!.number}`);
   expect(screen.getByRole("region", { name: "Payments" }).textContent).toContain(`PP ${WORK_REQUESTS[0]!.number}`);
+});
+
+/** A client's screen as the registry sees it: only their own work and referrals. */
+const clientScreen = (results: Record<string, unknown>) =>
+  strictScreen({
+    ...createFixtureScreen({ results }),
+    may: async (action) => ["own-work", "own-referral"].includes(action),
+  });
+
+// A refused read is sent to the browser as an error and logged on the server on every visit.
+test("a client's job page asks nothing it is refused, and sends no refused promise", async () => {
+  const drawn = clientScreen(RESULTS);
+  await act(async () => render(<WorkJobPage screen={drawn} jobId={WORK_JOB.id} signInHref="/en/sign-in" />));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(drawn.refusals).toEqual([]);
+  const sent = clientScreen(RESULTS);
+  const outcomes = await Promise.allSettled(
+    sentPromisesIn(<WorkJobPage screen={sent} jobId={WORK_JOB.id} signInHref="/en/sign-in" />),
+  );
+  const rejected = outcomes.flatMap((outcome) => (outcome.status === "rejected" ? [String(outcome.reason)] : []));
+  expect({ rejected, refusals: sent.refusals }).toEqual({ rejected: [], refusals: [] });
 });

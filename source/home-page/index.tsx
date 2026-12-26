@@ -7,7 +7,7 @@ import { operationFeedInput } from "@sharadox/platform-web-library/feed-filter-a
 import { readFeedFilter } from "@sharadox/platform-web-library/feed-filter-read";
 import { readFeedMaterials } from "@sharadox/platform-web-library/feed-material-read";
 import { readFeedNotes } from "@sharadox/platform-web-library/feed-note-read";
-import { JobReadRefusal, quiet } from "@sharadox/platform-web-library/job-read";
+import { quiet } from "@sharadox/platform-web-library/job-read";
 import { HOME_WORDS } from "@sharadox/platform-web-library/home-words";
 import { HomeTileList } from "@sharadox/platform-web-library/home-tile-list";
 import { MayShow } from "@sharadox/platform-web-library/may-show";
@@ -26,6 +26,7 @@ import type { HomeTile } from "@sharadox/platform-web-library/home-tile-list/typ
 import type { HomeGreeting, HomePageProperties } from "@sharadox/platform-web-library/home-page/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
+import type { WorkEntries } from "@sharadox/platform-web-library/work-entry-write/type";
 
 /** The most a list is read for a count: past it, the count reads "100+". */
 const COUNTED = 100;
@@ -44,11 +45,17 @@ export function homeGreeting(now: Date, timeZone: string): HomeGreeting {
   return "evening";
 }
 
-/**
- * A read a home doesn't show for this account, refused without asking (as the server would): every promise the page
- * sends settles, so its response ends.
+/*
+ * What a part the account can't see holds instead of its read, never asked: the server sends a hidden part's promises
+ * too (its children are drawn before the browser knows it is hidden), so a refusal there would be an error logged on
+ * every visit. Each one settles at once, so the page's response ends.
  */
-const refused = (name: string) => Promise.reject(new JobReadRefusal(name, "authorization"));
+const NO_PAGE: Page<never> = { items: [], nextCursor: null };
+const NO_FEED: PlatformFeed = {
+  feed: { now: [], next: [], onHold: [], assignedToOthers: [] },
+  names: { taskTypes: {}, items: {} },
+};
+const NO_WORK: WorkEntries = { toDo: [], active: [], past: [], quotations: [] };
 
 /** How many a page holds, written ("12"; "100+" when there are more); null when it can't be read. */
 const countOf = (pages: readonly Promise<Page<unknown>>[]): Promise<string | null> =>
@@ -99,9 +106,7 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   const figures = Promise.all([admin, office]).then((ways) => ways.some(Boolean));
   // A figure is read only for a home that shows it (never asked for a Role that can't see it), refused ones quietly.
   const read = <Item,>(name: string, input: object) =>
-    quiet(
-      figures.then((shown) => (shown ? screen.read<Page<Item>>(name, { limit: COUNTED, ...input }) : refused(name))),
-    );
+    quiet(figures.then((shown) => (shown ? screen.read<Page<Item>>(name, { limit: COUNTED, ...input }) : NO_PAGE)));
   const workshop = Promise.all([may("assigned-task", "write"), may("job", "read")]).then(
     ([tasks, jobs]) => tasks && !jobs,
   );
@@ -161,7 +166,7 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
   const dayStart = new Date(`${today}T00:00:00.000Z`).getTime();
   const time = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
-  const schedule = may("appointment", "read");
+  const schedule = Promise.all([may("appointment", "read"), office]).then((ways) => ways.every(Boolean));
   const visits = schedule.then((shown) => (shown ? readVisits() : []));
   function readVisits() {
     return Promise.all([
@@ -200,7 +205,7 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   const filter = readFeedFilter({});
   const feed = quiet(
     workshop.then((shown) =>
-      shown ? screen.read<PlatformFeed>("feed-read", operationFeedInput(filter, locale)) : refused("feed-read"),
+      shown ? screen.read<PlatformFeed>("feed-read", operationFeedInput(filter, locale)) : NO_FEED,
     ),
   );
   // A client's home: their own work, only for an account linked to a client Party (every account may read its own
@@ -208,7 +213,11 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   const client = Promise.all([may("own-work", "read"), may("job", "read"), screen.linkedClient()]).then(
     ([own, jobs, linked]) => own && !jobs && linked,
   );
-  const entries = quiet(client.then((shown) => (shown ? readWorkEntries(screen) : refused("own-work"))));
+  const entries = quiet(client.then((shown) => (shown ? readWorkEntries(screen) : NO_WORK)));
+  // The running timer is the workshop's (`time-entry-running-read`): never asked for anyone else.
+  const timer = workshop.then((shown) =>
+    shown ? screen.read<TimeEntry | null>("time-entry-running-read", {}).catch(() => null) : null,
+  );
   const greeting = homeGreeting(now, timeZone);
   const date = new Intl.DateTimeFormat(tag, {
     weekday: "long",
@@ -235,7 +244,7 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
           <HomeTileList locale={locale} label={say(HOME_WORDS.section.action, locale)} look="row" tiles={action} />
         </PlatformSection>
       </MayShow>
-      <MayShow allowed={Promise.all([schedule, office]).then((ways) => ways.every(Boolean))} loading={loading}>
+      <MayShow allowed={schedule} loading={loading}>
         <PlatformSection {...section("schedule", "schedule")}>
           <WorkEntryList
             locale={locale}
@@ -256,7 +265,7 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
             notes={readFeedNotes(screen, feed)}
             workTypes={Promise.resolve([])}
             people={Promise.resolve({})}
-            timer={screen.read<TimeEntry | null>("time-entry-running-read", {}).catch(() => null)}
+            timer={timer}
             mayTime={may("assigned-task", "write")}
             mayPutFirst={Promise.resolve(false)}
             mayNote={may("assigned-task", "write")}

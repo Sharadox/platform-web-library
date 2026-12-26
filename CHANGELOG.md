@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.3
+
+A home asks only what its Role may read: a part the account can't see holds an empty value instead of a refused read (the server sent it, and logged JobReadRefusal: feed-read and own-work on every visit), and the running timer is read only for the workshop's home. Tests check every Role's home, a client's Work and job page, against the registry's access.
+
 ## 0.4.2
 
 The screens call the product the Application (the side menu's name, the settings' description, the refusals, the scan's wrong label), as Luis Pires Decor's platform moves to application.luispiresdecor.com; accountSiteAddress also maps an application.<domain> host to the account site; interface-web-library 0.6.3-development.110 (the ButtonGroup tip follows its words) and account-web-library 0.31.17-development.330.
