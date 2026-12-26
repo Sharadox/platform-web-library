@@ -124,6 +124,7 @@ export function JobPaymentSection({
       <PaymentSection
         locale={locale}
         currency={currency}
+        timeZone={timeZone}
         payments={payments}
         requests={namedRequests}
         {...(record && payers ? recordProperties() : {})}

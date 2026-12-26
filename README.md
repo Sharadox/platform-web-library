@@ -778,7 +778,7 @@ slotsOffered, perform, mayWrite?, address?, names? })`, shared: `staff` (Confirm
 
 #### Finance
 
-- **`finance-page`** `FinancePage({ screen, currency, today })` (`/<locale>/finance`) and `FINANCE_SECTIONS`: Owed
+- **`finance-page`** `FinancePage({ screen, currency, today, timeZone? })` (`/<locale>/finance`; `timeZone`, the company's, `UTC` unless told: the payments' days on its clock, so the page hydrates as drawn; the same for `PaymentLedger` and `ClientPaymentView`) and `FINANCE_SECTIONS`: Owed
   (`payment-request-list` overdue, partly paid and sent, each a staff `PaymentRequestCard`), Received
   (`payment-list` in payment-web-library's `PaymentSection`: Record Payment for a payer chosen among the open
   requests' payers, on a chosen request or Oldest Open First (that payer's open requests, due first first), every

@@ -23,6 +23,7 @@ const NAMED_ONLY = "";
 function LoadedLedger({
   locale,
   currency,
+  timeZone = "UTC",
   perform,
   payments,
   requests,
@@ -63,6 +64,7 @@ function LoadedLedger({
       <PaymentSection
         locale={locale}
         currency={currency}
+        timeZone={timeZone}
         payments={payments}
         requests={[
           ...open.map((request) => ({ id: request.id, label: label(request), payerPartyId: request.payerPartyId })),
@@ -114,13 +116,18 @@ function LoadedLedger({
  * skeleton and no actions.
  *
  * @example
- * <PaymentLedger locale="pt" currency="EUR" perform={screen.perform} payments={payments} requests={owed} names={names} allowed={allowed} />
+ * <PaymentLedger locale="pt" currency="EUR" timeZone="Europe/Lisbon" perform={screen.perform} payments={payments} requests={owed} names={names} allowed={allowed} />
  */
 export function PaymentLedger(properties: PaymentLedgerProperties) {
   return (
     <Suspense
       fallback={
-        <PaymentSection locale={properties.locale} currency={properties.currency} payments={properties.payments} />
+        <PaymentSection
+          locale={properties.locale}
+          currency={properties.currency}
+          timeZone={properties.timeZone ?? "UTC"}
+          payments={properties.payments}
+        />
       }
     >
       <LoadedLedger {...properties} />

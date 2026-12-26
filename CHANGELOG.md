@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.6
+
+Finance's Received, a job's Payments and a client's Payments write each payment's day on the company's clock (timeZone, UTC unless told), with payment-web-library 0.2.1-development.68: the pages hydrate as the server drew them.
+
 ## 0.4.5
 
 Every page asks only what its Role may read (screen.mayRead, readReached, readAllowed; a table-driven check draws every page for every kind of account), every page hydrates as the server drew it (the job's time on the company's clock, the running timer's time only in the browser), and interface-web-library 0.6.4-development.113 (SectionAction hydrates without a mismatch).

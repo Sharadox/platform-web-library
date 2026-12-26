@@ -68,6 +68,7 @@ export function ClientPage({ screen, partyId, timeZone, currency, now = new Date
         locale={locale}
         currency={currency}
         today={zonedParts(now, timeZone).date}
+        timeZone={timeZone}
         requestsAllowed={requests.allowed}
         requests={requests.data}
         paymentsAllowed={payments.allowed}

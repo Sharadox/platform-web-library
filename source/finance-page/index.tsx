@@ -47,10 +47,10 @@ const LIMIT = 100;
  * // src/app/[locale]/(platform)/finance/page.tsx
  * export default async function Page({ params }) {
  *   const screen = await readScreen(params);
- *   return <FinancePage screen={screen} currency="EUR" today={readPlatformToday(configuration)} />;
+ *   return <FinancePage screen={screen} currency="EUR" today={readPlatformToday(configuration)} timeZone="Europe/Lisbon" />;
  * }
  */
-export function FinancePage({ screen, currency, today }: FinancePageProperties) {
+export function FinancePage({ screen, currency, today, timeZone = "UTC" }: FinancePageProperties) {
   const { locale } = screen;
   const words = {
     loading: say(PLATFORM_WORDS.common.loading, locale),
@@ -156,6 +156,7 @@ export function FinancePage({ screen, currency, today }: FinancePageProperties) 
         <PaymentLedger
           locale={locale}
           currency={currency}
+          timeZone={timeZone}
           perform={screen.perform}
           payments={payments}
           requests={owed}

@@ -43,3 +43,38 @@ test("the requests' numbers with their code when the numbering style says so", a
   await draw(true, true, "code");
   expect(document.body.textContent).toContain("PP 2027/1: €845.00");
 });
+
+/** Runs `draw` with the process's clock on `zone` (as a server or a browser elsewhere would be), then puts it back. */
+async function onClock(zone: string, draw: () => Promise<void>) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    await draw();
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+
+// Drawn on the server, hydrated in a browser on another clock: each payment's day is on the company's clock.
+test("each payment's day is on the company's clock, whatever the process's", async () => {
+  await onClock("Asia/Singapore", async () => {
+    await act(async () =>
+      render(
+        <ToastProvider label="Notifications" dismissLabel="Dismiss">
+          <ClientPaymentView
+            locale="en"
+            currency="EUR"
+            today="2027-01-05"
+            timeZone="Europe/Lisbon"
+            requestsAllowed={Promise.resolve(true)}
+            paymentsAllowed={Promise.resolve(true)}
+            requests={Promise.resolve([testPaymentRequest()])}
+            payments={Promise.resolve([testPayment({ receivedAt: new Date("2027-01-05T22:30:00Z") })])}
+          />
+        </ToastProvider>,
+      ),
+    );
+    expect(screen.getByText(/^5 Jan 2027 · /)).toBeTruthy();
+  });
+});
