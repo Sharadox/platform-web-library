@@ -202,3 +202,21 @@ test("Request Payment, for an account that may: a draft for the job's client, du
   await open(true);
   expect(requestSection!.onCreate).toBeUndefined();
 });
+
+// The payments' days are on the company's clock, the same on the server and in the browser (else hydration fails).
+test("the payments section writes days on the company's clock", async () => {
+  await renderJob(
+    <JobPaymentSection
+      locale="en"
+      perform={vi.fn()}
+      currency="EUR"
+      timeZone="Europe/Lisbon"
+      requests={Promise.resolve(PAYMENT_REQUESTS as never)}
+      payments={Promise.resolve(PAYMENTS as never)}
+      maySend={Promise.resolve(false)}
+      mayCancel={Promise.resolve(false)}
+      mayRefund={Promise.resolve(false)}
+    />,
+  );
+  expect(paymentSection?.timeZone).toBe("Europe/Lisbon");
+});

@@ -13,6 +13,11 @@ export interface PaymentLedgerProperties {
   locale: PlatformLocale;
   /** The company's currency. */
   currency: string;
+  /**
+   * The company's time zone (an IANA name, `Europe/Lisbon`): the payments' days are written on its clock, the same on
+   * the server and in the browser (else hydration fails); `UTC` unless told.
+   */
+  timeZone?: string;
   perform: PlatformPerform;
   /** The payments received, the latest first, on their way. */
   payments: Promise<readonly Payment[]>;

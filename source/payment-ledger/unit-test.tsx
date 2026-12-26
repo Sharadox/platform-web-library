@@ -243,3 +243,24 @@ test("without the ways: no Record, no Refund", async () => {
   expect(section.onRecord).toBeUndefined();
   expect(section.onRefund).toBeUndefined();
 });
+
+// The payments' days are written on the company's clock, the same on the server and in the browser (else hydration
+// fails): the ledger hands the section its time zone, while its data streams in too.
+test("the section gets the company's time zone, before and once the data is in", async () => {
+  await act(async () =>
+    render(
+      <PaymentLedger
+        locale="en"
+        currency="EUR"
+        timeZone="Europe/Lisbon"
+        perform={vi.fn()}
+        payments={Promise.resolve(PAYMENTS)}
+        requests={Promise.resolve([OVERDUE_REQUEST, SENT_REQUEST])}
+        names={Promise.resolve(PARTY_NAMES)}
+        allowed={Promise.resolve({ record: true, refund: true })}
+      />,
+    ),
+  );
+  expect(shown.length).toBeGreaterThan(1);
+  expect(shown.map((section) => section.timeZone)).toEqual(shown.map(() => "Europe/Lisbon"));
+});

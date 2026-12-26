@@ -7,7 +7,7 @@ settings:
 overrides:
   '@sharadox/interface-web-library': 0.6.4-development.113
   '@sharadox/work-web-library': 0.2.0-development.106
-  '@sharadox/payment-web-library': 0.2.0-development.65
+  '@sharadox/payment-web-library': 0.2.1-development.68
   '@sharadox/lead-web-library': 0.1.15-development.57
   '@sharadox/stock-web-library': 0.2.1-development.73
   '@sharadox/party-web-library': 0.4.0-development.67
@@ -49,8 +49,8 @@ importers:
         specifier: 0.4.0-development.67
         version: 0.4.0-development.67(@electric-sql/pglite@0.5.16)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/payment-web-library':
-        specifier: 0.2.0-development.65
-        version: 0.2.0-development.65(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.2.1-development.68
+        version: 0.2.1-development.68(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sharadox/pdf-web-library':
         specifier: 0.1.2-development.10
         version: 0.1.2-development.10(react@19.3.1)
@@ -1210,8 +1210,8 @@ packages:
       react-dom:
         optional: true
 
-  '@sharadox/payment-web-library@0.2.0-development.65':
-    resolution: {integrity: sha512-f7QqYg5H7E51TgKKGdQAj0O8YjSstlf76Y4vcJfuMYEfdhebgCyuvvLlBb6ITaHnGI3sRfpgQoGWfWA8eSS7BQ==}
+  '@sharadox/payment-web-library@0.2.1-development.68':
+    resolution: {integrity: sha512-idnMRdC8y3BaDR6aBx9QzkklavCBdY7jrFM4JD6xpNZDV7LqQS9vAPM71jVxd2QjcuJPIZOVWvGUjaPdmnKdEA==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -3924,7 +3924,7 @@ snapshots:
       - '@electric-sql/pglite'
       - eslint
 
-  '@sharadox/payment-web-library@0.2.0-development.65(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sharadox/payment-web-library@0.2.1-development.68(@electric-sql/pglite@0.5.16)(@types/node@26.6.6)(eslint@9.39.5)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@sharadox/database-web-library': 0.8.1-development.60(@electric-sql/pglite@0.5.16)(eslint@9.39.5)
       '@sharadox/interface-web-library': 0.6.4-development.113(kysely@0.28.21)(next@16.5.3(@babel/core@7.29.13)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)

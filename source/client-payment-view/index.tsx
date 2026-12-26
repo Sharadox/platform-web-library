@@ -15,27 +15,31 @@ import type { ClientPaymentViewProperties } from "@sharadox/platform-web-library
  * (`PaymentSection`), each a note in its place when the account may not read it.
  *
  * @example
- * <ClientPaymentView locale="en" currency="EUR" today="2027-01-05" requests={requests} payments={payments} … />
+ * <ClientPaymentView locale="en" currency="EUR" today="2027-01-05" timeZone="Europe/Lisbon" requests={requests} payments={payments} … />
  */
 /** The payments, each allocation named after its request ("Payment Request 2027/1", or "PP 2027/1" in the code style) once the requests are in. */
 function PaymentList({
   locale,
   currency,
+  timeZone,
   payments,
   requests,
   numberingStyle,
-}: Pick<ClientPaymentViewProperties, "locale" | "currency" | "payments" | "requests" | "numberingStyle">) {
+}: Pick<ClientPaymentViewProperties, "locale" | "currency" | "timeZone" | "payments" | "requests" | "numberingStyle">) {
   const labels = use(requests).map((request) => ({
     id: request.id,
     label: writeDocumentNumber("payment-request", request.number, locale, numberingStyle),
   }));
-  return <PaymentSection locale={locale} currency={currency} payments={payments} requests={labels} />;
+  return (
+    <PaymentSection locale={locale} currency={currency} timeZone={timeZone} payments={payments} requests={labels} />
+  );
 }
 
 export function ClientPaymentView({
   locale,
   currency,
   today,
+  timeZone = "UTC",
   requestsAllowed,
   paymentsAllowed,
   requests,
@@ -56,6 +60,7 @@ export function ClientPaymentView({
           <PaymentList
             locale={locale}
             currency={currency}
+            timeZone={timeZone}
             payments={payments}
             requests={requests}
             numberingStyle={numberingStyle}

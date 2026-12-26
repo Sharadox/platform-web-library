@@ -216,3 +216,39 @@ test("Owed names each request by its code when the screen's numbering style says
   );
   expect(screen.getByText(`PP 2026/41 · ${PARTY_NAMES[OVERDUE_REQUEST.payerPartyId]}`)).toBeTruthy();
 });
+
+/** Runs `draw` with the process's clock on `zone` (as a server or a browser elsewhere would be), then puts it back. */
+async function onClock(zone: string, draw: () => Promise<void>) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    await draw();
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+
+// The page is drawn on the server, then hydrated in a browser on another clock: a payment's day written on either's
+// own clock differs near midnight (React's hydration error #418), so Received writes it on the company's.
+test("Received writes each payment's day on the company's clock, whatever the process's", async () => {
+  const late = { ...PAYMENTS[0]!, receivedAt: new Date("2026-12-18T22:30:00Z") };
+  await onClock("Asia/Singapore", async () => {
+    await act(async () =>
+      render(
+        <ToastProvider label="Notifications" dismissLabel="Dismiss">
+          <FinancePage
+            screen={createFixtureScreen({
+              results: { ...results, "payment-list": { items: [late], nextCursor: null } },
+            })}
+            currency="EUR"
+            today="2026-12-21"
+            timeZone="Europe/Lisbon"
+          />
+        </ToastProvider>,
+      ),
+    );
+    const received = screen.getByRole("region", { name: "Received" });
+    expect(within(received).getByText(/^18 Dec 2026 · /)).toBeTruthy();
+  });
+});
