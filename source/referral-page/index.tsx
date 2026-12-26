@@ -10,6 +10,7 @@ import type { PartySummary } from "@sharadox/party-web-library/party/type";
 import type { Commission, CommissionPayout, ReferralCode } from "@sharadox/referral-web-library/referral/type";
 import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { ReferralPageProperties } from "@sharadox/platform-web-library/referral-page/type";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** The Referrals page's sections, in order, for its side menu. */
@@ -45,9 +46,10 @@ export function ReferralPage({ screen, currency, today, linkHome, defaults, payo
   };
   const items = <Item,>(name: string, input: object) =>
     handleRejection(screen.read<Page<Item>>(name, { ...input, limit: LIMIT }).then((page) => page.items));
+  // The referrers to choose from are staff's (`referral:read`): a referrer reading their own codes gets none, never asked.
   const referrers = handleRejection(
-    items<PartySummary>("party-list", { role: "referrer" }).then((parties) =>
-      parties.map((party) => ({ value: party.id, label: party.name })),
+    readAllowed(screen.may("referral", "read"), () => items<PartySummary>("party-list", { role: "referrer" }), []).then(
+      (parties) => parties.map((party) => ({ value: party.id, label: party.name })),
     ),
   );
   const codes = items<ReferralCode>("referral-code-list", {});

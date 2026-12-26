@@ -7,6 +7,8 @@ import { REPORT_WORDS } from "@sharadox/platform-web-library/report-words";
 import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { PlatformPageSection } from "@sharadox/platform-web-library/platform-page-section/type";
 import type { ReportPageProperties } from "@sharadox/platform-web-library/report-page/type";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
 import type { ReportProfit } from "@sharadox/platform-web-library/report-profit-table/type";
 
 /** The Reports page's sections, in order, for its side menu. */
@@ -40,33 +42,40 @@ export function ReportPage({ screen, currency, today }: ReportPageProperties) {
     loading: say(PLATFORM_WORDS.common.loading, locale),
     unavailable: say(PLATFORM_WORDS.common.unavailable, locale),
   };
+  // The profits only for an account that may read reports: otherwise the part is hidden, an empty list never asked.
+  const reports = screen.may("report", "read");
   const profits = handleRejection(
-    screen
-      .read<Page<{ id: string }>>("job-list", { limit: LIMIT })
-      .then((page) =>
-        Promise.all(page.items.map((job) => screen.read<ReportProfit>("report-profit-read", { jobId: job.id }))),
-      ),
+    readAllowed(
+      reports,
+      () =>
+        screen
+          .read<Page<{ id: string }>>("job-list", { limit: LIMIT })
+          .then((page) =>
+            Promise.all(page.items.map((job) => screen.read<ReportProfit>("report-profit-read", { jobId: job.id }))),
+          ),
+      [],
+    ),
   );
   const jobIds = profits.then(
     (rows) => rows.map((row) => row.jobId),
     () => [],
   );
-  const allowed = Promise.all([screen.may("report", "read"), screen.may("price", "read")]).then(
-    ([report, price]) => report && price,
-  );
+  const allowed = Promise.all([reports, screen.may("price", "read")]).then(([report, price]) => report && price);
   const title = (key: string) => say(REPORT_SECTIONS.find((section) => section.key === key)!.label, locale);
 
   return (
     <>
-      <PlatformSection
-        id="profit"
-        title={title("profit")}
-        description={say(REPORT_WORDS.description.profit, locale)}
-        fallback={<ReportProfitTable locale={locale} currency={currency} />}
-        {...words}
-      >
-        <ReportProfitTable locale={locale} currency={currency} profits={profits} />
-      </PlatformSection>
+      <MayShow allowed={reports} loading={words.loading}>
+        <PlatformSection
+          id="profit"
+          title={title("profit")}
+          description={say(REPORT_WORDS.description.profit, locale)}
+          fallback={<ReportProfitTable locale={locale} currency={currency} />}
+          {...words}
+        >
+          <ReportProfitTable locale={locale} currency={currency} profits={profits} />
+        </PlatformSection>
+      </MayShow>
       <PlatformSection
         id="export"
         title={title("export")}

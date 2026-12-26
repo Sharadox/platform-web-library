@@ -6,6 +6,7 @@ import { announceTimer } from "@sharadox/platform-web-library/timer-announce";
 import { TimerBar } from "@sharadox/platform-web-library/timer-bar";
 import type { PlatformPerform } from "@sharadox/platform-web-library/platform-screen-answer/type";
 import type { RunningTimer } from "@sharadox/platform-web-library/timer-bar/type";
+import { hydrationProblems } from "../test-fixture/hydration-check";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -115,4 +116,18 @@ test("a new reading of the timer (the page's data refreshed) replaces what showe
     ),
   );
   expect(screen.getByRole("region", { name: "Cronómetro a Contar" }).textContent).toContain("Costura");
+});
+
+// The server draws the bar a moment before the browser hydrates it: the time so far differs by then, so it is written
+// only once the bar is in the browser (else hydration fails, React's #418, on every page of a worker with a timer).
+test("drawn on the server, it hydrates as drawn: the time so far is written once in the browser", async () => {
+  let clock = STARTED + 42 * 60_000;
+  const now = () => (clock += 3_000);
+  const timer = Promise.resolve(TIMER);
+  const tree = (
+    <ToastProvider label="Notifications" dismissLabel="Dismiss">
+      <TimerBar locale="en" timer={timer} perform={vi.fn()} jobHref="/en/job/" now={now} />
+    </ToastProvider>
+  );
+  expect(await hydrationProblems(tree)).toEqual([]);
 });

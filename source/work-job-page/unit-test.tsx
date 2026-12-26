@@ -23,6 +23,7 @@ import {
   WORK_TASKS,
 } from "../test-fixture/work-fixture";
 import { expectPageFollow } from "../test-fixture/page-follow-expect";
+import { hydrationProblems } from "../test-fixture/hydration-check";
 
 afterEach(cleanup);
 
@@ -217,4 +218,16 @@ test("a client's job page asks nothing it is refused, and sends no refused promi
   );
   const rejected = outcomes.flatMap((outcome) => (outcome.status === "rejected" ? [String(outcome.reason)] : []));
   expect({ rejected, refusals: sent.refusals }).toEqual({ rejected: [], refusals: [] });
+});
+
+// The page is drawn on the server and hydrated in the browser: any difference between the two draws (a date or a
+// number written otherwise, a value only one side has) is React's hydration error #418, and the browser draws it again.
+test.each(["en", "pt"] as const)("the client's job page in %s hydrates as the server drew it", async (locale) => {
+  const tree = WorkJobPage({
+    screen: createFixtureScreen({ locale, results: RESULTS }),
+    jobId: WORK_JOB.id,
+    signInHref: `/${locale}/sign-in`,
+    timeZone: "Europe/Lisbon",
+  });
+  expect(await hydrationProblems(tree)).toEqual([]);
 });

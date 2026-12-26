@@ -117,7 +117,7 @@ export function refusingScreen(screen: PlatformScreen): PlatformScreen {
  * The fixture's tree with its page drawn once, as the server draws a server component: the element given a `screen`
  * is called with the screen `change` makes, so the promises it hands its client components are the ones streamed.
  */
-function drawnPage(node: ReactNode, change: (screen: PlatformScreen) => PlatformScreen): ReactNode {
+export function drawnPage(node: ReactNode, change: (screen: PlatformScreen) => PlatformScreen): ReactNode {
   if (Array.isArray(node)) return node.map((child: ReactNode) => drawnPage(child, change));
   if (!isValidElement(node)) return node;
   const { type, props } = node as ReactElement<{ screen?: PlatformScreen; children?: ReactNode }>;

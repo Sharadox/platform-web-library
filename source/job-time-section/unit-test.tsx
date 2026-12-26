@@ -17,6 +17,7 @@ test("each entry's person, task, start and length, Running and Typed, sortable, 
   await renderJob(
     <JobTimeSection
       locale="en"
+      timeZone="Europe/Lisbon"
       entries={Promise.resolve([...TIME, { ...TIME[0]!, id: "lost", taskId: "gone" }] as never)}
       tasks={Promise.resolve(TASKS as never)}
       taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
@@ -42,6 +43,7 @@ test("no time yet says so", async () => {
   await renderJob(
     <JobTimeSection
       locale="en"
+      timeZone="Europe/Lisbon"
       entries={Promise.resolve([])}
       tasks={Promise.resolve([])}
       taskTypes={Promise.resolve({})}
@@ -56,6 +58,7 @@ test("the sort select shows the order the entries are in: by start, earliest fir
   await renderJob(
     <JobTimeSection
       locale="en"
+      timeZone="Europe/Lisbon"
       entries={Promise.resolve(TIME as never)}
       tasks={Promise.resolve(TASKS as never)}
       taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
@@ -63,3 +66,28 @@ test("the sort select shows the order the entries are in: by start, earliest fir
   );
   expect(screen.getByRole("combobox", { name: "Sort By" }).textContent).toBe("Started, Ascending");
 });
+
+// The server (UTC) and the browser (anywhere) must write a start the same, or hydration fails (React's #418): on the
+// company's clock, never the process's.
+test.each(["UTC", "Asia/Singapore"])(
+  "each start is on the company's clock, whatever the process's (%s)",
+  async (zone) => {
+    const before = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      await renderJob(
+        <JobTimeSection
+          locale="en"
+          timeZone="Europe/Lisbon"
+          entries={Promise.resolve([{ ...TIME[0]!, startedAt: new Date("2027-01-04T09:30:00Z") }] as never)}
+          tasks={Promise.resolve(TASKS as never)}
+          taskTypes={Promise.resolve(TASK_TYPE_NAMES)}
+        />,
+      );
+      expect(screen.getAllByText("4 Jan 2027, 09:30").length).toBeGreaterThan(0);
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  },
+);

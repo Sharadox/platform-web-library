@@ -5,6 +5,7 @@ import { ScanResult } from "@sharadox/platform-web-library/scan-result";
 import { readScanTarget } from "@sharadox/platform-web-library/scan-target-read";
 import type { TaskSummary } from "@sharadox/work-web-library/task/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
+import { readReached } from "@sharadox/platform-web-library/reached-read";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
 
 /**
@@ -27,13 +28,17 @@ export function ScanResultPage({ screen, code }: { screen: PlatformScreen; code:
   const target = readScanTarget(screen, code);
   const feed = target.then((found) =>
     found.kind === "item"
-      ? screen.read<PlatformFeed>("feed-read", { filter: { jobIds: [found.item.jobId] }, locale }).catch(() => null)
+      ? readReached<PlatformFeed | null>(
+          screen,
+          "feed-read",
+          { filter: { jobIds: [found.item.jobId] }, locale },
+          null,
+        ).catch(() => null)
       : null,
   );
   const tasks = target.then((found) =>
     found.kind === "item"
-      ? screen
-          .read<{ items: TaskSummary[] }>("task-list", { itemId: found.item.id })
+      ? readReached<{ items: TaskSummary[] }>(screen, "task-list", { itemId: found.item.id }, { items: [] })
           .then(({ items }) => items)
           .catch(() => [])
       : [],

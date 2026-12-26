@@ -12,6 +12,11 @@ import type { Page } from "@sharadox/interface-web-library/page/type";
 import type { LeadState, LeadSummary } from "@sharadox/lead-web-library/lead-query/type";
 import type { LeadPageProperties } from "@sharadox/platform-web-library/lead-page/type";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
+import { readAllowed } from "@sharadox/platform-web-library/allowed-read";
+import { MayShow } from "@sharadox/platform-web-library/may-show";
+
+/** What a list the account may not read holds instead, never asked. */
+const NO_LEADS: Page<LeadSummary> = { items: [], nextCursor: null };
 
 /**
  * The Leads area's page body (`/<locale>/lead`): Add Lead first, then New, Following Up, Quoted and Lost
@@ -30,6 +35,8 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
   // The booking form's requests named in the locale, whatever language wrote them.
   const requests = readLeadRequestNames(screen.allWords ?? { [locale]: screen.words }, locale);
   const writable = screen.may("lead", "write");
+  // The lists only for an account that may read leads: otherwise hidden, each an empty page never asked.
+  const readable = screen.may("lead", "read");
   const quotable = Promise.all([screen.may("client", "write"), screen.may("job", "create")]).then((ways) =>
     ways.every(Boolean),
   );
@@ -50,27 +57,32 @@ export function LeadPage({ screen, timeZone, now = new Date() }: LeadPagePropert
         </Suspense>
       </div>
       {LEAD_SECTIONS.map(({ key, label }) => (
-        <PlatformSection
-          key={key}
-          id={key}
-          title={say(label, locale)}
-          description={null}
-          untitled
-          loading={say(PLATFORM_WORDS.common.loading, locale)}
-          unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
-        >
-          <LeadListView
-            locale={locale}
-            state={key as LeadState}
-            timeZone={timeZone}
-            now={now}
-            leads={screen.read<Page<LeadSummary>>("lead-list", { state: key }).then(named)}
-            writable={writable}
-            quotable={quotable}
-            perform={perform}
-            requests={requests}
-          />
-        </PlatformSection>
+        <MayShow key={key} allowed={readable} loading={say(PLATFORM_WORDS.common.loading, locale)}>
+          <PlatformSection
+            id={key}
+            title={say(label, locale)}
+            description={null}
+            untitled
+            loading={say(PLATFORM_WORDS.common.loading, locale)}
+            unavailable={say(PLATFORM_WORDS.common.unavailable, locale)}
+          >
+            <LeadListView
+              locale={locale}
+              state={key as LeadState}
+              timeZone={timeZone}
+              now={now}
+              leads={readAllowed(
+                readable,
+                () => screen.read<Page<LeadSummary>>("lead-list", { state: key }),
+                NO_LEADS,
+              ).then(named)}
+              writable={writable}
+              quotable={quotable}
+              perform={perform}
+              requests={requests}
+            />
+          </PlatformSection>
+        </MayShow>
       ))}
     </>
   );

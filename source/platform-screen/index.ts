@@ -36,7 +36,7 @@ export async function performPlatformOperation(call: PlatformCall): Promise<Plat
 /**
  * A page body's `PlatformScreen`, on the server: reads through the registry with the session's Access (rejecting
  * with `PlatformScreenRefusal` when refused, so a section's boundary shows it couldn't load), the site's action,
- * the configuration's words in the locale, its numbering style, `may`, and whether the account is linked to a client
+ * the configuration's words in the locale, its numbering style, `may` and `mayRead`, and whether the account is linked to a client
  * Party (`linkedClient`, read once a page).
  *
  * @example
@@ -66,6 +66,15 @@ export function createPlatformScreen({
     },
     may: async (action, way) =>
       (await readPlatformWays(server, access, [{ action, way }], memory))[`${action}:${way}`]!,
+    mayRead: async (name) => {
+      const alternatives = registry.byName.get(name)?.access;
+      if (!alternatives) return false;
+      // An email link's operation has none: its token is the proof, signed in or not.
+      if (alternatives.length === 0) return true;
+      if (!access) return false;
+      const ways = await readPlatformWays(server, access, alternatives, memory);
+      return alternatives.some(({ action, way }) => ways[`${action}:${way}`]);
+    },
     linkedClient: () =>
       (linkedClient ??= access
         ? readCallerParties(server.database, access.accountId)

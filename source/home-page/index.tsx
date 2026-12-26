@@ -26,6 +26,7 @@ import type { HomeTile } from "@sharadox/platform-web-library/home-tile-list/typ
 import type { HomeGreeting, HomePageProperties } from "@sharadox/platform-web-library/home-page/type";
 import type { PlatformFeed } from "@sharadox/platform-web-library/platform-feed-read/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
+import { readReached } from "@sharadox/platform-web-library/reached-read";
 import type { WorkEntries } from "@sharadox/platform-web-library/work-entry-write/type";
 
 /** The most a list is read for a count: past it, the count reads "100+". */
@@ -57,10 +58,12 @@ const NO_FEED: PlatformFeed = {
 };
 const NO_WORK: WorkEntries = { toDo: [], active: [], past: [], quotations: [] };
 
-/** How many a page holds, written ("12"; "100+" when there are more); null when it can't be read. */
-const countOf = (pages: readonly Promise<Page<unknown>>[]): Promise<string | null> =>
+/** How many a page holds, written ("12"; "100+" when there are more); null when it can't be read (or isn't asked). */
+const countOf = (pages: readonly Promise<Page<unknown> | null>[]): Promise<string | null> =>
   Promise.all(pages).then(
-    (read) => {
+    (found) => {
+      if (found.some((page) => page === null)) return null;
+      const read = found as Page<unknown>[];
       const count = read.reduce((sum, page) => sum + page.items.length, 0);
       return read.some((page) => page.nextCursor !== null) ? `${count}+` : String(count);
     },
@@ -104,9 +107,16 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   const admin = may("staff-access", "read");
   const office = Promise.all([may("job", "read"), may("lead", "read")]).then((ways) => ways.some(Boolean));
   const figures = Promise.all([admin, office]).then((ways) => ways.some(Boolean));
-  // A figure is read only for a home that shows it (never asked for a Role that can't see it), refused ones quietly.
+  // A figure is read only for a home that shows it, and only when the account may read it (never asked otherwise: a
+  // figure it can't read is left out, null), refused ones quietly.
   const read = <Item,>(name: string, input: object) =>
-    quiet(figures.then((shown) => (shown ? screen.read<Page<Item>>(name, { limit: COUNTED, ...input }) : NO_PAGE)));
+    quiet(
+      figures.then((shown) =>
+        shown
+          ? readReached<Page<Item> | null>(screen, name, { limit: COUNTED, ...input }, null)
+          : (NO_PAGE as Page<Item>),
+      ),
+    );
   const workshop = Promise.all([may("assigned-task", "write"), may("job", "read")]).then(
     ([tasks, jobs]) => tasks && !jobs,
   );
@@ -124,7 +134,8 @@ export function HomePage({ screen, timeZone, now = new Date() }: HomePagePropert
   );
   const owed = Promise.all(owedStates).then(
     (pages) => {
-      const amounts = pages.flatMap((page) => page.items.map((request) => request.owed));
+      if (pages.some((page) => page === null)) return null;
+      const amounts = pages.flatMap((page) => page!.items.map((request) => request.owed));
       return formatMoney(sumMoney(amounts, amounts[0]?.currency ?? "EUR"), tag);
     },
     () => null,

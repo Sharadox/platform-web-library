@@ -2,6 +2,7 @@ import { normalizeLabelCode } from "@sharadox/work-web-library/item-label-read";
 import type { StorageLocationStock } from "@sharadox/stock-web-library/stock/type";
 import type { Item } from "@sharadox/work-web-library/item-select/type";
 import type { PlatformScreen } from "@sharadox/platform-web-library/platform-screen/type";
+import { readReached } from "@sharadox/platform-web-library/reached-read";
 import type { ScanTarget } from "@sharadox/platform-web-library/scan-target-read/type";
 
 /**
@@ -17,8 +18,11 @@ import type { ScanTarget } from "@sharadox/platform-web-library/scan-target-read
 export async function readScanTarget(screen: PlatformScreen, code: string): Promise<ScanTarget> {
   const labelCode = normalizeLabelCode(code);
   const [item, location] = await Promise.all([
-    screen.read<Item>("item-label-read", { code }).catch(() => null),
-    labelCode ? screen.read<StorageLocationStock>("storage-location-read", { labelCode }).catch(() => null) : null,
+    // Each only for an account that may read it (never a refusal asked): a piece, or a place in stock.
+    readReached<Item | null>(screen, "item-label-read", { code }, null).catch(() => null),
+    labelCode
+      ? readReached<StorageLocationStock | null>(screen, "storage-location-read", { labelCode }, null).catch(() => null)
+      : null,
   ]);
   if (item) return { kind: "item", item };
   if (location) return { kind: "location", location };

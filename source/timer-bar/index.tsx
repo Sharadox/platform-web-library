@@ -31,7 +31,9 @@ function LoadedTimerBar({ locale, timer, perform, jobHref, now = Date.now }: Tim
     setRead(given);
     setShown(given);
   }
-  const [time, setTime] = useState(now);
+  // The time now, once in the browser: the server draws the bar a moment before the browser hydrates it, so a time
+  // written on the server would differ by then (React's hydration error).
+  const [time, setTime] = useState<number | null>(null);
   const [stopping, setStopping] = useState(false);
   const words = useMemo(
     () => ({
@@ -50,7 +52,10 @@ function LoadedTimerBar({ locale, timer, perform, jobHref, now = Date.now }: Tim
   }, []);
   useEffect(() => {
     if (!shown) return;
-    const ticking = setInterval(() => setTime(now()), 1_000);
+    const tick = () => setTime(now());
+    // At once (before the browser paints), then every second.
+    queueMicrotask(tick);
+    const ticking = setInterval(tick, 1_000);
     return () => clearInterval(ticking);
   }, [shown, now]);
 
@@ -84,7 +89,7 @@ function LoadedTimerBar({ locale, timer, perform, jobHref, now = Date.now }: Tim
       </div>
       <div className={styles.end}>
         <span role="timer" aria-label={FEED_WORDS.timer.elapsed[locale]} className={styles.elapsed}>
-          {writeElapsed(time - new Date(shown.startedAt).getTime())}
+          {time === null ? null : writeElapsed(time - new Date(shown.startedAt).getTime())}
         </span>
         <Button look="secondary" pending={stopping} pendingLabel={FEED_WORDS.timer.stopping[locale]} onClick={stop}>
           {WORK_WORDS.timer.stop[locale]}
@@ -96,7 +101,7 @@ function LoadedTimerBar({ locale, timer, perform, jobHref, now = Date.now }: Tim
 
 /**
  * The person's running timer, on top of every page (`PlatformShell`'s `top`): its task, item and job (a link with
- * `jobHref`), the time so far ticking every second, and Stop Timer (hidden at once, put back if refused, then the
+ * `jobHref`), the time so far ticking every second (written once in the browser, so the server's draw hydrates as is), and Stop Timer (hidden at once, put back if refused, then the
  * page's data read again). Nothing while it is read or when no timer runs; a timer started elsewhere on the page
  * (`announceTimer`) shows at once.
  *

@@ -242,6 +242,21 @@ test("nothing owed reads zero; refused payments leave their figure out; visits w
   expect(within(screen.getByRole("region", { name: "Today's Schedule" })).getAllByRole("listitem")).toHaveLength(2);
 });
 
+// A figure the account may not read is never asked (a refusal sent with the page is logged on every visit): the
+// office staff who may read leads but not payment requests sees the leads, without what is owed.
+test("a figure the account may not read is never asked, and left out", async () => {
+  const office = strictScreen({
+    ...createFixtureScreen({ results: STAFF }),
+    may: async (action, way) => ["job:read", "lead:read", "staff-access:read"].includes(`${action}:${way}`),
+  });
+  await act(async () => render(<HomePage screen={office} timeZone="Europe/Lisbon" now={NOW} />));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(office.refusals).toEqual([]);
+  const glance = screen.getByRole("region", { name: "The Business at a Glance" });
+  expect(within(glance).queryByRole("link", { name: /Owed to the Company/ })).toBeNull();
+  expect(within(glance).getByRole("link", { name: /New Leads/ })).toBeTruthy();
+});
+
 // The page is drawn on the server and its promises sent with it: one that never settles keeps the response open.
 test("its response ends: every promise it sends settles, and its HTML stream ends, its reads answered or refused", async () => {
   expect(await settlePage(PageFixture)).toEqual({ promises: "settled", answered: "ended", refused: "ended" });

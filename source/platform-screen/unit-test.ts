@@ -96,6 +96,26 @@ test("a screen says whether the account may do a way", async () => {
   expect(await screen.may("job", "create")).toBe(false);
 });
 
+// A page asks only what the account may read (a refused read sent with the page is an error logged on every visit):
+// the screen tells, from the operation's own access alternatives in the registry, whether any is the account's.
+test("a screen says whether the account may read an operation: any of its access alternatives, scopes aside", async () => {
+  const perform = async () => ({ result: null });
+  const installer = createPlatformScreen({ server: test_.server, registry, access: worker, locale: "en", perform });
+  // `appointment-list` is `appointment:read`; `task-visit-list` too; `lead-list` is `lead:read`.
+  expect(await installer.mayRead!("appointment-list")).toBe(true);
+  expect(await installer.mayRead!("lead-list")).toBe(false);
+  // The workshop's tasks: `assigned-task:read`, one of `task-list`'s alternatives.
+  expect(await installer.mayRead!("task-list")).toBe(true);
+  // A client's own work: every account's Index Role (`own-work:read`), scoped to its Parties.
+  expect(await installer.mayRead!("job-read")).toBe(true);
+  // An operation the registry doesn't know, and a signed-out visitor: never.
+  expect(await installer.mayRead!("nothing-read")).toBe(false);
+  const signedOut = createPlatformScreen({ server: test_.server, registry, access: null, locale: "en", perform });
+  expect(await signedOut.mayRead!("job-list")).toBe(false);
+  // An email link's operation has no access alternatives: its token is the proof, signed in or not.
+  expect(await signedOut.mayRead!("document-link-read")).toBe(true);
+});
+
 /** Counts the queries sent to the database while `work` runs, by their text. */
 async function countQueries(work: () => Promise<unknown>): Promise<string[]> {
   const sent: string[] = [];

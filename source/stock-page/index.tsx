@@ -13,6 +13,7 @@ import { SupplierOrderView } from "@sharadox/platform-web-library/supplier-order
 import type { SupplierName } from "@sharadox/platform-web-library/supplier-order-view/type";
 import { WarehouseView } from "@sharadox/platform-web-library/warehouse-view";
 import type { StockPageProperties } from "@sharadox/platform-web-library/stock-page/type";
+import { readReached } from "@sharadox/platform-web-library/reached-read";
 import { PageFollower } from "@sharadox/platform-web-library/page-follower";
 
 /** A page of a list, as every list operation answers. */
@@ -57,10 +58,9 @@ export function StockPage({ screen, currency }: StockPageProperties) {
         way[allowed] ? screen.read<Page<Item>>(name, { ...input, limit: LIMIT }).then((page) => page.items) : [],
       ),
     );
-  /** A list some section shows names from: what the account may read of it, else nothing. */
+  /** A list some section shows names from: what the account may read of it (never asked otherwise), else nothing. */
   const names = <Item,>(name: string, input: object = {}) =>
-    screen
-      .read<Page<Item>>(name, input)
+    readReached<Page<Item>>(screen, name, input, { items: [] })
       .then((page) => page.items)
       .catch((): Item[] => []);
   const items = list<StockItem>("item", "stock-item-list");

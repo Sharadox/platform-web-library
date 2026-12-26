@@ -27,6 +27,13 @@ export interface PlatformScreen {
   allWords?: Readonly<Record<string, IdentifierWords>>;
   may: (action: string, way: Way) => Promise<boolean>;
   /**
+   * Whether the account may read through an operation: any of its access alternatives in the registry is one of the
+   * account's ways (its scopes aside: they narrow what it answers). A page asks only what this allows (a refused read
+   * sent with the page is an error the browser gets and the server logs on every visit), through `readReached`; a
+   * screen without it (a fixture's) reads everything.
+   */
+  mayRead?: (name: string) => Promise<boolean>;
+  /**
    * Whether the account is linked to a Party that is a client (its own, or a company it speaks for): only then does a
    * staff member's home show a client's sections, whatever their Roles let them read of their own work.
    */
