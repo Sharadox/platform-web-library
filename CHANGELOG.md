@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.4.4
+
+Uses account-web-library 0.31.19-development.336.
+
 ## 0.4.3
 
 A home asks only what its Role may read: a part the account can't see holds an empty value instead of a refused read (the server sent it, and logged JobReadRefusal: feed-read and own-work on every visit), and the running timer is read only for the workshop's home. Tests check every Role's home, a client's Work and job page, against the registry's access.
