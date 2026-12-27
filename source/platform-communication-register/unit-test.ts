@@ -23,7 +23,7 @@ test("shows every optional email in a client's Communications settings, by Email
   const settings = await onAccountPath(database, async (account) => {
     const { accountId } = await createTestAccount(account, "client-settings");
     await joinTestApplication(account, { accountId, applicationId });
-    return listCommunicationSettings(account, { accountId, applicationId });
+    return listCommunicationSettings(account, { keyring: subject.server.account.keyring, accountId, applicationId });
   });
   const optional = settings.items.filter((item) =>
     (PLATFORM_OPTIONAL_EMAILS as readonly string[]).includes(item.identifier),

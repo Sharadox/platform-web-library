@@ -33,7 +33,8 @@ const subApplicationRole = (role: PlatformRole): SubApplicationRole => ({
  * - sets the platform up in the account system (`setUpSubApplication`, through `onAccountPath`): its Application under
  *   its parent, `PLATFORM_ACTIONS`, the configuration's Roles and its Index Role (`platformIndexRole`,
  *   `<rolePrefix>-index`; its Ban Role is `<rolePrefix>-ban`), its languages and, off
- *   production, the `previewAccounts` with their Roles; and gives the Application's owner the `ownerRoles`;
+ *   production, the `previewAccounts` with their Roles, closed when `application.closed` says so (every run passes
+ *   it, so a deploy never opens a closed Application); and gives the Application's owner the `ownerRoles`;
  * - links the Roles' identifiers to their ids (`role_link`);
  * - writes the configuration's rows (`writePlatformConfiguration`: the work's configuration, the work types, the
  *   warehouses and storage locations, the vehicles when it declares them, the payment schedule and where running
@@ -60,6 +61,7 @@ export async function preparePlatform(server: PlatformServer): Promise<PlatformP
           identifier: configuration.application.identifier,
           parentIdentifier: configuration.application.parentIdentifier,
           rolePrefix: configuration.application.rolePrefix,
+          closed: configuration.application.closed ?? false,
           actions: PLATFORM_ACTIONS,
           roles: roles.map(subApplicationRole),
           languages: configuration.company.locales.filter((locale) => locale !== ENGLISH),

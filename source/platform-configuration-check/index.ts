@@ -39,8 +39,10 @@ const repeated = (identifiers: readonly string[]) => [
 export function readPlatformConfigurationProblems(configuration: PlatformConfiguration): string[] {
   const problems: string[] = [];
   const { application, company } = configuration;
-  for (const [name, value] of Object.entries(application))
+  for (const name of ["identifier", "parentIdentifier", "rolePrefix"] as const) {
+    const value = application[name];
     if (!KEBAB.test(value)) problems.push(`application.${name} "${value}" is not kebab-case`);
+  }
   if (!isTimeZone(company.timeZone)) problems.push(`company.timeZone "${company.timeZone}" is not a time zone`);
   if (!/^[A-Z]{3}$/.test(company.currency))
     problems.push(`company.currency "${company.currency}" is not an ISO 4217 code`);

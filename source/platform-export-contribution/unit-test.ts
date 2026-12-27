@@ -100,6 +100,7 @@ test("an account with no client gets nothing but says so", async () => {
 test("goes into the account's download, whatever the path the download runs on", async () => {
   await sql`select set_config('search_path', ${ACCOUNT_SEARCH_PATH}, false)`.execute(subject.platform.database);
   const download = await exportAccount(subject.platform.database as never, {
+    keyring: subject.server.account.keyring,
     accountId,
     contributions: [platformExportContribution(subject.server)],
   });

@@ -444,10 +444,10 @@ const LIBRARIES: Library[] = [
     createPeopleOperations(server, { send: flow.send }),
   (options: PlatformOptions) => createPaymentLinkOperations(options),
   (options: PlatformOptions, server: PlatformServer) =>
-    createReportOperations(options, server.configuration.company.locales),
+    createReportOperations(options, server.configuration.company.locales, server.account.keyring),
   (options: PlatformOptions, server: PlatformServer) => createDocumentLinkOperations(options, server),
   (options: PlatformOptions) => createMaterialOperations(options),
-  () => createNoteOperations(),
+  (_options: PlatformOptions, server: PlatformServer) => createNoteOperations(server.account.keyring),
   (options: PlatformOptions, server: PlatformServer) => createVisitOperations(options, server),
   (options: PlatformOptions, server: PlatformServer) => createCallerOperations(options, server),
   (_options: PlatformOptions, server: PlatformServer) => createFileOperations(server),

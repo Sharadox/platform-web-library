@@ -255,7 +255,7 @@ test("exports the Time per Person, profit and ledger reports as CSV in the langu
 });
 
 test("writes in English for a company whose languages have no report words", async () => {
-  const operations = createReportOperations(createPlatformOptions(test_.server), ["fr"]);
+  const operations = createReportOperations(createPlatformOptions(test_.server), ["fr"], test_.server.account.keyring);
   const { text } = await operations["report-time-export"].run(test_.platform.database, {
     from: "2026-11-01",
     to: "2026-11-30",

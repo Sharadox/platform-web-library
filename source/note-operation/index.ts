@@ -1,4 +1,5 @@
 import type { Kysely } from "kysely";
+import type { FieldKeyring } from "@sharadox/field-encryption-web-library/field-keyring/type";
 import { z } from "zod";
 import { authorOf, readAuthors } from "@sharadox/platform-web-library/author-read";
 import type { PlatformDatabase } from "@sharadox/platform-web-library/platform-database/type";
@@ -46,10 +47,10 @@ async function targetTasks(database: Database, { taskId, itemId, jobId }: z.infe
  * a system job wrote. Each is `{ name, way, description, input, output, run }`, for the registry.
  *
  * @example
- * const operations = createNoteOperations();
+ * const operations = createNoteOperations(server.account.keyring);
  * await operations["task-note-list"].run(database, { jobId }); // [{ id, taskId, text, createdAt, author: "Nilson" }]
  */
-export function createNoteOperations() {
+export function createNoteOperations(keyring: FieldKeyring) {
   return {
     "job-note-list": {
       name: "job-note-list",
@@ -67,6 +68,7 @@ export function createNoteOperations() {
           .execute();
         const authors = await readAuthors(
           database,
+          keyring,
           notes.map((note) => note.created_by),
         );
         return notes.map((note) => ({
@@ -95,6 +97,7 @@ export function createNoteOperations() {
           .execute();
         const authors = await readAuthors(
           database,
+          keyring,
           notes.map((note) => note.created_by),
         );
         return notes.map((note) => ({

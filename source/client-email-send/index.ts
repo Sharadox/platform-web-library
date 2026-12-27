@@ -1,5 +1,6 @@
 import { sql, type Kysely } from "kysely";
 import { isCommunicationEnabled } from "@sharadox/account-web-library/communication-disabled";
+import { emailAddressIndex } from "@sharadox/account-web-library/email-address-field";
 import { readParty } from "@sharadox/party-web-library/party-read";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { createDocumentLink } from "@sharadox/platform-web-library/document-link-create";
@@ -12,12 +13,18 @@ import type { PlatformServer } from "@sharadox/platform-web-library/platform-ser
 export const DOCUMENT_LINK_DAYS = 60;
 
 /** Whether the linked account turned the Communication off for the Contact holding `address` (else it goes). */
-async function turnedOff(database: Kysely<PlatformDatabase>, accountId: string, identifier: string, address: string) {
+async function turnedOff(
+  server: PlatformServer,
+  database: Kysely<PlatformDatabase>,
+  { accountId, identifier, address }: { accountId: string; identifier: string; address: string },
+) {
+  // Emails are stored encrypted: the Contact is found by the address's blind index, which ignores case.
+  const addressIndex = await emailAddressIndex(server.account.keyring, address);
   return onAccountPath(database, async (account) => {
     const { rows } = await sql<{ contact_id: string }>`
       select account_contact.contact_id
       from account_contact join email on email.contact_id = account_contact.contact_id
-      where account_contact.account_id = ${accountId} and lower(email.address) = lower(${address})
+      where account_contact.account_id = ${accountId} and email.address_index = ${addressIndex}
     `.execute(account);
     const contactId = rows[0]?.contact_id;
     return (
@@ -46,7 +53,12 @@ export async function sendClientEmail(
   const party = (await readParty(database, partyId))!;
   const to = party.emails[0];
   if (!to) return false;
-  if (optional && party.accountId && (await turnedOff(database, party.accountId, identifier, to))) return false;
+  if (
+    optional &&
+    party.accountId &&
+    (await turnedOff(server, database, { accountId: party.accountId, identifier, address: to }))
+  )
+    return false;
   let address: string | undefined;
   if (page && "address" in page) address = page.address;
   else if (page) {

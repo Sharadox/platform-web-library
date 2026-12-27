@@ -33,8 +33,8 @@ async function askCaller(server: PlatformServer, access: Access): Promise<Platfo
       .executeTakeFirstOrThrow();
     const [roles, account, emails] = await Promise.all([
       accountRoles(database, { accountId: access.accountId, applicationId: application.id }),
-      readAccount(database, { accountId: access.accountId }),
-      readVerifiedEmails(database, access.accountId),
+      readAccount(database, { keyring: server.account.keyring, accountId: access.accountId }),
+      readVerifiedEmails(database, server.account.keyring, access.accountId),
     ]);
     const caller: PlatformCaller = { accountId: access.accountId, roleIds: roles.map((role) => role.id) };
     const email = emails[0];
