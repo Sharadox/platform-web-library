@@ -1,5 +1,6 @@
 import { sql, type Kysely, type RawBuilder } from "kysely";
 import { z } from "zod";
+import type { FieldKeyring } from "@sharadox/field-encryption-web-library/field-keyring/type";
 import { addMoney } from "@sharadox/money-web-library/money-add";
 import { writeDecimal } from "@sharadox/money-web-library/decimal-write";
 import { multiplyMoney } from "@sharadox/money-web-library/money-multiply";
@@ -161,10 +162,10 @@ const languageOf = (locales: readonly string[], asked: PlatformLocale | undefine
  * stay text). Each is `{ name, way, description, input, output, run }`, as the domain libraries' operations.
  *
  * @example
- * const operations = createReportOperations(options, configuration.company.locales);
+ * const operations = createReportOperations(options, configuration.company.locales, server.account.keyring);
  * const { profit } = await operations["report-profit-read"].run(database, { jobId });
  */
-export function createReportOperations(options: PlatformOptions, locales: readonly string[]) {
+export function createReportOperations(options: PlatformOptions, locales: readonly string[], keyring: FieldKeyring) {
   const work = createWorkOperations(options.workOperations);
   const payment = createPaymentOperations(options.payment);
   const currency = options.payment.currency;
@@ -219,6 +220,7 @@ export function createReportOperations(options: PlatformOptions, locales: readon
           order by at desc, subject_id desc, event desc limit ${limit}`.execute(database);
         const authors = await readAuthors(
           database,
+          keyring,
           rows.map((row) => row.by),
         );
         return rows.map((row) => ({

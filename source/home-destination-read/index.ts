@@ -23,7 +23,9 @@ async function referrersOnly(server: PlatformServer, partyIds: readonly string[]
  * verified Emails (as `linkAccountParty` will link it after the first area's answer); none when none or several do.
  */
 async function partyToLink(server: PlatformServer, accountId: string): Promise<string[]> {
-  const emails = await onAccountPath(server.database, (database) => readVerifiedEmails(database, accountId));
+  const emails = await onAccountPath(server.database, (database) =>
+    readVerifiedEmails(database, server.account.keyring, accountId),
+  );
   const matches = await server.database
     .selectFrom("party_email")
     .select("party_email.party_id")

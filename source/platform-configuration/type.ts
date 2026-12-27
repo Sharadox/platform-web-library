@@ -152,7 +152,17 @@ export interface PlatformConfiguration {
    * of its Index and Ban Roles' identifiers (`platform` → `platform-index`, `platform-ban`), as a Role's identifier is
    * unique across every Application.
    */
-  application: { identifier: string; parentIdentifier: string; rolePrefix: string };
+  application: {
+    identifier: string;
+    parentIdentifier: string;
+    rolePrefix: string;
+    /**
+     * Not open to everyone yet (account-web-library's Closed Applications): only the Application's owner and, off
+     * production, its preview accounts get in, and those the owner gives the Role `<rolePrefix>-entry`. False when left
+     * out; preparing again keeps whatever is declared, so a deploy never opens a closed Application.
+     */
+    closed?: boolean;
+  };
   company: {
     name: string;
     taxNumber: string;

@@ -2,6 +2,10 @@ import type { Kysely } from "kysely";
 import { z } from "zod";
 import { addAccountRole, listAccountRoles, removeAccountRole } from "@sharadox/account-web-library/role";
 import { readVerifiedEmails } from "@sharadox/account-web-library/verified-email-read";
+import { decryptAccountName } from "@sharadox/account-web-library/account-name-field";
+import { emailAddressIndex } from "@sharadox/account-web-library/email-address-field";
+import { decryptIdentifierValue, identifierValueIndex } from "@sharadox/account-web-library/identifier-value-field";
+import type { FieldKeyring } from "@sharadox/field-encryption-web-library/field-keyring/type";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
 import { linkParty } from "@sharadox/party-web-library/party-link";
 import { WorkRefusal } from "@sharadox/work-web-library/work-refusal";
@@ -26,44 +30,59 @@ const foundAccount = z.object({
 });
 
 /** Each account's Name and Identifier (none: an account without one yet), by id. */
-async function readAccounts(database: Database, accountIds: readonly string[]) {
+async function readAccounts(database: Database, keyring: FieldKeyring, accountIds: readonly string[]) {
   if (accountIds.length === 0) return new Map<string, { name: string; identifier: string | null }>();
   const rows = await onAccountPath(database, (account) =>
     account
       .selectFrom("account")
-      .leftJoin("account_identifier", "account_identifier.account_id", "account.id")
-      .leftJoin("identifier", "identifier.id", "account_identifier.identifier_id")
-      .select(["account.id", "account.name", "identifier.value as identifier"])
+      // Every account has an Identifier (the account system checks it at commit).
+      .innerJoin("account_identifier", "account_identifier.account_id", "account.id")
+      .innerJoin("identifier", "identifier.id", "account_identifier.identifier_id")
+      .select(["account.id", "account.name_ciphertext", "identifier.value_ciphertext"])
       .where("account.id", "in", accountIds)
       .execute(),
   );
-  return new Map(rows.map((row) => [row.id, { name: row.name, identifier: row.identifier }]));
+  const opened = await Promise.all(
+    rows.map(async (row) => ({
+      id: row.id,
+      name: await decryptAccountName(keyring, row.name_ciphertext),
+      identifier: await decryptIdentifierValue(keyring, row.value_ciphertext),
+    })),
+  );
+  return new Map(opened.map((row) => [row.id, { name: row.name, identifier: row.identifier }]));
 }
 
 /**
  * The account with this exact Identifier (without regard to case) or this exact verified Email: never a partial
  * match, so nobody lists the accounts by guessing.
  */
-async function findAccounts(database: Database, { identifier, email }: { identifier?: string; email?: string }) {
+async function findAccounts(
+  database: Database,
+  keyring: FieldKeyring,
+  { identifier, email }: { identifier?: string; email?: string },
+) {
+  // Identifiers and Emails are stored encrypted: they are found by their blind index, which ignores case.
+  const index =
+    identifier !== undefined
+      ? await identifierValueIndex(keyring, identifier)
+      : await emailAddressIndex(keyring, email!);
   const found = await onAccountPath(database, (account) =>
     identifier !== undefined
       ? account
           .selectFrom("account_identifier")
           .innerJoin("identifier", "identifier.id", "account_identifier.identifier_id")
           .select("account_identifier.account_id")
-          .where((expression) =>
-            expression(expression.fn("lower", ["identifier.value"]), "=", identifier.toLowerCase()),
-          )
+          .where("identifier.value_index", "=", index)
           .execute()
       : account
           .selectFrom("email")
           .innerJoin("account_contact", "account_contact.contact_id", "email.contact_id")
           .select("account_contact.account_id")
-          .where("email.address", "=", email!.toLowerCase())
+          .where("email.address_index", "=", index)
           .execute(),
   );
   const accountIds = [...new Set(found.map((row) => row.account_id))];
-  const accounts = await readAccounts(database, accountIds);
+  const accounts = await readAccounts(database, keyring, accountIds);
   const staff =
     accountIds.length === 0
       ? []
@@ -82,7 +101,7 @@ async function findAccounts(database: Database, { identifier, email }: { identif
 }
 
 /** The open choices, oldest first: each account, its Name, Identifier and verified Emails, and the clients it matches. */
-async function listPartyChoices(database: Database) {
+async function listPartyChoices(database: Database, keyring: FieldKeyring) {
   const choices = await database
     .selectFrom("party_choice")
     .select(["id", "account_id", "created_at"])
@@ -97,6 +116,7 @@ async function listPartyChoices(database: Database) {
     .execute();
   const accounts = await readAccounts(
     database,
+    keyring,
     choices.map((choice) => choice.account_id),
   );
   const items = [];
@@ -105,7 +125,7 @@ async function listPartyChoices(database: Database) {
       partyChoiceId: choice.id,
       accountId: choice.account_id,
       ...accounts.get(choice.account_id)!,
-      emails: await onAccountPath(database, (account) => readVerifiedEmails(account, choice.account_id)),
+      emails: await onAccountPath(database, (account) => readVerifiedEmails(account, keyring, choice.account_id)),
       parties: parties
         .filter((party) => party.party_choice_id === choice.id)
         .map((party) => ({ partyId: party.id, name: party.name })),
@@ -233,7 +253,7 @@ export function createPeopleOperations(server: PlatformServer, { send }: { send?
           }),
         ),
       }),
-      run: (database: Database) => listPartyChoices(database),
+      run: (database: Database) => listPartyChoices(database, server.account.keyring),
     },
     "party-choice-resolve": {
       name: "party-choice-resolve",
@@ -255,7 +275,8 @@ export function createPeopleOperations(server: PlatformServer, { send }: { send?
         z.object({ email: z.email().max(254) }).strict(),
       ]),
       output: z.object({ items: z.array(foundAccount) }),
-      run: (database: Database, input: { identifier?: string; email?: string }) => findAccounts(database, input),
+      run: (database: Database, input: { identifier?: string; email?: string }) =>
+        findAccounts(database, server.account.keyring, input),
     },
     "staff-role-list": {
       name: "staff-role-list",

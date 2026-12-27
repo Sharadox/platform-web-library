@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { sql, type Kysely } from "kysely";
 import { listAccountRoles, listApplicationRoles } from "@sharadox/account-web-library/role";
+import { decryptEmailAddress, emailAddressIndex } from "@sharadox/account-web-library/email-address-field";
+import { readAccountApplicationEntry } from "@sharadox/account-web-library/application-entry-read";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { EXAMPLE_PLATFORM_CONFIGURATION } from "@sharadox/platform-web-library/platform-configuration-example";
 import { createVehicle } from "@sharadox/schedule-web-library/vehicle-create";
@@ -30,15 +32,17 @@ async function snapshot<Schema>(database: Kysely<Schema>): Promise<Record<string
 
 const accountRoles = (accountId: string) =>
   onAccountPath(subject.platform.database, (database) => listAccountRoles(database, { accountId }));
-const accountIdOf = (email: string) =>
-  onAccountPath(subject.platform.database, (database) =>
+const accountIdOf = async (email: string) => {
+  const index = await emailAddressIndex(subject.server.account.keyring, email);
+  return onAccountPath(subject.platform.database, (database) =>
     database
       .selectFrom("email")
       .innerJoin("account_contact", "account_contact.contact_id", "email.contact_id")
       .select("account_contact.account_id")
-      .where("email.address", "=", email)
+      .where("email.address_index", "=", index)
       .executeTakeFirst(),
   );
+};
 
 beforeAll(async () => {
   subject = await createTestPlatformServer();
@@ -191,11 +195,13 @@ test("on production, makes no preview account and no seed", async () => {
   const prepared = await preparePlatform(platformServer);
   expect(prepared.seeded).toBe(false);
   expect(await production.platform.database.selectFrom("party").select("id").execute()).toEqual([]);
-  expect(
-    await onAccountPath(production.platform.database, (database) =>
-      database.selectFrom("email").select("address").where("address", "like", "administration+%").execute(),
-    ),
-  ).toEqual([]);
+  const stored = await onAccountPath(production.platform.database, (database) =>
+    database.selectFrom("email").select("address_ciphertext").execute(),
+  );
+  const addresses = await Promise.all(
+    stored.map((row) => decryptEmailAddress(production.server.account.keyring, row.address_ciphertext)),
+  );
+  expect(addresses.filter((address) => address.startsWith("administration+"))).toEqual([]);
   // The example's van (from the test server's own preparing) and staff's are both kept.
   expect(await production.platform.database.selectFrom("vehicle").select("plate").orderBy("plate").execute()).toEqual([
     { plate: "AA-00-BB" },
@@ -226,4 +232,28 @@ test("carries a running count on from the company's own, once", async () => {
       .where("identifier", "=", "quotation")
       .execute(),
   ).toEqual([{ identifier: "quotation", last_value: 53 }]);
+});
+
+test("keeps a closed Application closed: preparing again, as every deploy does, never opens it", async () => {
+  const closed = await createTestPlatformServer({
+    ...EXAMPLE_PLATFORM_CONFIGURATION,
+    application: { ...EXAMPLE_PLATFORM_CONFIGURATION.application, closed: true },
+  });
+  const closedRows = () =>
+    onAccountPath(closed.platform.database, (database) =>
+      database
+        .selectFrom("application_closed")
+        .innerJoin("application", "application.id", "application_closed.application_id")
+        .select("application.identifier")
+        .execute(),
+    );
+  const prepared = await preparePlatform(closed.server);
+  expect(await closedRows()).toEqual([{ identifier: "example-platform" }]);
+  await preparePlatform(closed.server);
+  expect(await closedRows()).toEqual([{ identifier: "example-platform" }]);
+  const entry = await onAccountPath(closed.platform.database, (database) =>
+    readAccountApplicationEntry(database, { accountId: closed.ownerAccountId, applicationId: prepared.applicationId }),
+  );
+  expect(entry).toBe("open");
+  await closed.close();
 });

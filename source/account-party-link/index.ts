@@ -31,7 +31,8 @@ export async function linkAccountParty(
   const linked = await inTransaction(server.database, async (database) => {
     const link = await linkPartyOnSignIn(database, {
       accountId,
-      readVerifiedEmails: (id) => onAccountPath(database, (account) => readVerifiedEmails(account, id)),
+      readVerifiedEmails: (id) =>
+        onAccountPath(database, (account) => readVerifiedEmails(account, server.account.keyring, id)),
     });
     if (link.outcome === "linked")
       await announceLinkedParty(server, database, { accountId, partyId: link.partyId, send });

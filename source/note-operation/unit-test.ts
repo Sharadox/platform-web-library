@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { decryptAccountName } from "@sharadox/account-web-library/account-name-field";
 import { createStaffMember } from "@sharadox/work-web-library/staff-member-create";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
 import { answerPlatformApi } from "@sharadox/platform-web-library/platform-api-answer";
@@ -59,13 +60,18 @@ test("a job's notes and its tasks' notes, each with its author: the staff member
   await result(staff, "/api/task/update", { taskId, note: "Use the blue thread." });
   await result(office, "/api/job/note-add", { jobId: job.jobId, text: "Called the client." });
   const rui = await onAccountPath(test_.server.database, (account) =>
-    account.selectFrom("account").select("name").where("id", "=", office.accountId).executeTakeFirstOrThrow(),
+    account
+      .selectFrom("account")
+      .select("name_ciphertext")
+      .where("id", "=", office.accountId)
+      .executeTakeFirstOrThrow(),
   );
+  const ruiName = await decryptAccountName(test_.server.account.keyring, rui.name_ciphertext);
   await test_.server.database.insertInto("task_note").values({ task_id: taskId, text: "Seam checked." }).execute();
   const jobNotes = await result(staff, "/api/job/note-list", { jobId: job.jobId });
   expect(jobNotes.items).toEqual([
     { id: expect.any(String), text: "Client prefers mornings.", createdAt: expect.any(String), author: "Ana Teixeira" },
-    { id: expect.any(String), text: "Called the client.", createdAt: expect.any(String), author: rui.name },
+    { id: expect.any(String), text: "Called the client.", createdAt: expect.any(String), author: ruiName },
   ]);
   const ofJob = await result(staff, "/api/task/note-list", { jobId: job.jobId });
   const ofItem = await result(staff, "/api/task/note-list", { itemId: job.itemIds[0] });

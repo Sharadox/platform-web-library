@@ -1,5 +1,7 @@
 import { sql } from "kysely";
 import { inTransaction } from "@sharadox/database-web-library/transaction";
+import { decryptAccountName } from "@sharadox/account-web-library/account-name-field";
+import { emailAddressIndex } from "@sharadox/account-web-library/email-address-field";
 import { setHourlyCost } from "@sharadox/work-web-library/hourly-cost-set";
 import { createStaffMember } from "@sharadox/work-web-library/staff-member-create";
 import { onAccountPath } from "@sharadox/platform-web-library/account-path";
@@ -23,13 +25,14 @@ export async function seedPreviewStaff(server: PlatformServer): Promise<number> 
     let made = 0;
     const today = readPlatformToday(server);
     for (const member of staff) {
+      const addressIndex = await emailAddressIndex(server.account.keyring, member.email);
       const account = await onAccountPath(database, (accountDatabase) =>
         accountDatabase
           .selectFrom("email")
           .innerJoin("account_contact", "account_contact.contact_id", "email.contact_id")
           .innerJoin("account", "account.id", "account_contact.account_id")
-          .select(["account.id", "account.name"])
-          .where("email.address", "=", member.email.toLowerCase())
+          .select(["account.id", "account.name_ciphertext"])
+          .where("email.address_index", "=", addressIndex)
           .executeTakeFirst(),
       );
       if (!account) continue;
@@ -39,7 +42,10 @@ export async function seedPreviewStaff(server: PlatformServer): Promise<number> 
         .where("account_id", "=", account.id)
         .executeTakeFirst();
       if (linked) continue;
-      const staffMemberId = await createStaffMember(database, { name: account.name, accountId: account.id });
+      const staffMemberId = await createStaffMember(database, {
+        name: await decryptAccountName(server.account.keyring, account.name_ciphertext),
+        accountId: account.id,
+      });
       if (member.workTypes.length > 0)
         await database
           .insertInto("work_type_staff_member")

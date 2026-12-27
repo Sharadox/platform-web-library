@@ -34,6 +34,7 @@ test("brings the preview staff back every time, the seed made or not", async () 
   const { database } = subject.platform;
   const accountId = await onAccountPath(database, (account) =>
     findOrCreatePreparedAccount(account, {
+      keyring: subject.server.account.keyring,
       account: { name: "Workshop", identifier: "workshop", email: "administration+workshop@sharadox.com" },
       what: "the workshop's preview account",
     }),

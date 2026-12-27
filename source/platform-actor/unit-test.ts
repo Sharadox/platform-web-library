@@ -29,7 +29,9 @@ test("writes in the platform and the account system in one transaction as the ac
     { accountId, applicationId },
     async (database, actor) => {
       const partyId = await createParty(database, { name: "Ana Silva", kind: "person" });
-      await onAccountPath(database, (account) => setAccountName(account, { accountId, name: "Ana Silva" }));
+      await onAccountPath(database, (account) =>
+        setAccountName(account, { keyring: platform.server.keyring, accountId, name: "Ana Silva" }),
+      );
       return { partyId, actor };
     },
   );

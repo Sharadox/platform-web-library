@@ -1,3 +1,4 @@
+import { decryptEmailAddress } from "@sharadox/account-web-library/email-address-field";
 import { sql, type Kysely } from "kysely";
 import { readAccountLanguage } from "@sharadox/account-web-library/account-language";
 import { createApplicationCommunication } from "@sharadox/account-web-library/communication";
@@ -134,14 +135,22 @@ export async function sendStaffCommunication(
     if (!server.email) continue;
     const { email } = server;
     const contacts = await onAccountPath(database, async (account) => {
-      const { rows } = await sql<{ contact_id: string; address: string }>`
-        select account_contact.contact_id, email.address
+      const { rows: stored } = await sql<{ contact_id: string; address_ciphertext: string }>`
+        select account_contact.contact_id, email.address_ciphertext
         from account_contact join email on email.contact_id = account_contact.contact_id
         where account_contact.account_id = ${accountId}
-        order by email.address
+        order by email.id
       `.execute(account);
+      // Emails are stored encrypted (the database can't sort them): opened with the account server's keys, in the
+      // order they were added, as the account system sends its own Communications.
+      const opened = await Promise.all(
+        stored.map(async (row) => ({
+          contact_id: row.contact_id,
+          address: await decryptEmailAddress(server.account.keyring, row.address_ciphertext),
+        })),
+      );
       const enabled = [];
-      for (const row of rows)
+      for (const row of opened)
         if (
           await isCommunicationEnabled(account, { accountId, identifier, type: "contact", contactId: row.contact_id })
         )
