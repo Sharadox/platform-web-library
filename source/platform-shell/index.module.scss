@@ -1,0 +1,177 @@
+@use "style/platform" as *;
+
+/* The side menu beside the page; without a menu (no area), the page alone. */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+  color: $text;
+  font-family: $font;
+  &[data-menu] {
+    @media (min-width: 900px) {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+}
+/* The shell's own lists and links, without weight: a piece's own look (a button that is a link) wins. */
+:where(.shell) :where(ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.shell) :where(a) {
+  color: inherit;
+  text-decoration: none;
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+/* The side menu stays in sight while the page scrolls, scrolling on its own when taller than the screen. */
+.side {
+  display: flex;
+  align-self: start;
+  padding: 4px;
+  margin: -4px;
+  /* Beside the page (wide screens): it stays in sight, scrolling on its own when taller than the screen. Stacked
+     above the page (narrow, without the site's phone menu), it is simply the page's start. */
+  @media (min-width: 900px) {
+    position: sticky;
+    top: calc(#{$bar} + 24px);
+    max-height: calc(100dvh - #{$bar} - 48px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @include scrollbar;
+  &[hidden] {
+    display: none;
+  }
+  /* The search sits above the groups; folded, only its icon shows. */
+  [data-collapsed] > div:first-child {
+    width: 40px;
+    overflow: hidden;
+  }
+}
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  /* The section menu's column on wide screens only when there is one (at the end, "On This Page"). */
+  &[data-sections] {
+    @media (min-width: 1360px) {
+      grid-template-columns: minmax(0, 1fr) 200px;
+    }
+  }
+}
+.sections {
+  /* Narrower screens: across, above the page, scrolling sideways, with room for the focus ring. */
+  overflow-x: auto;
+  @include scrollbar;
+  ul {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: max-content;
+    padding: 4px;
+  }
+  /* Wide screens: down the end side, staying in view while the page scrolls. */
+  @media (min-width: 1360px) {
+    position: sticky;
+    top: calc(#{$bar} + 24px);
+    grid-column: 2;
+    grid-row: 1;
+    overflow: visible;
+    ul {
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 0;
+    }
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    border-radius: $small-radius;
+    color: $soft;
+    font-size: 14px;
+    white-space: nowrap;
+    transition:
+      background-color 0.3s $ease,
+      color 0.3s $ease;
+    &:hover {
+      background: $surface;
+      color: $text;
+    }
+    &[aria-current="true"] {
+      background: $surface;
+      color: $text;
+      font-weight: 600;
+    }
+  }
+}
+.content {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+  animation: enter 0.35s $ease;
+  @media (min-width: 1360px) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+.title {
+  margin: 0;
+  font-family: $display;
+  font-size: 32px;
+  font-weight: 600;
+  text-align: start;
+}
+/* What the area is, under its title: as wide as the page, so a line breaks only at its end. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .content {
+    animation: none;
+  }
+}
+/* The areas inside the site's phone menu: above the site's own links, in the menu's colors, with room under them. */
+.menuAreas {
+  width: 100%;
+  padding-bottom: 24px;
+  font-family: $font;
+}
+/* The area's heading and what it is for, above its sections (and their menu). */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  animation: enter 0.35s $ease;
+}
+/* What the area is for, under its heading. */
+.description {
+  max-width: 70ch;
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}

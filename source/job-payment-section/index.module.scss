@@ -1,0 +1,9 @@
+@use "style/platform" as *;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}

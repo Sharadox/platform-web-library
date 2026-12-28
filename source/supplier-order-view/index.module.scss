@@ -1,0 +1,14 @@
+@use "style/platform" as *;
+
+.group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-family: $display;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: start;
+}

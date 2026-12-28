@@ -1,0 +1,9 @@
+/* A tab's sections, one under another, as a page's. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  min-width: 0;
+  padding-top: 8px;
+}

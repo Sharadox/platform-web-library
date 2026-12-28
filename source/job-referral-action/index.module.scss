@@ -1,0 +1,14 @@
+@use "style/platform" as *;
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 100%;
+}
+.field {
+  flex: 1 1 220px;
+  min-width: 0;
+}

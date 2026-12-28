@@ -43,6 +43,9 @@ Read the [workspace guide](https://github.com/Sharadox/sharadox-tool/blob/index/
 - **Secrets:** never printed, never committed; the tool's `with-credentials` gives a command the credentials it needs. Nothing that costs money without the owner's yes.
 - **Redirects** are always temporary (307/302).
 - Keep it passing every check a real repository passes (100% coverage included).
+- **One schema, many libraries:** each domain library keeps its own tables and migrations; this library adds only what joins them (link tables, the foreign keys of their `*_OUTSIDE_REFERENCES`, `PLATFORM_OUTSIDE_KEYS`) and never edits their tables. A new outside reference in a library needs a new platform migration (a test fails until it has one).
+- **Account functions** run through `onAccountPath` (the account schema first): never on the platform's search path.
+- **Who calls is never input:** the account, Roles and proofs come from the trusted context the application fills from the session (as work-web-library's `OperationContext`).
 - **License:** Sharadox Open Source License (Licença de Código Aberto Sharadox), version 0.3.0. `LICENSE.md` is the only license file at the root; the texts are in `source/license/`. `package.json` says `"license": "SEE LICENSE IN LICENSE.md"`.
 
 ## Specialist agent

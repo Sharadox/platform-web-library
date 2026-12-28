@@ -1,0 +1,23 @@
+@use "style/platform" as *;
+
+// The code applied: its text and what it gives on one side, Remove Code on the other.
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+  min-width: 0;
+}
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.label {
+  color: $soft;
+}

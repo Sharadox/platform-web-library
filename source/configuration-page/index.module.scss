@@ -1,0 +1,9 @@
+@use "style/platform" as *;
+
+.notice {
+  width: 100%;
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  text-align: start;
+}

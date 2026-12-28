@@ -1,0 +1,50 @@
+import type { InterfaceThemeValues } from "@sharadox/interface-web-library/interface-theme/type";
+
+/** The harness's two looks: the plain defaults, and a dark, gold one like Luis Pires Decor's (its values copied here, as a fixture). */
+export const HARNESS_THEMES: Record<
+  string,
+  { page: { background: string; color: string }; theme: Partial<InterfaceThemeValues> }
+> = {
+  plain: { page: { background: "#ffffff", color: "#111111" }, theme: {} },
+  decorated: {
+    page: { background: "#050505", color: "#f3efe6" },
+    theme: {
+      background: "#050505",
+      surface: "rgb(255 255 255 / 4%)",
+      surfaceRaised: "#0b0b0b",
+      text: "#f3efe6",
+      textSoft: "#a49d8f",
+      line: "rgb(255 255 255 / 12%)",
+      accent: "#e3c77d",
+      accentText: "#120d04",
+      danger: "#e5766c",
+      success: "#8fd19e",
+      radius: "18px",
+      smallRadius: "12px",
+      shadow: "0 24px 60px rgb(0 0 0 / 55%)",
+      fieldBackground: "rgb(255 255 255 / 4.5%)",
+      fieldBorder: "rgb(255 255 255 / 14%)",
+      fieldHeight: "46px",
+      labelSize: "10.5px",
+      labelSpacing: "0.18em",
+      labelCase: "uppercase",
+      buttonRadius: "999px",
+      buttonHeight: "48px",
+      buttonPadding: "0 26px",
+      buttonGap: "12px",
+      buttonSize: "13px",
+      buttonSpacing: "0.12em",
+      buttonCase: "uppercase",
+      primaryBackground: "linear-gradient(115deg, #7a5a22 0%, #c9a24e 18%, #f6e3a8 32%, #b88a34 46%, #fff4cc 54%)",
+      primaryBackgroundSize: "220% 100%",
+      primaryText: "#120d04",
+      secondaryEdge: "rgb(201 162 78 / 55%)",
+      secondaryEdgeHover: "#e3c77d",
+      secondaryTextHover: "#e3c77d",
+      cardRadius: "24px",
+      cardPadding: "24px",
+      cardBackground: "linear-gradient(160deg, #0e0e0e, #060606)",
+      cardEdge: "linear-gradient(140deg, rgb(201 162 78 / 40%), rgb(201 162 78 / 8%) 45%, rgb(201 162 78 / 30%))",
+    },
+  },
+};

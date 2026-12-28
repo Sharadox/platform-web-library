@@ -1,0 +1,117 @@
+@use "style/platform" as *;
+
+/*
+ * Never cut off at the card's right edge: one task under another on a phone (the line from each to the next going
+ * down), wrapped onto more rows on a desktop. The room around keeps the focus ring and the mark whole.
+ */
+:where(.strip) {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  @include scrollbar;
+}
+:where(.steps) {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 24px;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px 4px 8px;
+  list-style: none;
+}
+:where(.step) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* The line from the step before, through the gap. */
+  & + &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-start: -24px;
+    width: 24px;
+    height: 0;
+    border-top: 2px solid $line;
+  }
+}
+:where(.column) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.task) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  width: 168px;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: $small-radius;
+  background: $raised;
+  color: $text;
+  text-align: start;
+  &[aria-current] {
+    border-color: $accent;
+    box-shadow: 0 0 0 1px $accent;
+  }
+}
+:where(.name) {
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+:where(.after) {
+  max-width: 100%;
+  color: $soft;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* A phone: one step under another, each as wide as the card, the line going down from the one before. */
+@media (max-width: 899px) {
+  :where(.steps) {
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+  :where(.step) {
+    align-items: stretch;
+    & + &::before {
+      top: -16px;
+      inset-inline-start: 24px;
+      width: 0;
+      height: 16px;
+      border-top: 0;
+      border-inline-start: 2px solid $line;
+    }
+  }
+  :where(.column) {
+    flex: 1 1 auto;
+  }
+  :where(.task) {
+    width: 100%;
+  }
+}
+
+/* A desktop: the steps wrap onto more rows, each task still saying what it comes after (no line from row to row). */
+@media (min-width: 900px) {
+  :where(.steps) {
+    flex-wrap: wrap;
+    row-gap: 16px;
+    width: auto;
+  }
+  :where(.step) + :where(.step)::before {
+    display: none;
+  }
+}

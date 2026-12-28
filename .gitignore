@@ -8,3 +8,5 @@ documentation/
 !.env.example
 turbo.json
 /coverage/
+/test-results/
+/playwright-report/

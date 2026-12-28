@@ -1,0 +1,47 @@
+@use "style/platform" as *;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  a {
+    color: inherit;
+    @include focus;
+  }
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.text {
+  margin: 0;
+  color: $soft;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.comment {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid $line;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: stretch;
+  justify-content: flex-end;
+}

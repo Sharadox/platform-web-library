@@ -1,0 +1,59 @@
+@use "style/platform" as *;
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid $accent;
+  border-radius: $radius;
+  background: $raised;
+  color: $text;
+}
+.what,
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.what {
+  flex: 1 1 200px;
+  justify-content: flex-start;
+  text-align: start;
+}
+.end {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.task {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.soft {
+  min-width: 0;
+  color: $soft;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.job {
+  color: $text;
+  font-size: 14px;
+  font-weight: 600;
+}
+a.job {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  @include focus;
+}
+.elapsed {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

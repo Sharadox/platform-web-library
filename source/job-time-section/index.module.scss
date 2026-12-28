@@ -1,0 +1,20 @@
+@use "style/platform" as *;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.duration {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.total {
+  margin: 0;
+  text-align: end;
+}

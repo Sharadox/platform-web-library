@@ -1,0 +1,29 @@
+@use "style/platform" as *;
+
+.groups {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+.group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.task {
+  margin: 0;
+  color: $soft;
+  font-size: $label-size;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: start;
+  text-transform: uppercase;
+}
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

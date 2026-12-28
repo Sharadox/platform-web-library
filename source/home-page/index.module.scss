@@ -1,0 +1,29 @@
+@use "style/platform" as *;
+
+.header {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-family: $display;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: start;
+}
+.date {
+  margin: 0;
+  color: $text;
+  font-size: 16px;
+  text-align: start;
+}
+.intro {
+  margin: 0;
+  max-width: 70ch;
+  color: $soft;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
