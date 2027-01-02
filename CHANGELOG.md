@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/platform-web-library`, newest first.
 
+## 0.5.1
+
+Documentation from its JSDoc: documentation.json, llms.txt and a short README, written by documentation-generate; a shorter agent guide.
+
 ## 0.5.0
 
 Closed Applications: PlatformConfiguration.application takes closed (account-web-library 0.41), and preparePlatform passes it on every run, so a deploy never opens a closed Application. account-web-library 0.41.0-development.412: the account system's Names, Identifiers and Emails are encrypted, so every read goes through the account server's keyring (readAuthors, createNoteOperations and createReportOperations take it; people lookups, staff seeding and email opt-outs use the blind indexes; staff Communications go to an account's Emails in the order they were added).
